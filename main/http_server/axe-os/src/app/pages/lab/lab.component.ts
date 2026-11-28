@@ -23,6 +23,8 @@ export class LabComponent implements OnInit, OnDestroy {
   public presetKeys: LabPreset[] = ['quick', 'standard', 'thorough'];
   public psuEff = 90;   // only used for money figures; J/TH is board power
   public price = 0.25;
+  public psuRated = 0;   // PSU label rating in watts (0 = unknown)
+  public psuWall = 0;    // wall-meter reading in watts (0 = not measured)
   public currency = '£';
   public heatPrice = 0;   // what a kWh of heat from your normal heating costs; 0 = ignore
   public cfg: LabConfig = { mode: 'voltage', stepMv: 10, floorMv: 0, stepMhz: 25, floorMhz: 0, preset: 'standard', tempLimit: 66 };
@@ -48,6 +50,8 @@ export class LabComponent implements OnInit, OnDestroy {
       const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
       this.currency = localStorage.getItem('cfCur') || '£';
       const hp = Number(localStorage.getItem('cfHeatPrice')); if (hp > 0) { this.heatPrice = hp; }
+      const pr = Number(localStorage.getItem('cfPsuRated')); if (pr > 0) { this.psuRated = pr; }
+      const pw = Number(localStorage.getItem('cfPsuWall')); if (pw > 0) { this.psuWall = pw; }
       const e = Number(localStorage.getItem('cfPsuEff')); if (e >= 50 && e <= 100) { this.psuEff = e; }
     } catch { /* ignore */ }
     try { const p = JSON.parse(localStorage.getItem('cfProfiles') || '[]'); if (Array.isArray(p)) { this.profiles = p.filter((x: any) => x && x.name && x.freq > 0 && x.volt > 0).slice(0, 12); } } catch { /* ignore */ }
@@ -91,6 +95,29 @@ export class LabComponent implements OnInit, OnDestroy {
   }
 
   // ── derived numbers ──
+  public setPsu(key: 'psuRated' | 'psuWall', v: any): void {
+    const n = Number(v); this[key] = n > 0 ? n : 0;
+    try { localStorage.setItem(key === 'psuRated' ? 'cfPsuRated' : 'cfPsuWall', String(this[key])); } catch { /* ignore */ }
+  }
+  /** Board DC power as % of the PSU's label rating. */
+  public get psuLoadPct(): number { return this.psuRated > 0 ? this.watts / this.psuRated * 100 : 0; }
+  public get psuLoadNote(): string {
+    const l = this.psuLoadPct;
+    if (!l) { return ''; }
+    if (l > 85) { return 'Very high load. Hot PSU, shorter life and more ripple. A bigger supply is safer.'; }
+    if (l > 75) { return 'High. Works, but check the PSU stays cool.'; }
+    if (l >= 30) { return 'Good range. Most supplies are most efficient around here.'; }
+    return 'Light load. Fine, but efficiency drops a little on a much larger supply.';
+  }
+  /** Measured efficiency = board DC power / wall-meter power. */
+  public get psuMeasuredEff(): number { const e = this.psuWall > 0 ? this.watts / this.psuWall * 100 : 0; return e >= 50 && e <= 100 ? e : 0; }
+  public useMeasuredEff(): void { const e = Math.round(this.psuMeasuredEff * 10) / 10; if (e) { this.psuEff = e; try { localStorage.setItem('cfPsuEff', String(e)); } catch { /* ignore */ } } }
+  /** Money saved per month by a PSU of the given efficiency, compared with the one in use. */
+  public psuSaveMonth(target: number): number {
+    const now = this.watts / (this.psuEff / 100), then = this.watts / (target / 100);
+    return Math.max(0, (now - then) / 1000 * 24 * 30 * this.price);
+  }
+  public get psuTargets(): number[] { return [92, 94, 96].filter(t => t > this.psuEff + 0.5); }
   public get wallFactor(): number { return Math.max(0.5, this.psuEff / 100); }
   private get wall(): number { return Math.max(0.5, this.psuEff / 100); }
   public get watts(): number { return Number(this.dash?.power.watts) || 0; }

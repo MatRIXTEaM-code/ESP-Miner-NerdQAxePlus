@@ -45,6 +45,27 @@
       <button type="button" class="lab-link" *ngIf="defaults.freq && !isRunning" (click)="stock()" [disabled]="busy">Back to stock</button>
     </div>
   </section>
+  <section class="lab-panel" *ngIf="watts > 0">
+    <header class="lab-panel__head"><span>Power supply</span></header>
+    <div class="lab-tiles">
+      <div class="lab-tile"><span>Board power</span><b>{{ watts | number:'1.1-1' }}<i> W</i></b></div>
+      <div class="lab-tile lab-tile--in"><span>PSU rating (W, from label)</span><b><input type="number" min="0" step="1" [ngModel]="psuRated || null" (ngModelChange)="setPsu('psuRated', $event)" placeholder="e.g. 150" /></b></div>
+      <div class="lab-tile" *ngIf="psuRated > 0"><span>PSU load</span><b>{{ psuLoadPct | number:'1.0-0' }}<i> %</i></b></div>
+      <div class="lab-tile lab-tile--in"><span>Wall meter reading (W)</span><b><input type="number" min="0" step="0.1" [ngModel]="psuWall || null" (ngModelChange)="setPsu('psuWall', $event)" placeholder="optional" /></b></div>
+      <div class="lab-tile" *ngIf="psuMeasuredEff"><span>Measured PSU efficiency</span><b>{{ psuMeasuredEff | number:'1.1-1' }}<i> %</i></b></div>
+    </div>
+    <div class="lab-note" *ngIf="psuRated > 0">{{ psuLoadNote }}</div>
+    <div class="lab-note" *ngIf="psuMeasuredEff">
+      Plug the miner's PSU into a plug-in power meter and type the reading above.
+      <button type="button" class="lab-link" (click)="useMeasuredEff()">Use {{ psuMeasuredEff | number:'1.1-1' }}% for the money figures</button>
+    </div>
+    <div class="lab-note" *ngIf="!psuMeasuredEff">A plug-in power meter between the wall and the PSU gives the real PSU efficiency (board power / wall power).</div>
+    <div class="lab-note" *ngIf="psuTargets.length">
+      A more efficient supply would save, at {{ currency }}{{ price }}/kWh:
+      <span *ngFor="let t of psuTargets"> {{ t }}% = {{ currency }}{{ psuSaveMonth(t) | number:'1.2-2' }}/month;</span>
+      so a supply costing {{ currency }}20 more pays back slowly. Do the sum before buying.
+    </div>
+  </section>
 
   <div class="lab-cols">
     <!-- setup -->
