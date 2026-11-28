@@ -121,7 +121,8 @@ export class HomeComponent implements AfterViewChecked, OnInit, OnDestroy {
    * constructor, before subclass fields would be initialised.
    */
   protected get hashrateColor(): string {
-    return HOME_CFG.colors.hashrateBase;
+    // Forge theme: cyan accent instead of the default purple
+    return this.currentThemeName === 'forge' ? '#52dcee' : HOME_CFG.colors.hashrateBase;
   }
 
   protected get asicChartColor(): string { return HOME_CFG.colors.asicTemp; }
@@ -1932,6 +1933,7 @@ private setAxisPadding(cfg: any, persist: boolean = false): void {
       if (style.pill) dataset.pill = { ...style.pill };
     });
     this.barFill = this.hashrateColor;
+    this.nerdOsLogoColor = hexToRgba(this.hashrateColor, 0.6);
     applyHomeChartTheme(this.chartOptions);
 
     if (this.chart) {

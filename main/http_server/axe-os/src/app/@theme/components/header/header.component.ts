@@ -30,6 +30,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
     { value: 'dark',      name: 'Dark' },
     { value: 'gaia', name: 'Gaia' },
     { value: 'gaia-dark', name: 'Gaia-Dark' },
+    { value: 'forge', name: 'Forge' },
   ];
 
   currentTheme = 'cosmic';  // Default theme if none is found in localStorage

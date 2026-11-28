@@ -1,0 +1,236 @@
+// FORGE theme - sci-fi cyan HUD look. Everything is scoped to .nb-theme-forge so
+// the other themes are untouched. No external fonts/assets (works offline in AP mode).
+
+$f-bg: #02090f;
+$f-panel: #04111a;
+$f-line: #0d3b47;
+$f-cyan: #52dcee;
+$f-cyan-dim: #2a8fa0;
+$f-text: #cde8ee;
+$f-muted: #5f8d99;
+$f-amber: #ffb224;
+$f-red: #ff4b5c;
+$f-green: #5df08a;
+$f-mono: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+
+// four L-shaped corner brackets drawn with gradients
+@mixin f-brackets($c: $f-cyan, $len: 14px, $w: 2px) {
+  background:
+    linear-gradient($c, $c) top left / #{$len} #{$w} no-repeat,
+    linear-gradient($c, $c) top left / #{$w} #{$len} no-repeat,
+    linear-gradient($c, $c) top right / #{$len} #{$w} no-repeat,
+    linear-gradient($c, $c) top right / #{$w} #{$len} no-repeat,
+    linear-gradient($c, $c) bottom left / #{$len} #{$w} no-repeat,
+    linear-gradient($c, $c) bottom left / #{$w} #{$len} no-repeat,
+    linear-gradient($c, $c) bottom right / #{$len} #{$w} no-repeat,
+    linear-gradient($c, $c) bottom right / #{$w} #{$len} no-repeat;
+}
+
+.nb-theme-forge {
+  color: $f-text;
+
+  nb-layout, nb-layout .layout, nb-layout .layout .layout-container {
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 0%, rgba(40, 190, 220, 0.10), transparent 70%),
+      $f-bg !important;
+  }
+  nb-layout-column, nb-layout .layout .layout-container .content .columns nb-layout-column {
+    background: transparent;
+  }
+
+  // ---- header --------------------------------------------------------------
+  nb-layout-header nav {
+    background: linear-gradient(180deg, #03141d, #020b12) !important;
+    border-bottom: 1px solid $f-line !important;
+    box-shadow: 0 1px 0 rgba(82, 220, 238, 0.15), 0 6px 18px -8px rgba(82, 220, 238, 0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 700;
+  }
+
+  // wordmark logo ships in magenta: rotate it to the cyan palette
+  nb-layout-header .logo img { filter: hue-rotate(-135deg) saturate(1.1) brightness(1.15); }
+
+  // ---- sidebar menu --------------------------------------------------------
+  nb-sidebar .main-container {
+    border-right: 1px solid $f-line;
+  }
+  nb-menu .menu-item a {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+    border-left: 2px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  nb-menu .menu-item a.active {
+    border-left-color: $f-cyan;
+    box-shadow: inset 12px 0 18px -14px rgba(82, 220, 238, 0.6);
+  }
+
+  // ---- cards (panels with corner brackets) ---------------------------------
+  nb-card {
+    position: relative;
+    overflow: visible;
+    border: 1px solid $f-line;
+    border-radius: 0;
+    background: linear-gradient(180deg, #051620 0%, #030d14 100%);
+    box-shadow: inset 0 0 40px rgba(40, 200, 230, 0.035);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      z-index: 2;
+      @include f-brackets();
+    }
+    // keep the progress/alert style cards readable
+    &.alert-box::before { @include f-brackets($f-amber); }
+  }
+  nb-card-header {
+    position: relative;
+    background: transparent;
+    border-bottom: 1px solid $f-line;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: $f-text;
+    padding: 0.7rem 1rem;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 1rem;
+      bottom: -1px;
+      width: 44px;
+      height: 2px;
+      background: $f-cyan;
+      box-shadow: 0 0 8px rgba(82, 220, 238, 0.8);
+    }
+  }
+  nb-card-body { background: transparent; }
+  nb-card-footer { background: transparent; border-top: 1px solid $f-line; }
+
+  // ---- buttons (angled corners) --------------------------------------------
+  button[nbButton], a[nbButton] {
+    --cut: 9px;
+    position: relative;
+    border-radius: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    font-size: 0.72rem;
+    color: $f-cyan;
+    background: linear-gradient(180deg, #0a2430, #071a24);
+    border: 1px solid $f-cyan-dim;
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+
+    &:hover:not([disabled]) {
+      background: linear-gradient(180deg, #0f3444, #0a2634);
+      color: #e8fbff;
+      box-shadow: inset 0 0 14px rgba(82, 220, 238, 0.25);
+    }
+    &[disabled], &.btn-disabled { opacity: 0.55; filter: saturate(0.6); }
+
+    &.status-primary { color: $f-cyan; }
+    &.status-success { color: $f-green; border-color: #2b8f55; background: linear-gradient(180deg, #0a2a1e, #071d16); }
+    &.status-warning { color: $f-amber; border-color: #a8761a; background: linear-gradient(180deg, #2a1d08, #1c1405); }
+    &.status-danger  { color: $f-red;   border-color: #a8303e; background: linear-gradient(180deg, #2a0c12, #1c080c); }
+    &.status-basic   { color: $f-text; }
+  }
+
+  // ---- form controls -------------------------------------------------------
+  input[nbInput], textarea[nbInput], nb-select .select-button {
+    border-radius: 0;
+    background: #020b12;
+    border: 1px solid $f-line;
+    border-left: 3px solid $f-cyan-dim;
+    color: $f-text;
+    font-family: $f-mono;
+    letter-spacing: 0.03em;
+
+    &:hover { border-color: $f-cyan-dim; }
+    &:focus, &:focus-visible {
+      border-color: $f-cyan;
+      box-shadow: 0 0 0 1px rgba(82, 220, 238, 0.35), 0 0 14px rgba(82, 220, 238, 0.2);
+    }
+    &::placeholder { color: #3b6672; text-transform: uppercase; letter-spacing: 0.1em; }
+  }
+  .form-label, label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.7rem;
+    color: $f-muted;
+  }
+  nb-checkbox .custom-checkbox {
+    border-radius: 0;
+    border: 1px solid $f-cyan-dim;
+    background: #020b12;
+  }
+  nb-checkbox input:checked ~ .custom-checkbox {
+    background: $f-cyan;
+    border-color: $f-cyan;
+    box-shadow: 0 0 8px rgba(82, 220, 238, 0.7);
+  }
+  nb-checkbox .text { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+
+  // ---- tabs ----------------------------------------------------------------
+  nb-tabset .tabset { background: transparent; border-bottom: 1px solid $f-line; }
+  nb-tabset .tab a {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  nb-tabset .tab.active a { color: $f-cyan; }
+  nb-tabset .tab.active a::before { background: $f-cyan; box-shadow: 0 0 8px rgba(82, 220, 238, 0.8); }
+
+  // ---- misc ----------------------------------------------------------------
+  nb-badge { border-radius: 0; letter-spacing: 0.1em; text-transform: uppercase; }
+  nb-progress-bar .progress-container { border-radius: 0; background: #071d27; }
+  nb-progress-bar .progress-value { border-radius: 0; background: linear-gradient(90deg, #1fa6bc, $f-cyan); box-shadow: 0 0 10px rgba(82, 220, 238, 0.6); }
+  nb-alert { border-radius: 0; }
+  hr { border-color: $f-line; }
+
+  // numbers read as instrument readouts
+  .stat-value, .value, .number, .hashrate, .big-number { font-family: $f-mono; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #02090f; }
+  ::-webkit-scrollbar-thumb { background: #0f3c4b; border: 1px solid #155064; }
+  ::-webkit-scrollbar-thumb:hover { background: #155064; }
+
+  // ---- dashboard tiles (home page has its own component styles) -------------
+  app-home, app-home .fill-colors {
+    --bar-surface: rgba(5, 30, 41, 0.85);
+    --tile-surface: rgba(5, 24, 34, 0.7);
+    --square-surface: rgba(5, 30, 41, 0.85);
+    --fill-color: rgba(31, 166, 188, 0.28);
+    --unit-color: #5f8d99;
+    --bar-label-color: #9fc3cc;
+    --bar-value-color: #e8f7fa;
+    --fill-marker-color: rgba(82, 220, 238, 0.55);
+    --chip-glyph-color: rgba(82, 220, 238, 0.10);
+    --chip-cutout-color: #051c27;
+  }
+  app-home {
+    .power-bar, .pool-summary-square, .power-watt-box, .heat-metric-box, .power-usage-box, .heat-usage-box {
+      border-radius: 0 !important;
+    }
+    .power-bar, .heat-metric-box, .power-watt-box {
+      border: 1px solid $f-line;
+      border-left: 3px solid $f-cyan-dim;
+    }
+    .power-bar__label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .power-bar__value, .pool-summary-square__hashrate-value {
+      font-family: $f-mono;
+      letter-spacing: 0.02em;
+    }
+    .pool-summary-square__hashrate-value {
+      color: $f-cyan;
+      text-shadow: 0 0 14px rgba(82, 220, 238, 0.5);
+    }
+  }
+}
