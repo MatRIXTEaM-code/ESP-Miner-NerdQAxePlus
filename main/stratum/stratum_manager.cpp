@@ -1,3 +1,4 @@
+#include "esp_system.h"
 #include <ctype.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -129,6 +130,18 @@ void StratumManager::task()
         // Reset watchdog if there was a submit response within the last hour
         if (m_lastSubmitResponseTimestamp && ((esp_timer_get_time() - m_lastSubmitResponseTimestamp) / 1000000) < 3600) {
             esp_task_wdt_reset();
+        }
+
+        // Stall watchdog ("flatline"): the pool answered shares before, but nothing has been
+        // answered for 20 minutes. At normal share difficulty that means the ASIC/result path
+        // is stuck, so do a clean restart (the timestamp resets on boot, so this cannot loop).
+        if (m_lastSubmitResponseTimestamp) {
+            int64_t idle_s = (esp_timer_get_time() - m_lastSubmitResponseTimestamp) / 1000000;
+            if (idle_s > 1200) {
+                ESP_LOGE(m_tag, "No share response for %lld s - restarting (stall watchdog)", (long long) idle_s);
+                vTaskDelay(pdMS_TO_TICKS(500));
+                esp_restart();
+            }
         }
     }
 }
