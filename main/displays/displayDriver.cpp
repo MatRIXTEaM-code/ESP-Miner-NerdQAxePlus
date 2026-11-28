@@ -101,8 +101,11 @@ bool DisplayDriver::notifyLvglFlushReady(esp_lcd_panel_io_handle_t panelIo, esp_
 // fills the 480-pixel width. Each LVGL flush area is scaled into a small DMA buffer.
 static const int SCALE_NUM = 3;
 static const int SCALE_DEN = 2;
-static const int SCALED_BUF_PIXELS = 9000;
-static const int SCALED_LVGL_BUF_PIXELS = 3400;   // keeps every scaled area within SCALED_BUF_PIXELS
+// vertical: 170 -> 318 rows (15/8) so the UI fills the 480x320 panel (slightly taller than wide)
+static const int SCALE_YNUM = 15;
+static const int SCALE_YDEN = 8;
+static const int SCALED_BUF_PIXELS = 9800;
+static const int SCALED_LVGL_BUF_PIXELS = 3000;   // keeps every scaled area within SCALED_BUF_PIXELS
 static uint16_t* s_scaleBuf = nullptr;
 
 void DisplayDriver::lvglFlushCallback(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* colorMap) {
@@ -111,14 +114,14 @@ void DisplayDriver::lvglFlushCallback(lv_disp_drv_t* drv, const lv_area_t* area,
         const int w = area->x2 - area->x1 + 1;
         const int dx1 = area->x1 * SCALE_NUM / SCALE_DEN;
         const int dx2 = (area->x2 + 1) * SCALE_NUM / SCALE_DEN - 1;
-        const int dy1 = area->y1 * SCALE_NUM / SCALE_DEN;
-        const int dy2 = (area->y2 + 1) * SCALE_NUM / SCALE_DEN - 1;
+        const int dy1 = area->y1 * SCALE_YNUM / SCALE_YDEN;
+        const int dy2 = (area->y2 + 1) * SCALE_YNUM / SCALE_YDEN - 1;
         const int dw = dx2 - dx1 + 1;
         const int dh = dy2 - dy1 + 1;
         if (dw * dh <= SCALED_BUF_PIXELS) {
             const uint16_t* src = (const uint16_t*) colorMap;
             for (int dy = 0; dy < dh; dy++) {
-                int sy = (dy1 + dy) * SCALE_DEN / SCALE_NUM;
+                int sy = (dy1 + dy) * SCALE_YDEN / SCALE_YNUM;
                 if (sy < area->y1) sy = area->y1;
                 if (sy > area->y2) sy = area->y2;
                 const uint16_t* row = src + (sy - area->y1) * w;
@@ -843,10 +846,10 @@ lv_obj_t *DisplayDriver::initTDisplayS3(void)
             vTaskDelay(pdMS_TO_TICKS(100));
             free(strip);
         }
-        // the UI is enlarged 1.5x to 480x255; centre it vertically: (320-255)/2
+        // the UI is stretched to 480x318 to fill the panel
         s_scaleBuf = (uint16_t *) MALLOC_DMA(SCALED_BUF_PIXELS * sizeof(uint16_t));
         if (s_scaleBuf) {
-            esp_lcd_panel_set_gap(panel_handle, 0, 32);
+            esp_lcd_panel_set_gap(panel_handle, 0, 0);
         } else {
             // not enough memory to scale: centre the unscaled UI instead
             esp_lcd_panel_set_gap(panel_handle, 80, 75);
