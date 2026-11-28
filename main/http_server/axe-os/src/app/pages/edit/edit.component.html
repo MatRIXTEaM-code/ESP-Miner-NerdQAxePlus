@@ -6,8 +6,13 @@
     <app-alert-banner *ngIf="!otpEnabled" storageKey="hideOtpNudge" status="basic"
         [title]="'SECURITY.OTP_NUDGE_TITLE' | translate" [message]="'SECURITY.OTP_NUDGE_TEXT' | translate">
     </app-alert-banner>
+    <nav class="cf-only cf-nav" aria-label="Sections">
+        <button type="button" *ngFor="let sct of cfSections" class="cf-nav__chip" [class.is-active]="cfActive === sct.id" (click)="cfJump(sct.id)">
+            <nb-icon [icon]="sct.icon"></nb-icon>{{ sct.label }}
+        </button>
+    </nav>
     <form [formGroup]="form">
-        <nb-card>
+        <nb-card id="cfg-wifi">
             <nb-card-header>{{ 'SETTINGS.WIFI_SETTINGS' | translate }}</nb-card-header>
             <nb-card-body>
                 <div class="form-row">
@@ -330,6 +335,25 @@
                 </div>
             </nb-card-header>
             <nb-card-body>
+                <div class="cf-only cf-meter" *ngIf="cfFreq > 0 && cfVolt > 0">
+                    <div class="cf-meter__ring">
+                        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="42"/><circle class="f" cx="50" cy="50" r="42" [style.stroke-dasharray]="cfFreqArc"/></svg>
+                        <div class="cf-meter__c"><b>{{ cfFreq | number:'1.0-0' }}</b><span>MHz</span></div>
+                        <div class="cf-meter__l">Frequency</div>
+                    </div>
+                    <div class="cf-meter__ring cf-meter__ring--v">
+                        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="42"/><circle class="f" cx="50" cy="50" r="42" [style.stroke-dasharray]="cfVoltArc"/></svg>
+                        <div class="cf-meter__c"><b>{{ cfVolt | number:'1.0-0' }}</b><span>mV</span></div>
+                        <div class="cf-meter__l">Core voltage</div>
+                    </div>
+                    <div class="cf-meter__stats">
+                        <span class="cf-meter__mode" [ngClass]="'m-' + cfMode">{{ cfMode === 'unsafe' ? 'UNSAFE' : cfMode === 'boost' ? 'BOOST' : cfMode === 'eco' ? 'ECO' : 'STOCK' }}</span>
+                        <div class="cf-meter__row"><span>Hashrate vs stock</span><b [class.up]="cfHashDelta > 0.5" [class.down]="cfHashDelta < -0.5">{{ cfHashDelta > 0 ? '+' : '' }}{{ cfHashDelta | number:'1.0-0' }}%</b></div>
+                        <div class="cf-meter__row"><span>Power vs stock (est.)</span><b [class.down]="cfPowerDelta > 0.5" [class.up]="cfPowerDelta < -0.5">{{ cfPowerDelta > 0 ? '+' : '' }}{{ cfPowerDelta | number:'1.0-0' }}%</b></div>
+                        <div class="cf-meter__row"><span>Efficiency (est.)</span><b [class.up]="cfEffDelta < -0.5" [class.down]="cfEffDelta > 0.5">{{ cfEffDelta > 0 ? '+' : '' }}{{ cfEffDelta | number:'1.0-0' }}% J/TH</b></div>
+                        <small>Live preview of the values below. Estimates only: hashrate scales with frequency, power with frequency x voltage squared.</small>
+                    </div>
+                </div>
                 <ng-container *ngIf="supportLevel === 0">
                     <div class="form-row">
                         <label for="frequency" class="form-label">{{ 'SETTINGS.FREQUENCY' | translate }}:</label>
@@ -402,7 +426,7 @@
                 </ng-container>
             </nb-card-body>
         </nb-card>
-        <nb-card>
+        <nb-card id="cfg-fan">
             <nb-card-header>{{ 'FAN.TITLE' | translate }}</nb-card-header>
             <nb-card-body>
                 <div>
@@ -592,7 +616,7 @@
                 </div>
             </nb-card-body>
         </nb-card>
-        <nb-card>
+        <nb-card id="cfg-misc">
             <nb-card-header>{{ 'MISC.TITLE' | translate }}</nb-card-header>
             <nb-card-body>
                 <div class="form-row" *ngIf="hasCanExtension">

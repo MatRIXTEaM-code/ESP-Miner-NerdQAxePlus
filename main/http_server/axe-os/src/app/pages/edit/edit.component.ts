@@ -145,6 +145,60 @@ export class EditComponent implements OnInit {
     setTimeout(() => el.classList.remove('cfg-highlight'), 2400);
   }
 
+  // ── CopyForge settings extras (presentation only; no effect on saved values) ──
+
+  /** Section chips for the sticky navigator. */
+  public readonly cfSections = [
+    { id: 'cfg-wifi', label: 'WiFi', icon: 'wifi-outline' },
+    { id: 'cfg-pool', label: 'Pool', icon: 'cube-outline' },
+    { id: 'cfg-asic', label: 'Mining', icon: 'flash-outline' },
+    { id: 'cfg-fan', label: 'Fans', icon: 'thermometer-outline' },
+    { id: 'cfg-misc', label: 'Misc', icon: 'options-2-outline' },
+  ];
+  public cfActive = 'cfg-wifi';
+
+  public cfJump(id: string): void {
+    this.cfActive = id;
+    const el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+
+  private cfNum(name: string): number { return Number(this.form?.controls[name]?.value) || 0; }
+  public get cfFreq(): number { return this.cfNum('frequency'); }
+  public get cfVolt(): number { return this.cfNum('coreVoltage'); }
+
+  private cfRange(vals: number[], def: number, cur: number): [number, number] {
+    const all = [...vals, def, cur].filter(v => v > 0);
+    if (!all.length) { return [0, 1]; }
+    const lo = Math.min(...all), hi = Math.max(...all);
+    return lo === hi ? [lo * 0.8, hi * 1.2] : [lo, hi];
+  }
+
+  /** Ring fill (stroke-dasharray, 270 degree arc) for a value inside [lo, hi]. */
+  private cfArc(v: number, lo: number, hi: number): string {
+    const C = 263.9, SPAN = C * 0.75;
+    const pct = hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0;
+    return `${(pct * SPAN).toFixed(1)} ${C}`;
+  }
+  public get cfFreqArc(): string { const [a, b] = this.cfRange(this.asicFrequencyValues, this.defaultFrequency, this.cfFreq); return this.cfArc(this.cfFreq, a, b); }
+  public get cfVoltArc(): string { const [a, b] = this.cfRange(this.asicVoltageValues, this.defaultCoreVoltage, this.cfVolt); return this.cfArc(this.cfVolt, a, b); }
+
+  /** Estimated change vs stock: hashrate ~ f, power ~ f * V^2 (rough physical model). */
+  public get cfHashDelta(): number { return this.defaultFrequency > 0 ? (this.cfFreq / this.defaultFrequency - 1) * 100 : 0; }
+  public get cfPowerDelta(): number {
+    if (this.defaultFrequency <= 0 || this.defaultCoreVoltage <= 0) { return 0; }
+    return ((this.cfFreq / this.defaultFrequency) * Math.pow(this.cfVolt / this.defaultCoreVoltage, 2) - 1) * 100;
+  }
+  public get cfEffDelta(): number {
+    const h = 1 + this.cfHashDelta / 100, p = 1 + this.cfPowerDelta / 100;
+    return h > 0 && p > 0 ? (p / h - 1) * 100 : 0;   // J/TH change: lower is better
+  }
+  public get cfMode(): 'eco' | 'stock' | 'boost' | 'unsafe' {
+    if (this.isFrequencyTooHigh() || this.isVoltageTooHigh()) { return 'unsafe'; }
+    const d = this.cfHashDelta;
+    return d < -1 ? 'eco' : d > 1 ? 'boost' : 'stock';
+  }
+
   ngOnInit(): void {
 
     // Deep-link from the home dashboard pencils: ?section=pool|asic scrolls to

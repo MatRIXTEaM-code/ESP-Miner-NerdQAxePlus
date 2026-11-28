@@ -316,5 +316,65 @@ mat-icon{
   ::-webkit-scrollbar-track { background: #070d14; }
 }
 
+/* CopyForge-only helpers (hidden in every other theme) */
+.cf-only { display: none; }
+.nb-theme-copyforge .cf-only { display: block; }
+.nb-theme-copyforge nav.cf-only { display: flex; }
+
+.nb-theme-copyforge {
+  /* sticky section navigator on the settings page */
+  .cf-nav {
+    position: sticky; top: 0; z-index: 5; gap: 0.4rem; flex-wrap: wrap; padding: 0.5rem 0.3rem; margin-bottom: 0.8rem;
+    background: rgba(7, 13, 20, 0.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--cf-line);
+  }
+  .cf-nav__chip {
+    font: inherit; font-family: var(--cf-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; cursor: pointer;
+    background: transparent; color: #7fd8e8; border: 1px solid var(--cf-line);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    nb-icon { font-size: 1rem; }
+    &:hover { background: rgba(34, 211, 238, 0.12); color: #fff; }
+    &.is-active { background: var(--cf-cyan); color: #04222a; border-color: var(--cf-cyan); font-weight: 700; }
+  }
+
+  /* numbered section headers on the settings form */
+  form { counter-reset: cfsec; }
+  form > nb-card > nb-card-header { counter-increment: cfsec; display: flex; align-items: center; gap: 0.7rem; }
+  form > nb-card > nb-card-header::before {
+    content: counter(cfsec, decimal-leading-zero); font-size: 1.1rem; font-weight: 700; color: var(--cf-cyan);
+    text-shadow: 0 0 12px rgba(34, 211, 238, 0.6); padding-right: 0.7rem; border-right: 1px solid var(--cf-line);
+  }
+  nb-card.cfg-highlight { box-shadow: 0 0 0 1px var(--cf-cyan), 0 0 26px rgba(34, 211, 238, 0.35); }
+
+  /* performance meter */
+  .cf-meter {
+    display: grid; grid-template-columns: 150px 150px 1fr; gap: 1.2rem; align-items: center;
+    padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--cf-line);
+    background: linear-gradient(100deg, rgba(34, 211, 238, 0.10), transparent 70%);
+  }
+  .cf-meter__ring { position: relative; text-align: center; }
+  .cf-meter__ring svg { width: 100%; transform: rotate(135deg); display: block; }
+  .cf-meter__ring circle { fill: none; stroke-width: 7; }
+  .cf-meter__ring .t { stroke: rgba(34, 211, 238, 0.12); stroke-dasharray: 197.9 263.9; }
+  .cf-meter__ring .f { stroke: var(--cf-cyan); filter: drop-shadow(0 0 5px var(--cf-cyan)); transition: stroke-dasharray .5s ease; }
+  .cf-meter__ring--v .f { stroke: #a78bfa; filter: drop-shadow(0 0 5px #a78bfa); }
+  .cf-meter__c { position: absolute; left: 0; right: 0; top: 36%; display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+    b { font-size: 1.35rem; color: #fff; font-family: var(--cf-mono); }
+    span { font-size: 0.62rem; color: var(--cf-hint, #6f8b99); } }
+  .cf-meter__l { margin-top: -0.4rem; font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6f8b99; }
+  .cf-meter__stats { display: flex; flex-direction: column; gap: 0.35rem; font-family: var(--cf-mono); }
+  .cf-meter__row { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(31, 65, 80, 0.8); padding: 0.15rem 0; font-size: 0.78rem;
+    span { color: #9db8c4; } b { color: #fff; }
+    b.up { color: #34d399; } b.down { color: #f59e0b; } }
+  .cf-meter__stats small { font-size: 0.6rem; color: #6f8b99; line-height: 1.4; margin-top: 0.3rem; }
+  .cf-meter__mode { align-self: flex-start; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; padding: 0.2rem 0.8rem; border: 1px solid;
+    &.m-stock { color: #22d3ee; border-color: #22d3ee; background: rgba(34, 211, 238, 0.1); }
+    &.m-eco { color: #34d399; border-color: #34d399; background: rgba(52, 211, 153, 0.1); }
+    &.m-boost { color: #f59e0b; border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+    &.m-unsafe { color: #ef4444; border-color: #ef4444; background: rgba(239, 68, 68, 0.14); animation: cfblink 1s infinite; } }
+  @keyframes cfblink { 50% { opacity: .45; } }
+  @media (max-width: 800px) { .cf-meter { grid-template-columns: 1fr 1fr; } .cf-meter__stats { grid-column: 1 / -1; } }
+}
+
 /* Importing Bootstrap SCSS file. */
 @import 'bootstrap/scss/bootstrap';
