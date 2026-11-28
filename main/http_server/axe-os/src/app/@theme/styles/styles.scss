@@ -228,9 +228,25 @@ mat-icon{
   nb-menu .menu-item a.active { border-left: 2px solid var(--cf-cyan); }
 
   /* status accents */
-  .text-success, .status-success { color: #34d399 !important; }
-  .text-warning, .status-warning { color: #f59e0b !important; }
-  .text-danger, .status-danger { color: #ef4444 !important; }
+  .text-success { color: #34d399 !important; }
+  .text-warning { color: #f59e0b !important; }
+  .text-danger { color: #ef4444 !important; }
+
+  /* filled status buttons/badges: dark text on the bright fill so labels stay readable */
+  button[nbButton].appearance-filled:is(.status-primary, .status-success, .status-warning, .status-danger, .status-info),
+  nb-badge.status-success, nb-badge.status-warning, nb-badge.status-danger {
+    color: #04141a !important;
+    font-weight: 700;
+  }
+  button[nbButton].appearance-filled.status-basic,
+  button[nbButton].appearance-filled:not([class*='status-']) {
+    background: #14232f; border: 1px solid #2a5668; color: #d6eaf0 !important;
+  }
+  button[nbButton].appearance-filled.status-basic:hover { background: #1a2c3a; }
+  button[nbButton].appearance-filled.status-danger { background: #ef4444; border-color: #ef4444; }
+  button[nbButton].appearance-filled.status-warning { background: #f59e0b; border-color: #f59e0b; }
+  button[nbButton].appearance-filled.status-success { background: #34d399; border-color: #34d399; }
+  button[nbButton].appearance-filled.status-info { background: #38bdf8; border-color: #38bdf8; }
 
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: #1f4150; }
