@@ -88,6 +88,8 @@ export class LabComponent implements OnInit, OnDestroy {
     const a = Number(this.dash?.performance.sharesAccepted) || 0, r = Number(this.dash?.performance.sharesRejected) || 0;
     return a + r > 0 ? (r / (a + r)) * 100 : 0;
   }
+  public get costMonth(): number { return this.costDay * 30; }
+  public monthOf(r: LabResult): number { return (r.watts / this.wall / 1000) * 24 * 30 * this.price; }
   public get costDay(): number { return (this.watts / this.wall / 1000) * 24 * this.price; }
 
   public jthOf(r: LabResult): number { return r.ths > 0 ? r.watts / r.ths : 0; }

@@ -31,6 +31,7 @@
         <div class="lab-tile"><span>VR temp</span><b>{{ vr | number:'1.0-1' }}<i> °C</i></b></div>
         <div class="lab-tile"><span>Rejects</span><b>{{ rejPct | number:'1.2-2' }}<i> %</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
+        <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
       </div>
     </div>
     <div class="lab-note">
@@ -110,6 +111,7 @@
         <div class="lab-best__t">Best stable so far</div>
         <div class="lab-best__v">{{ jthOf(b) | number:'1.2-2' }} <i>J/TH</i></div>
         <div class="lab-note">{{ b.freq }} MHz / {{ b.volt }} mV · {{ wattsOf(b) | number:'1.1-1' }} W · {{ b.ths | number:'1.2-2' }} TH/s</div>
+        <div class="lab-note">Running cost at this setting: <b>{{ currency }}{{ monthOf(b) | number:'1.2-2' }}</b> a month<ng-container *ngIf="reference as ref"> (was {{ currency }}{{ monthOf(ref) | number:'1.2-2' }})</ng-container></div>
         <ng-container *ngIf="saving as s">
           <div class="lab-save">Saves about <b>{{ s.w | number:'1.1-1' }} W</b> ({{ s.pct | number:'1.1-1' }}% better) =
             <b>{{ currency }}{{ s.perMonth | number:'1.2-2' }}</b> a month at {{ currency }}{{ price }}/kWh</div>
