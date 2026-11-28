@@ -684,9 +684,10 @@
             <nb-card-header>Backup &amp; restore</nb-card-header>
             <nb-card-body>
                 <p class="mb-2">Save your settings to a file, or load a saved file back into the form. Passwords are never included. Loading a file only fills in the form: nothing changes on the miner until you press Save.</p>
-                <button nbButton size="small" status="primary" type="button" (click)="backupSettings()">Download backup</button>
-                &nbsp;
-                <button nbButton size="small" status="info" type="button" (click)="restoreInput.click()">Load backup file</button>
+                <div class="cf-actions">
+                    <button nbButton size="small" status="primary" type="button" (click)="backupSettings()">Download backup</button>
+                    <button nbButton size="small" status="info" type="button" (click)="restoreInput.click()">Load backup file</button>
+                </div>
                 <input #restoreInput type="file" accept="application/json,.json" hidden (change)="restoreSettings($event)" />
             </nb-card-body>
         </nb-card>

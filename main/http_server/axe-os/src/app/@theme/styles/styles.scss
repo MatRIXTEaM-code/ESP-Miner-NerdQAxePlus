@@ -187,6 +187,11 @@ mat-icon{
 
   nb-card-body { background: transparent; }
 
+  /* button rows wrap instead of clipping labels on narrow screens */
+  .cf-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .cf-actions button[nbButton] { width: auto !important; max-width: 100%; flex: 0 1 auto; }
+  button[nbButton] { white-space: normal; overflow: visible; text-align: center; }
+
   /* chamfered buttons */
   button[nbButton], .btn {
     border-radius: 0;
