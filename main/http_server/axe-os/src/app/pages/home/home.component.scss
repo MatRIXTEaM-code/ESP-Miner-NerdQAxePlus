@@ -2460,3 +2460,18 @@ nb-card-header{
 :host-context(.nb-theme-light) .block-header-box{
   background: rgba(255, 255, 255, 0.5);
 }
+
+/* CopyForge: navy/teal tiles instead of the neutral grey surfaces */
+:host-context(.nb-theme-copyforge){
+  --bar-surface: rgba(34, 211, 238, 0.055);
+  --square-surface: rgba(34, 211, 238, 0.055);
+  --tile-surface: rgba(34, 211, 238, 0.04);
+  --bar-track: rgba(34, 211, 238, 0.10);
+  --unit-color: #6f8b99;
+  --fill-marker-color: rgba(34, 211, 238, 0.6);
+}
+:host-context(.nb-theme-copyforge) .pool-summary-square,
+:host-context(.nb-theme-copyforge) .power-usage-box,
+:host-context(.nb-theme-copyforge) .heat-usage-box{
+  border: 1px solid #1f4150;
+}
