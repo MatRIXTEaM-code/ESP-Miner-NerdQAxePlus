@@ -41,6 +41,8 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
 
   public price = HomeCopyForgeComponent.readNum('cfPrice', 0.25);
   public currency = HomeCopyForgeComponent.readStr('cfCur', '£');
+  /** Daily standing charge in pence (a fixed cost, paid whether or not the miner runs). */
+  public standingPence = HomeCopyForgeComponent.readNum('cfStanding', 65.01);
 
   private static readNum(k: string, d: number): number {
     try { const v = Number(localStorage.getItem(k)); return v > 0 ? v : d; } catch { return d; }
@@ -52,6 +54,12 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
     const n = Number(v);
     if (n >= 0) { this.price = n; try { localStorage.setItem('cfPrice', String(n)); } catch { /* ignore */ } }
   }
+  public setStanding(v: string | number): void {
+    const n = Number(v);
+    if (n >= 0) { this.standingPence = n; try { localStorage.setItem('cfStanding', String(n)); } catch { /* ignore */ } }
+  }
+  /** Standing charge per day in currency units (pence -> pounds). */
+  public get standingPerDay(): number { return this.standingPence / 100; }
   public setCurrency(v: string): void {
     this.currency = (v || '£').slice(0, 3);
     try { localStorage.setItem('cfCur', this.currency); } catch { /* ignore */ }
