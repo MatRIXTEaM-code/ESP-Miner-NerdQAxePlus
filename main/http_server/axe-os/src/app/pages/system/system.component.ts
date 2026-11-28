@@ -32,6 +32,8 @@ import { LoadingService } from '../../services/loading.service';
 import { OtpAuthService, EnsureOtpResult } from '../../services/otp-auth.service';
 import { SystemService } from '../../services/system.service';
 import { WebsocketService } from '../../services/web-socket.service';
+import { CfDiagService } from '../../services/cf-diag.service';
+import { getAppVersion } from 'src/app/app.module';
 
 type LogLine = { id: number; text: string; ts: number };
 
@@ -146,6 +148,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
     private loadingService: LoadingService,
     private translateService: TranslateService,
     private otpAuth: OtpAuthService,
+    private diag: CfDiagService,
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef
   ) {
@@ -172,6 +175,34 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
         this.coreDumpDownloadSupported = identify?.coreDumpDownload ?? false;
         this.cdr.markForCheck();
       });
+  }
+
+  public diagBusy = false;
+
+  /** Build the diagnostics report and download it as a text file (or copy it). */
+  public async diagReport(copy = false): Promise<void> {
+    if (this.diagBusy) { return; }
+    this.diagBusy = true;
+    try {
+      const text = await this.diag.build(getAppVersion());
+      if (copy) {
+        await navigator.clipboard.writeText(text);
+        this.toastrService.success('Diagnostics report copied. Secrets are removed.', 'Copied');
+      } else {
+        const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
+        const name = `nerdqaxe-diagnostics-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.txt`;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        this.toastrService.success(`${name} saved. Secrets are removed.`, 'Report ready');
+      }
+    } catch {
+      this.toastrService.danger('Could not build the report.', 'Failed');
+    }
+    this.diagBusy = false;
+    this.cdr.markForCheck();
   }
 
   /** Copy the miner's address to the clipboard. */

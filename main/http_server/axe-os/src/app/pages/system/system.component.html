@@ -17,6 +17,8 @@
         <span class="cf-sys-bigv">{{ fmtUp(info.uptimeSeconds) }}</span>
       </div>
       <div class="cf-sys-hero__btns">
+        <button nbButton size="small" status="primary" [disabled]="diagBusy" (click)="diagReport()" title="Save a text report with versions, memory, resets, pool and settings (secrets removed)">Diagnostics report</button>
+        <button nbButton size="small" status="basic" [disabled]="diagBusy" (click)="diagReport(true)" title="Copy the report to the clipboard">Copy</button>
         <button nbButton size="small" status="danger" (click)="restart()">{{ 'SYSTEM.RESTART' | translate }}</button>
         <button nbButton size="small" status="warning" (click)="shutdown()">{{ 'SYSTEM.SHUTDOWN' | translate }}</button>
       </div>
@@ -96,6 +98,8 @@
               {{ info.uptimeSeconds | dateAgo }}
             </span>&nbsp;&nbsp;&nbsp;
 
+            <button nbButton size="small" status="primary" [disabled]="diagBusy" (click)="diagReport()">Diagnostics report</button>
+            &nbsp;
             <button nbButton size="small" (click)="restart()" status="danger">
               {{ 'SYSTEM.RESTART' | translate }}
             </button>
