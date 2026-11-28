@@ -27,6 +27,7 @@
 #define NVS_CONFIG_ASIC_VOLTAGE "asicvoltage"
 #define NVS_CONFIG_ASIC_JOB_INTERVAL "asicjobinterval"
 #define NVS_CONFIG_FLIP_SCREEN "flipscreen"
+#define NVS_CONFIG_DISPLAY_PROFILE "dispprofile"   // 0 = T-Display S3 170x320 (default), 1 = 480x320 panel
 #define NVS_CONFIG_INVERT_SCREEN "invertscreen"
 #define NVS_CONFIG_INVERT_FAN_POLARITY "invertfanpol"   // kept for downgrade compatibility
 #define NVS_CONFIG_AUTO_FAN_POLARITY "autofanpol"       // kept for downgrade compatibility
@@ -340,6 +341,8 @@ namespace Config {
     inline void setFallbackSV2RequireAuth(bool value) { cfgSetU16(NVS_CONFIG_FB_SV2_REQUIRE_AUTH, value ? 1 : 0); }
 
     // ---- Boolean Setters ----
+    inline uint16_t getDisplayProfile() { return cfgGetU16(NVS_CONFIG_DISPLAY_PROFILE, 0); }
+    inline void setDisplayProfile(uint16_t value) { cfgSetU16(NVS_CONFIG_DISPLAY_PROFILE, value ? 1 : 0); }
     inline void setFlipScreen(bool value) { cfgSetU16(NVS_CONFIG_FLIP_SCREEN, value ? 1 : 0); }
     inline void setInvertScreen(bool value) { cfgSetU16(NVS_CONFIG_INVERT_SCREEN, value ? 1 : 0); }
     inline void setFanPolarity(bool value) { cfgSetU16(NVS_CONFIG_FAN_PWM_POLARITY, value ? 1 : 0); }

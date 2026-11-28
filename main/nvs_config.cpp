@@ -172,6 +172,7 @@ static void migrate_from_legacy(nvs_handle h)
         NVS_CONFIG_ASIC_VOLTAGE,
         NVS_CONFIG_ASIC_JOB_INTERVAL,
         NVS_CONFIG_FLIP_SCREEN,
+        NVS_CONFIG_DISPLAY_PROFILE,
         NVS_CONFIG_INVERT_SCREEN,
         NVS_CONFIG_FAN_PWM_POLARITY,
         NVS_CONFIG_AUTO_FAN_SPEED,

@@ -181,6 +181,7 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
 
     // --- display ---
     doc["flipScreen"]    = board->isFlipScreenEnabled() ? 1 : 0;
+    doc["displayProfile"] = Config::getDisplayProfile();
     doc["invertScreen"]  = Config::isInvertScreenEnabled() ? 1 : 0;
     doc["autoScreenOff"] = Config::isAutoScreenOffEnabled() ? 1 : 0;
 
@@ -270,6 +271,9 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     // --- display ---
     if (doc["flipScreen"].is<bool>()) {
         Config::setFlipScreen(doc["flipScreen"].as<bool>());
+    }
+    if (doc["displayProfile"].is<uint16_t>()) {
+        Config::setDisplayProfile(doc["displayProfile"].as<uint16_t>());
     }
     if (doc["invertScreen"].is<bool>()) {
         Config::setInvertScreen(doc["invertScreen"].as<bool>());

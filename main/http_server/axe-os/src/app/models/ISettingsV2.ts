@@ -78,6 +78,7 @@ export interface ISettingsV2 {
 
     // Display
     flipScreen: number;
+    displayProfile?: number;
     invertScreen: number;
     autoScreenOff: number;
 

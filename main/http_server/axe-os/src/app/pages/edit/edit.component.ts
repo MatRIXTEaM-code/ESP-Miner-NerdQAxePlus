@@ -86,6 +86,7 @@ export class EditComponent implements OnInit {
 
   private rebootRequiredFields = new Set<string>([
     'flipScreen',
+    'displayProfile',
     'invertScreen',
     'hostname',
     'ssid',
@@ -311,6 +312,7 @@ export class EditComponent implements OnInit {
           stratumKeep: [info.stratumKeep == 1],
           canMaster: [info.can.enabled == true],
           flipScreen: [info.flipScreen == 1],
+          displayProfile: [info.displayProfile ?? 0],
           invertScreen: [info.invertScreen == 1],
           autoScreenOff: [info.autoScreenOff == 1],
           schedEnabled: [info.schedEnabled == 1],
@@ -599,6 +601,7 @@ export class EditComponent implements OnInit {
       mempoolUrl: f.customMempoolEnabled ? f.mempoolUrl : '',
       // Display
       flipScreen: !!f.flipScreen,
+      displayProfile: Number(f.displayProfile) || 0,
       invertScreen: !!f.invertScreen,
       autoScreenOff: !!f.autoScreenOff,
       // Mining schedule

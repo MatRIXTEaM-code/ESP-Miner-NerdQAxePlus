@@ -627,6 +627,13 @@
                     <nb-checkbox formControlName="flipScreen">{{ 'MISC.FLIP_SCREEN' | translate }}</nb-checkbox>
                 </div>
                 <div class="form-row">
+                    <label for="displayProfile">Screen type</label>
+                    <select id="displayProfile" formControlName="displayProfile" class="form-control">
+                        <option [ngValue]="0">Standard 1.9" screen (170 x 320)</option>
+                        <option [ngValue]="1">Larger 480 x 320 screen (centred, needs restart)</option>
+                    </select>
+                </div>
+                <div class="form-row">
                     <nb-checkbox formControlName="autoScreenOff">{{ 'MISC.AUTO_SCREEN_OFF' | translate }}</nb-checkbox>
                 </div>
                 <div class="form-row">

@@ -1,4 +1,5 @@
 #include <inttypes.h>
+#include <string.h>
 #include <stdio.h>
 
 #include "lv_conf.h"
@@ -89,7 +90,10 @@ void DisplayDriver::loadSettings() {
 bool DisplayDriver::notifyLvglFlushReady(esp_lcd_panel_io_handle_t panelIo, esp_lcd_panel_io_event_data_t* edata,
                                    void* userCtx) {
     lv_disp_drv_t* dispDriver = (lv_disp_drv_t*)userCtx;
-    lv_disp_flush_ready(dispDriver);
+    // not registered with LVGL yet (e.g. while the panel is cleared at start-up)
+    if (dispDriver && dispDriver->draw_buf) {
+        lv_disp_flush_ready(dispDriver);
+    }
     return false;
 }
 
@@ -781,14 +785,40 @@ lv_obj_t *DisplayDriver::initTDisplayS3(void)
     esp_lcd_panel_swap_xy(panel_handle, true);
 
     Board *board = SYSTEM_MODULE.getBoard();
-    if (!board->isFlipScreenEnabled()) {
-        esp_lcd_panel_mirror(panel_handle, true, false);
-    } else {
-        esp_lcd_panel_mirror(panel_handle, false, true);
-    }
+    // Display profile 1: a larger 480x320 panel on the same bus. The 320x170 UI is centred on it,
+    // the rest is cleared to black, and the mirror flags differ from the T-Display S3.
+    const bool largePanel = Config::getDisplayProfile() == 1;
 
-    // the gap is LCD panel specific, even panels with the same driver IC, can have different gap value
-    esp_lcd_panel_set_gap(panel_handle, 0, 35);
+    if (largePanel) {
+        if (!board->isFlipScreenEnabled()) {
+            esp_lcd_panel_mirror(panel_handle, false, false);
+        } else {
+            esp_lcd_panel_mirror(panel_handle, true, true);
+        }
+        // clear the whole panel to black (the UI only covers 320x170 of it)
+        esp_lcd_panel_set_gap(panel_handle, 0, 0);
+        const int stripH = 8;
+        uint16_t *strip = (uint16_t *) MALLOC_DMA(480 * stripH * sizeof(uint16_t));
+        if (strip) {
+            memset(strip, 0, 480 * stripH * sizeof(uint16_t));
+            for (int y = 0; y < 320; y += stripH) {
+                esp_lcd_panel_draw_bitmap(panel_handle, 0, y, 480, y + stripH, strip);
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
+            free(strip);
+        }
+        // centre the UI: (480-320)/2 and (320-170)/2
+        esp_lcd_panel_set_gap(panel_handle, 80, 75);
+    } else {
+        if (!board->isFlipScreenEnabled()) {
+            esp_lcd_panel_mirror(panel_handle, true, false);
+        } else {
+            esp_lcd_panel_mirror(panel_handle, false, true);
+        }
+
+        // the gap is LCD panel specific, even panels with the same driver IC, can have different gap value
+        esp_lcd_panel_set_gap(panel_handle, 0, 35);
+    }
 
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 
