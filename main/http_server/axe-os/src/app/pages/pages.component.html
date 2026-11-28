@@ -8,6 +8,12 @@
             <span class="cf-health__tabs" *ngIf="(health.otherTabs$ | async) as n" title="Several open tabs can freeze the miner's web server">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> {{ n }} other tab{{ n > 1 ? 's' : '' }} open: close extras to keep the miner responsive
             </span>
+            <a class="cf-health__tabs" *ngIf="lab.running" routerLink="/pages/lab" title="A sweep is running; keep this tab open">
+                <nb-icon icon="flash-outline"></nb-icon> LAB SWEEP RUNNING
+            </a>
+            <a class="cf-health__tabs" *ngIf="!lab.running && (lab.pending$ | async)" routerLink="/pages/lab" title="A sweep was interrupted; the miner may still be on test settings">
+                <nb-icon icon="alert-triangle-outline"></nb-icon> LAB: check your settings
+            </a>
             <button type="button" class="cf-health__btn" (click)="health.toggleNotify()" [class.on]="health.notifyOn$ | async"
                     title="Browser notification if the miner stops responding">
                 <nb-icon icon="bell-outline"></nb-icon> {{ (health.notifyOn$ | async) ? 'Alerts on' : 'Notify me' }}

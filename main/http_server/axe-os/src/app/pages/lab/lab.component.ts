@@ -1,0 +1,238 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { NbToastrService } from '@nebular/theme';
+import { Subscription, firstValueFrom, timer } from 'rxjs';
+import { SystemService } from '../../services/system.service';
+import { CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
+import { IDashboardV2 } from '../../models/IDashboardV2';
+
+@Component({
+  selector: 'app-lab',
+  templateUrl: './lab.component.html',
+  styleUrls: ['./lab.component.scss'],
+})
+export class LabComponent implements OnInit, OnDestroy {
+  public dash?: IDashboardV2;
+  public offline = false;
+  public start?: LabStart;
+  public defaults = { freq: 0, volt: 0 };
+  public state!: LabState;
+  public results: LabResult[] = [];
+  public pending: { freq: number; volt: number } | null = null;
+  public now = Date.now();
+  public presets = LAB_PRESETS;
+  public presetKeys: LabPreset[] = ['quick', 'standard', 'thorough'];
+  public psuEff = 100;
+  public price = 0.25;
+  public currency = '£';
+  public cfg: LabConfig = { mode: 'voltage', stepMv: 10, floorMv: 0, stepMhz: 25, floorMhz: 0, preset: 'standard', tempLimit: 66 };
+  public busy = false;
+  public otpOn = false;
+  public schedOn = false;
+  public fanAuto = true;
+
+  private subs: Subscription[] = [];
+
+  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService) {}
+
+  ngOnInit(): void {
+    this.subs.push(this.lab.state$.subscribe(s => this.state = s));
+    this.subs.push(this.lab.results$.subscribe(r => this.results = r));
+    this.subs.push(this.lab.pending$.subscribe(p => this.pending = p));
+    try {
+      const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
+      this.currency = localStorage.getItem('cfCur') || '£';
+      const e = Number(localStorage.getItem('cfLabPsu')); if (e >= 50 && e <= 100) { this.psuEff = e; }
+    } catch { /* ignore */ }
+    Object.assign(this.cfg, CfLabService.loadConfig());
+    this.loadSettings();
+    // live readout: poll only while a sweep is not already doing it
+    this.subs.push(timer(0, 5000).subscribe(() => {
+      this.now = Date.now();
+      if (!this.lab.running) { this.poll(); }
+    }));
+  }
+
+  ngOnDestroy(): void { this.subs.forEach(s => s.unsubscribe()); }
+
+  private async poll(): Promise<void> {
+    try {
+      this.dash = await firstValueFrom(this.system.getDashboardV2WithSpan());
+      this.offline = false;
+    } catch { this.offline = true; }
+  }
+
+  public async loadSettings(): Promise<void> {
+    try {
+      const s: any = await firstValueFrom(this.system.getSettingsV2());
+      this.start = {
+        frequency: s.frequency, coreVoltage: s.coreVoltage,
+        absMinCoreVoltage: s.absMinCoreVoltage || 1005, overheatTemp: 0, vrOverheatTemp: 0,
+      };
+      this.defaults = { freq: s.defaultFrequency, volt: s.defaultCoreVoltage };
+      this.otpOn = !!s.otp;
+      this.schedOn = !!s.schedEnabled;
+      this.fanAuto = !Array.isArray(s.fans) || s.fans.every((f: any) => f.mode !== 0);
+      if (!this.cfg.floorMv || this.cfg.floorMv > s.coreVoltage) { this.cfg.floorMv = Math.max(s.absMinCoreVoltage || 1005, s.coreVoltage - 60); }
+      if (!this.cfg.floorMhz || this.cfg.floorMhz > s.frequency) { this.cfg.floorMhz = Math.max(300, s.frequency - 75); }
+    } catch { /* offline banner shows it */ }
+  }
+
+  // ── derived numbers ──
+  private get eff(): number { return Math.max(0.5, this.psuEff / 100); }
+  public get watts(): number { return (Number(this.dash?.power.watts) || 0) / this.eff; }
+  public get ths(): number { return (Number(this.dash?.performance.hashRate1m) || 0) / 1000; }
+  public get jth(): number { return this.ths > 0 ? this.watts / this.ths : 0; }
+  public get asic(): number { return Number(this.dash?.thermal.asicTemp) || 0; }
+  public get vr(): number { return Number(this.dash?.thermal.vrTemp) || 0; }
+  public get rejPct(): number {
+    const a = Number(this.dash?.performance.sharesAccepted) || 0, r = Number(this.dash?.performance.sharesRejected) || 0;
+    return a + r > 0 ? (r / (a + r)) * 100 : 0;
+  }
+  public get costDay(): number { return (this.watts / 1000) * 24 * this.price; }
+
+  public jthOf(r: LabResult): number { return r.ths > 0 ? (r.watts / this.eff) / r.ths : 0; }
+  public wattsOf(r: LabResult): number { return r.watts / this.eff; }
+
+  /** Ring: 12 J/TH (excellent) fills it, 25 J/TH empties it. */
+  public ring(j: number): string {
+    const C = 263.9, span = C * 0.75;
+    const pct = Math.max(0, Math.min(1, (25 - j) / 13));
+    return `${(pct * span).toFixed(1)} ${C}`;
+  }
+  public jthTone(j: number): string { return j <= 0 ? '' : j < 15 ? 'ok' : j < 18 ? '' : j < 22 ? 'warn' : 'crit'; }
+
+  public get isRunning(): boolean { return this.lab.running; }
+  public get plan(): { freq: number; volt: number }[] { return this.start ? this.lab.buildPlan(this.cfg, this.start) : []; }
+  public get planMinutes(): number { return Math.round(this.lab.estimateSeconds(this.plan, this.cfg.preset) / 60); }
+  public get phaseLeft(): number {
+    const s = this.state; if (!s.phaseStart) { return 0; }
+    return Math.max(0, Math.round(s.phaseSec - (this.now - s.phaseStart) / 1000));
+  }
+  public get phasePct(): number {
+    const s = this.state; if (!s.phaseStart || !s.phaseSec) { return 0; }
+    return Math.max(0, Math.min(100, ((this.now - s.phaseStart) / 1000 / s.phaseSec) * 100));
+  }
+  public fmtSec(n: number): string { const m = Math.floor(n / 60); return `${m}:${String(n % 60).padStart(2, '0')}`; }
+
+  /** Sweep results that held up: no stop reason, hashrate and rejects fine. */
+  public get stable(): LabResult[] {
+    return this.results.filter(r => (r.verdict === 'ok' || r.verdict === 'baseline') && r.ths > 0 && r.rejPct <= 1.0 && r.lossPct <= 2);
+  }
+  public get best(): LabResult | null {
+    const s = this.stable; if (!s.length) { return null; }
+    return s.reduce((a, b) => this.jthOf(b) < this.jthOf(a) ? b : a);
+  }
+  /** Reference: the latest baseline measurement (the settings before tuning). */
+  public get reference(): LabResult | null {
+    for (let i = this.results.length - 1; i >= 0; i--) { if (this.results[i].verdict === 'baseline') { return this.results[i]; } }
+    return null;
+  }
+  public get saving(): { w: number; pct: number; perMonth: number } | null {
+    const b = this.best, r = this.reference; if (!b || !r || b === r) { return null; }
+    const dj = this.jthOf(r) - this.jthOf(b); if (dj <= 0) { return null; }
+    const w = dj * b.ths;
+    return { w, pct: (dj / this.jthOf(r)) * 100, perMonth: (w / 1000) * 24 * 30 * this.price };
+  }
+  public get maxJth(): number { return Math.max(1, ...this.results.map(r => this.jthOf(r))); }
+  public isCurrent(r: LabResult): boolean { return !!this.start && r.freq === this.start.frequency && r.volt === this.start.coreVoltage; }
+  public get recent(): LabResult[] { return [...this.results].reverse(); }
+
+  public verdictText(v: string): string {
+    return ({ baseline: 'START', ok: 'STABLE', hot: 'TOO HOT', 'lost-hash': 'LOST HASHRATE', rejects: 'REJECTS', aborted: 'ABORTED' } as any)[v] || v;
+  }
+  public verdictTone(v: string): string { return v === 'ok' || v === 'baseline' ? 'ok' : 'bad'; }
+  public fmtDate(ts: number): string { const d = new Date(ts); return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+  public setMode(m: LabMode): void { this.cfg.mode = m; this.saveCfg(); }
+  public saveCfg(): void {
+    CfLabService.saveConfig(this.cfg);
+    try { localStorage.setItem('cfLabPsu', String(this.psuEff)); } catch { /* ignore */ }
+  }
+
+  // ── actions ──
+  public async begin(): Promise<void> {
+    if (!this.start || this.lab.running) { return; }
+    this.saveCfg();
+    const s = this.dash;
+    const st: LabStart = {
+      ...this.start,
+      overheatTemp: Number(s?.system.overheatTemp) || 0,
+      vrOverheatTemp: Number(s?.system.vrOverheatTemp) || 0,
+    };
+    this.lab.start(this.cfg, st).then(() => this.loadSettings());
+  }
+  public end(): void { this.lab.stop(); }
+
+  public async apply(r: LabResult): Promise<void> {
+    if (this.lab.running || this.busy) { return; }
+    this.busy = true;
+    try {
+      await this.lab.applySetting(r.freq, r.volt);
+      this.toastr.success(`${r.freq} MHz / ${r.volt} mV applied. Give it a few minutes, then watch hashrate and rejects.`, 'Applied');
+      await this.loadSettings();
+    } catch {
+      this.toastr.danger('Could not change settings. If one-time passwords are on, log in first on the Security page and remember for 24 hours.', 'Failed');
+    }
+    this.busy = false;
+  }
+
+  public async restoreStart(): Promise<void> {
+    this.busy = true;
+    const ok = await this.lab.restorePending();
+    this.busy = false;
+    if (ok) { this.toastr.success('Your original settings are back.', 'Restored'); this.loadSettings(); }
+    else { this.toastr.danger('Could not restore. Set the values in Settings.', 'Failed'); }
+  }
+
+  public async stock(): Promise<void> {
+    if (!this.defaults.freq || this.lab.running) { return; }
+    await this.apply({ freq: this.defaults.freq, volt: this.defaults.volt } as LabResult);
+  }
+
+  public clear(): void { this.lab.clearResults(); }
+
+  /** Plain-language health checks built from data the page already has. */
+  public get checks(): { title: string; text: string; tone: string }[] {
+    const out: { title: string; text: string; tone: string }[] = [];
+    const d = this.dash;
+    out.push(this.otpOn
+      ? { title: 'One-time password is on', text: 'Changing settings, updating firmware and restarting all need your code.', tone: 'ok' }
+      : { title: 'One-time password is off', text: 'Anyone on your network can change settings or flash firmware. Turn it on in Security.', tone: 'warn' });
+    const pools = d?.stratum.pools?.filter(p => p.active || p.connected) || [];
+    if (pools.length) {
+      const enc = pools.every(p => p.encrypted);
+      out.push(enc
+        ? { title: 'Pool connection is encrypted', text: 'Your work and payout address are protected on the way to the pool.', tone: 'ok' }
+        : { title: 'Pool connection is not encrypted', text: 'Use the pool\'s TLS port (tick TLS in Settings) if it offers one.', tone: 'warn' });
+      const ping = Math.max(...pools.map(p => Number(p.pingRtt) || 0));
+      if (ping > 0) {
+        out.push(ping < 100
+          ? { title: `Pool latency ${ping.toFixed(0)} ms`, text: 'Low latency means fewer stale shares.', tone: 'ok' }
+          : { title: `Pool latency ${ping.toFixed(0)} ms`, text: 'Try a closer pool server; slow answers waste shares.', tone: 'warn' });
+      }
+    }
+    if (d) {
+      out.push(this.rejPct < 1
+        ? { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'Healthy. Under 1% is the goal.', tone: 'ok' }
+        : { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'High. Check pool latency, and undo any recent voltage or frequency change.', tone: this.rejPct > 2.5 ? 'bad' : 'warn' });
+      if (this.asic > 0) {
+        out.push(this.asic < 45
+          ? { title: `ASIC ${this.asic.toFixed(0)} °C`, text: 'Cool. You may be able to slow the fan and save a little power and noise.', tone: 'info' }
+          : this.asic <= 62
+            ? { title: `ASIC ${this.asic.toFixed(0)} °C`, text: 'In the sweet spot for efficiency.', tone: 'ok' }
+            : { title: `ASIC ${this.asic.toFixed(0)} °C`, text: 'Running warm. Check airflow before undervolting further.', tone: 'warn' });
+      }
+    }
+    if (this.start && this.defaults.freq) {
+      const stock = this.start.frequency === this.defaults.freq && this.start.coreVoltage === this.defaults.volt;
+      out.push(stock
+        ? { title: 'Running stock settings', text: 'A voltage sweep above may find a lower setting that gives the same hashrate.', tone: 'info' }
+        : { title: 'Custom frequency or voltage', text: `Stock is ${this.defaults.freq} MHz / ${this.defaults.volt} mV. Run a 24 hour check before relying on it.`, tone: 'info' });
+    }
+    out.push(this.schedOn
+      ? { title: 'Mining schedule is on', text: 'Good for cheap-rate hours. Check the times match your tariff.', tone: 'ok' }
+      : { title: 'No mining schedule', text: 'If your tariff has cheap hours, a schedule in Settings can cut your bill most.', tone: 'info' });
+    if (!this.fanAuto) { out.push({ title: 'Fan is on manual', text: 'Automatic fan control adapts to temperature and is usually safer.', tone: 'warn' }); }
+    return out;
+  }
+}

@@ -7,6 +7,7 @@ import { catchError, filter } from 'rxjs/operators';
 import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
 import { CfHealthService } from '../services/cf-health.service';
+import { CfLabService } from '../services/cf-lab.service';
 
 @Component({
     selector: 'ngx-pages',
@@ -30,6 +31,7 @@ import { CfHealthService } from '../services/cf-health.service';
         influxdb: { key: 'NAVIGATION.INFLUXDB', sub: 'Stream miner telemetry into InfluxDB', icon: 'archive' },
         alert:    { key: 'NAVIGATION.ALERTS', sub: 'Get notified when something needs attention', icon: 'bell-outline' },
         security: { key: 'NAVIGATION.SECURITY', sub: 'One-time passwords and trusted sessions', icon: 'shield-outline' },
+        lab:      { key: '', sub: 'Find the most efficient frequency and voltage for your miner, safely', icon: 'flash-outline' },
         'can-fleet': { key: '', sub: 'CAN bus fleet overview', icon: 'share-outline' },
     };
 
@@ -43,6 +45,7 @@ import { CfHealthService } from '../services/cf-health.service';
         private router: Router,
         private themeService: NbThemeService,
         public health: CfHealthService,
+        public lab: CfLabService,
     ) {}
 
     ngOnInit(): void {
@@ -89,7 +92,7 @@ import { CfHealthService } from '../services/cf-health.service';
         const h = PagesComponent.HERO[seg];
         this.showHero = !!h;
         if (h) {
-            this.heroTitle = h.key ? this.translateService.instant(h.key) : 'CAN Fleet';
+            this.heroTitle = h.key ? this.translateService.instant(h.key) : (seg === 'lab' ? 'Efficiency Lab' : 'CAN Fleet');
             this.heroSub = h.sub;
             this.heroIcon = h.icon;
         }
@@ -124,6 +127,11 @@ import { CfHealthService } from '../services/cf-health.service';
                 title: this.translateService.instant('NAVIGATION.SETTINGS'),
                 icon: 'settings-2-outline',
                 link: '/pages/settings',
+            },
+            {
+                title: 'Efficiency Lab',
+                icon: 'flash-outline',
+                link: '/pages/lab',
             },
             {
                 title: this.translateService.instant('NAVIGATION.INFLUXDB'),

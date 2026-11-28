@@ -11,6 +11,7 @@ import { SwarmComponent } from './swarm/swarm.component';
 import { AlertComponent } from './alert/alert.component';
 import { SecurityComponent } from './security/security.component';
 import { CanSwarmComponent } from './can-swarm/can-swarm.component';
+import { LabComponent } from './lab/lab.component';
 
 const routes: Routes = [{
   path: '',
@@ -48,6 +49,10 @@ const routes: Routes = [{
     {
       path: 'security',
       component: SecurityComponent
+    },
+    {
+      path: 'lab',
+      component: LabComponent
     },
     {
       path: 'can-fleet',
