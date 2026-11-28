@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { Observable, of, switchMap, tap, catchError } from 'rxjs';
-import { NbToastrService } from '@nebular/theme';
+import { NbToastrService, NbThemeService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
 import { SystemService } from '../../services/system.service';
 import { ISystemInfo } from '../../models/ISystemInfo';
@@ -23,15 +23,21 @@ export class SecurityComponent {
     totpDisable = '';
 
     hasSession$: Observable<boolean>;
+    isCopyForge = false;
+    sess = false;
 
     constructor(
         private system: SystemService,
         private toast: NbToastrService,
         private translate: TranslateService,
         private otpAuth: OtpAuthService,
+        private themeService: NbThemeService,
     ) {
+        this.isCopyForge = themeService.currentTheme === 'copyforge';
+        this.themeService.onThemeChange().subscribe(t => { this.isCopyForge = t.name === 'copyforge'; });
         this.otpStatus$ = this.system.getOTPStatus();
         this.hasSession$ = this.otpAuth.hasSession$();
+        this.otpAuth.hasSession$().subscribe(v => this.sess = v);
     }
 
     /** Start OTP enrollment: POST /api/otp -> device shows QR, then prompt for code */

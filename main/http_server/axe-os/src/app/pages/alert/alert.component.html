@@ -3,6 +3,12 @@
 </ng-template>
 
 <ng-container *ngIf="form != null; else loading">
+  <ng-container *ngIf="isCopyForge">
+    <div class="cfp-tiles">
+      <div class="cfp-tile" [class.ok]="hasWebhook" [class.warn]="!hasWebhook"><span>Discord webhook</span><b>{{ hasWebhook ? 'CONNECTED' : 'NOT SET' }}</b><small>{{ hasWebhook ? 'press Test to check it' : 'paste a webhook URL below' }}</small></div>
+      <div class="cfp-tile" [class.ok]="activeCount > 0" [class.off]="activeCount === 0"><span>Alerts switched on</span><b>{{ activeCount }} of 4</b><small>saved with the Save button</small></div>
+    </div>
+  </ng-container>
 
   <form [formGroup]="form">
     <nb-card>
@@ -13,6 +19,22 @@
           {{ 'DISCORD.CONFIGURE_DESCRIPTION' | translate }}
         </div>
 
+        <div class="cfp-topics" *ngIf="isCopyForge; else plainTopics">
+          <div class="cfp-topic" [class.on]="form.value.watchdogEnable"><div class="cfp-topic__ic"></div><div>
+            <div class="cfp-topic__t">{{ 'DISCORD.MINER_WATCHDOG' | translate }}</div><div class="cfp-topic__d">{{ 'DISCORD.MINER_WATCHDOG_DESC' | translate }}</div>
+            <nb-toggle formControlName="watchdogEnable" status="primary"></nb-toggle></div></div>
+          <div class="cfp-topic" [class.on]="form.value.blockFoundEnable"><div class="cfp-topic__ic"></div><div>
+            <div class="cfp-topic__t">{{ 'DISCORD.BLOCK_FOUND' | translate }}</div><div class="cfp-topic__d">{{ 'DISCORD.BLOCK_FOUND_DESC' | translate }}</div>
+            <nb-toggle formControlName="blockFoundEnable" status="primary"></nb-toggle></div></div>
+          <div class="cfp-topic" [class.on]="form.value.bestDiffEnable"><div class="cfp-topic__ic"></div><div>
+            <div class="cfp-topic__t">{{ 'DISCORD.BEST_DIFF_FOUND' | translate }}</div><div class="cfp-topic__d">{{ 'DISCORD.BEST_DIFF_FOUND_DESC' | translate }}</div>
+            <nb-toggle formControlName="bestDiffEnable" status="primary"></nb-toggle></div></div>
+          <div class="cfp-topic" [class.on]="form.value.coinbaseVerifyEnable"><div class="cfp-topic__ic"></div><div>
+            <div class="cfp-topic__t">{{ 'DISCORD.COINBASE_VERIFY_FAILED' | translate }}</div><div class="cfp-topic__d">{{ 'DISCORD.COINBASE_VERIFY_FAILED_DESC' | translate }}</div>
+            <nb-toggle formControlName="coinbaseVerifyEnable" status="primary"></nb-toggle></div></div>
+        </div>
+        <div class="cfp-preview" *ngIf="isCopyForge"><b>NerdQAxe++</b> &middot; BOT<br>Miner watchdog alert: your miner needs attention.<small>Example only: alerts like this arrive in your Discord channel.</small></div>
+        <ng-template #plainTopics>
         <!-- Checkboxes with inline descriptions -->
         <div class="form-row">
           <nb-checkbox formControlName="watchdogEnable" class="cb-line">
@@ -41,6 +63,7 @@
             <span class="cb-desc">— {{ 'DISCORD.COINBASE_VERIFY_FAILED_DESC' | translate }}</span>
           </nb-checkbox>
         </div>
+        </ng-template>
         <!-- Webhook -->
         <div class="form-row webhook-row mt-3">
           <div class="form-control-wrapper webhook-control">

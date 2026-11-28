@@ -1,4 +1,14 @@
 <ng-container *ngIf="otpStatus$ | async as info">
+    <ng-container *ngIf="isCopyForge">
+        <div class="cfp-score">
+            <div class="cfp-ring" [class.ok]="info.enabled" [class.bad]="!info.enabled" [style.--p]="info.enabled ? 100 : 12"><b>{{ info.enabled ? 'LOCKED' : 'OPEN' }}<small>OTP {{ info.enabled ? 'ON' : 'OFF' }}</small></b></div>
+            <div class="cfp-list">
+                <div class="cfp-li" [class.ok]="info.enabled" [class.bad]="!info.enabled"><i>{{ info.enabled ? '&#10003;' : '&#10007;' }}</i><div>One-time password<small>{{ info.enabled ? 'Changing settings, firmware updates and restarts need a code.' : 'Without it, anything on your Wi-Fi can reconfigure the miner.' }}</small></div></div>
+                <div class="cfp-li" [class.ok]="sess" [class.warn]="!sess"><i>{{ sess ? '&#10003;' : '&#9679;' }}</i><div>This device<small>{{ sess ? 'Remembered, so you are not asked for a code for 24 hours.' : 'Not remembered. Tick "remember for 24 hours" when you enter a code.' }}</small></div></div>
+                <div class="cfp-li warn"><i>&#9679;</i><div>Wallet and pool login<small>Wallet addresses are public, but never share your authenticator code or webhook URL.</small></div></div>
+            </div>
+        </div>
+    </ng-container>
     <!-- Grid wrapper: two cards side by side on xl, stacked on mobile -->
     <div class="row justify-content-left gy-3">
         <!-- OTP card -->

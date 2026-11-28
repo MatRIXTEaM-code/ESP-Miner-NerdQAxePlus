@@ -168,6 +168,7 @@ export class LabComponent implements OnInit, OnDestroy {
     if (this.lab.running || this.busy) { return; }
     this.busy = true;
     try {
+      if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
       await this.lab.applySetting(r.freq, r.volt);
       this.toastr.success(`${r.freq} MHz / ${r.volt} mV applied. Give it a few minutes, then watch hashrate and rejects.`, 'Applied');
       await this.loadSettings();
@@ -179,6 +180,7 @@ export class LabComponent implements OnInit, OnDestroy {
 
   public async restoreStart(): Promise<void> {
     this.busy = true;
+    await this.lab.ensureAuth();
     const ok = await this.lab.restorePending();
     this.busy = false;
     if (ok) { this.toastr.success('Your original settings are back.', 'Restored'); this.loadSettings(); }

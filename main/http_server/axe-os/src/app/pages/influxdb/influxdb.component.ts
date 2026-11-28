@@ -6,6 +6,7 @@ import { LoadingService } from '../../services/loading.service';
 import { SystemService } from '../../services/system.service';
 import { NbToastrService, NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
+import { NbThemeService } from '@nebular/theme';
 import { OtpAuthService, EnsureOtpResult, EnsureOtpOptions } from '../../services/otp-auth.service';
 
 @Component({
@@ -17,6 +18,7 @@ export class InfluxdbComponent implements OnInit {
 
   public form!: FormGroup;
   @Input() uri = '';
+  public isCopyForge = false;
 
   constructor(
     private fb: FormBuilder,
@@ -25,7 +27,13 @@ export class InfluxdbComponent implements OnInit {
     private loadingService: LoadingService,
     private translate: TranslateService,
     private otpAuth: OtpAuthService,
-  ) { }
+    private themeService: NbThemeService,
+  ) {
+    this.isCopyForge = themeService.currentTheme === 'copyforge';
+    this.themeService.onThemeChange().subscribe(t => { this.isCopyForge = t.name === 'copyforge'; });
+  }
+  public get on(): boolean { return !!this.form?.value.enabled; }
+  public get target(): string { const v = this.form?.value; return v ? `${(v.url || '').replace(/^https?:\/\//, '') || '-'}:${v.port ?? ''}` : '-'; }
 
   ngOnInit(): void {
     this.systemService.getInfluxInfo(this.uri)

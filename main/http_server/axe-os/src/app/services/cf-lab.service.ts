@@ -153,7 +153,7 @@ export class CfLabService {
   }
 
   /** Authentication: changing settings needs a remembered OTP session when OTP is on. */
-  private async ensureAuth(): Promise<boolean> {
+  public async ensureAuth(): Promise<boolean> {
     const info = await firstValueFrom(this.system.getIdentifyV2(''));
     if (!info?.otp) { return true; }
     const tok = this.otpAuth.getToken();
@@ -162,7 +162,7 @@ export class CfLabService {
       '', this.translate.instant('SECURITY.OTP_TITLE'), this.translate.instant('SECURITY.OTP_HINT'),
     ), { defaultValue: null as any });
     if (r === null) { return false; }
-    if (r.totp) { return false; } // one-shot code cannot cover many changes
+    if (r.totp) { return await this.otpAuth.sessionFromCode(r.totp); } // a sweep makes many changes: remember the login for 24 h
     return true;
   }
 
@@ -195,7 +195,7 @@ export class CfLabService {
     if (this.running) { return; }
     LabServiceGuard.assert(cfg);
     if (!(await this.ensureAuth())) {
-      this.set({ phase: 'error', message: 'Changing settings needs a remembered login. Enter your one-time code and tick "remember for 24 hours", then press Start again.' });
+      this.set({ phase: 'error', message: 'The one-time code was not accepted. Wait for a fresh code from your authenticator app and press Start again.' });
       return;
     }
     const plan = this.buildPlan(cfg, s);

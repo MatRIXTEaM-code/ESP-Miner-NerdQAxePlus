@@ -3,6 +3,21 @@
 </ng-template>
 
 <ng-container *ngIf="form != null; else loading">
+    <ng-container *ngIf="isCopyForge">
+        <div class="cfp-flow">
+            <div class="cfp-node on">NerdQAxe++<small>sends every few seconds</small></div>
+            <div class="cfp-pipe" [class.on]="on"></div>
+            <div class="cfp-node" [class.on]="on">InfluxDB<small>{{ target }}</small></div>
+            <div class="cfp-pipe" [class.on]="on"></div>
+            <div class="cfp-node">Grafana<small>dashboards and alerts</small></div>
+        </div>
+        <div class="cfp-tiles">
+            <div class="cfp-tile" [class.ok]="on" [class.off]="!on"><span>Streaming</span><b>{{ on ? 'ON' : 'OFF' }}</b><small>{{ on ? 'data is leaving this miner' : 'tick Enabled below' }}</small></div>
+            <div class="cfp-tile"><span>Bucket</span><b>{{ form.value.bucket || '-' }}</b><small>org {{ form.value.org || '-' }}</small></div>
+            <div class="cfp-tile"><span>Name prefix</span><b>{{ form.value.prefix || '-' }}</b><small>start of every measurement</small></div>
+            <div class="cfp-tile warn"><span>After saving</span><b>RESTART</b><small>needed to apply changes</small></div>
+        </div>
+    </ng-container>
     <form [formGroup]="form">
         <nb-card>
             <nb-card-header>{{ 'INFLUXDB.TITLE' | translate }}</nb-card-header>

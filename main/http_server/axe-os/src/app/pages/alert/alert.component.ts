@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { NbToastrService, NbDialogService } from '@nebular/theme';
+import { NbToastrService, NbDialogService, NbThemeService } from '@nebular/theme';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, of } from 'rxjs';
 import { catchError, switchMap, take } from 'rxjs/operators';
@@ -22,6 +22,7 @@ export class AlertComponent implements OnInit {
   public form!: FormGroup;
   public hasWebhook = false;
   @Input() uri = '';
+  public isCopyForge = false;
 
   constructor(
     private fb: FormBuilder,
@@ -30,7 +31,12 @@ export class AlertComponent implements OnInit {
     private loadingService: LoadingService,
     private translate: TranslateService,
     private otpAuth: OtpAuthService,
-  ) { }
+    private themeService: NbThemeService,
+  ) {
+    this.isCopyForge = themeService.currentTheme === 'copyforge';
+    this.themeService.onThemeChange().subscribe(t => { this.isCopyForge = t.name === 'copyforge'; });
+  }
+  public get activeCount(): number { const v = this.form?.value || {}; return [v.watchdogEnable, v.blockFoundEnable, v.bestDiffEnable, v.coinbaseVerifyEnable].filter(Boolean).length; }
 
   ngOnInit(): void {
     this.systemService.getAlertInfo(this.uri)

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { NbDialogService } from '@nebular/theme';
 import { BehaviorSubject, Observable, of, EMPTY } from 'rxjs';
 import { switchMap, take, map } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 import { SystemService } from './system.service';
 import { OtpDialogComponent, OtpDialogResult } from '../components/otp-dialog/otp-dialog.component';
 
@@ -43,6 +44,18 @@ export class OtpAuthService {
     private saveSession(token: string, ttlMs: number) {
         localStorage.setItem(this.LS_TOKEN, token);
         localStorage.setItem(this.LS_EXP, String(Date.now() + ttlMs));
+    }
+
+    /** Turn a fresh one-time code into a remembered session (used by the Efficiency Lab). */
+    public async sessionFromCode(code: string, ttlMs = 24 * 60 * 60 * 1000): Promise<boolean> {
+        try {
+            const sess = await firstValueFrom(this.system.createOtpSession(code, ttlMs));
+            const exp = sess?.expiresAt ?? (Date.now() + (sess?.ttlMs ?? ttlMs));
+            localStorage.setItem(this.LS_TOKEN, sess.token);
+            localStorage.setItem(this.LS_EXP, String(exp));
+            this.hasSessionSubject.next(true);
+            return true;
+        } catch { return false; }
     }
 
     public getToken() {
