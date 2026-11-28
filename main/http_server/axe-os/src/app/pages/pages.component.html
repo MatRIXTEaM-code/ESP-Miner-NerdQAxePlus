@@ -4,6 +4,7 @@
         <div class="cf-health" [ngClass]="health.state$ | async">
             <span class="cf-health__dot"></span>
             <span class="cf-health__state">{{ (health.state$ | async) === 'live' ? 'LIVE' : (health.state$ | async) === 'stale' ? 'STALE' : 'OFFLINE' }}</span>
+            <span class="cf-health__id" *ngIf="minerName || minerPool"><b>{{ minerName }}</b> {{ minerHost }}<ng-container *ngIf="minerPool"> &rarr; {{ minerPool }}</ng-container></span>
             <span class="cf-health__age">updated {{ health.ageSec$ | async }}s ago</span>
             <span class="cf-health__tabs" *ngIf="(health.otherTabs$ | async) as n" title="Several open tabs can freeze the miner's web server">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> {{ n }} other tab{{ n > 1 ? 's' : '' }} open: close extras to keep the miner responsive

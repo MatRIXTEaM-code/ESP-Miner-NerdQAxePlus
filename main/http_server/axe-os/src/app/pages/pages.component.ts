@@ -35,6 +35,11 @@ import { CfLabService } from '../services/cf-lab.service';
         'can-fleet': { key: '', sub: 'CAN bus fleet overview', icon: 'share-outline' },
     };
 
+    /** Top-bar identity chips (read once per page load). */
+    minerName = '';
+    minerHost = window.location.hostname;
+    minerPool = '';
+
     private canEnabled = false;
     private langSub?: Subscription;
     private routerSub?: Subscription;
@@ -66,6 +71,14 @@ import { CfLabService } from '../services/cf-lab.service';
         ).subscribe(info => {
             this.canEnabled = info?.can?.enabled === true;
             this.buildMenu();
+        });
+
+        this.http.get<any>('/api/v2/system').pipe(catchError(() => of(null))).subscribe(sys => {
+            this.minerName = sys?.network?.hostname || '';
+        });
+        this.http.get<any>('/api/v2/dashboard').pipe(catchError(() => of(null))).subscribe(d => {
+            const p = (d?.pools || []).find((x: any) => x.active) || (d?.pools || [])[0];
+            this.minerPool = p?.host ? `${p.host}:${p.port}` : '';
         });
 
         this.langSub = this.translateService.onLangChange.subscribe(() => {

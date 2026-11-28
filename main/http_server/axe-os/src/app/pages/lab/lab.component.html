@@ -80,7 +80,7 @@
       <ul class="lab-safe">
         <li>Stops on its own at the temperature limit, a confirmed hashrate drop (over 3%, checked twice because the reading is noisy), rejects over 2.5%, a board fault, or when efficiency starts getting worse.</li>
         <li>Keep this browser tab open while it runs. If it closes mid-sweep you will get a restore button here.</li>
-        <li>Changing settings uses your normal login. If one-time passwords are on, tick "remember for 24 hours".</li>
+        <li>If one-time passwords are on, you enter your code once and it is remembered for 24 hours.</li>
       </ul>
 
       <div class="lab-actions">
@@ -116,6 +116,7 @@
           <div class="lab-save">Saves about <b>{{ s.w | number:'1.1-1' }} W</b> ({{ s.pct | number:'1.1-1' }}% better) =
             <b>{{ currency }}{{ s.perMonth | number:'1.2-2' }}</b> a month at {{ currency }}{{ price }}/kWh</div>
         </ng-container>
+        <button type="button" class="lab-link" (click)="saveBestProfile()">Save as profile</button>
         <button type="button" class="lab-btn lab-btn--go" *ngIf="!isCurrent(b)" [disabled]="isRunning || busy" (click)="apply(b)">Apply this setting</button>
         <div class="lab-note" *ngIf="isCurrent(b)">You are already running this.</div>
         <div class="lab-note">After applying, leave it 24 hours and check hashrate and rejects before you trust it.</div>
@@ -143,6 +144,44 @@
       </div>
     </div>
   </section>
+
+  <!-- profiles + eco window -->
+  <div class="lab-cols">
+    <section class="lab-panel">
+      <header class="lab-panel__head"><span>Saved profiles</span><span class="lab-tag">kept in this browser</span></header>
+      <div class="lab-idle" *ngIf="!profiles.length">No profiles yet. Save your current setting, or save the best result from a sweep.</div>
+      <div class="lab-prof" *ngFor="let p of profiles; let i = index" [class.on]="isActiveProfile(p)">
+        <div><b>{{ p.name }}</b><div class="lab-note">{{ p.freq }} MHz / {{ p.volt }} mV</div></div>
+        <div class="lab-prof__act">
+          <span class="lab-tag ok" *ngIf="isActiveProfile(p)">ACTIVE</span>
+          <button type="button" class="lab-link" *ngIf="!isActiveProfile(p)" [disabled]="isRunning || busy" (click)="applyProfile(p)">Apply</button>
+          <button type="button" class="lab-link" (click)="removeProfile(i)">Delete</button>
+        </div>
+      </div>
+      <div class="lab-prof-add">
+        <input type="text" maxlength="20" placeholder="Name, e.g. Eco" [(ngModel)]="newName" />
+        <button type="button" class="lab-btn" [disabled]="!start" (click)="saveCurrentProfile()">Save current setting</button>
+      </div>
+    </section>
+
+    <section class="lab-panel">
+      <header class="lab-panel__head"><span>Eco window</span><span class="lab-tag" [class.ok]="eco.active">{{ eco.active ? 'ACTIVE NOW' : 'runs on the miner' }}</span></header>
+      <p class="lab-help">Run a lower setting during set hours, such as when electricity is dearest, then return to your normal setting by itself. It keeps working with this page closed. Needs the miner clock to be set.</p>
+      <label class="lab-check-line"><input type="checkbox" [(ngModel)]="eco.enabled" /> Use the eco window</label>
+      <div class="lab-form">
+        <label>From <input type="time" [(ngModel)]="eco.start" /></label>
+        <label>Until <input type="time" [(ngModel)]="eco.end" /></label>
+        <label class="lab-span">Setting inside the window
+          <select [ngModel]="eco.idx" (ngModelChange)="pickEco($event)">
+            <option [ngValue]="-1" disabled>Pick a saved profile</option>
+            <option *ngFor="let p of profiles; let i = index" [ngValue]="i">{{ p.name }} ({{ p.freq }} / {{ p.volt }})</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveEco()">Save eco window</button>
+      <div class="lab-note">While it is active, changes you make by hand are put back to your normal setting when the window ends.</div>
+    </section>
+  </div>
 
   <!-- tune-up checklist -->
   <section class="lab-panel">

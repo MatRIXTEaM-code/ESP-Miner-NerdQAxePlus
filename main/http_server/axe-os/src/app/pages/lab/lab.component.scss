@@ -93,3 +93,11 @@
 .lab-check { display: flex; gap: 0.7rem; padding: 0.6rem 0.7rem; border: 1px solid var(--lab-line); font-size: 0.78rem; --d: var(--lab-ok); }
 .lab-check.warn { --d: var(--lab-warn); } .lab-check.bad { --d: var(--lab-bad); } .lab-check.info { --d: var(--lab-cyan); }
 .lab-check__dot { width: 10px; height: 10px; margin-top: 0.3rem; flex: 0 0 auto; background: var(--d); box-shadow: 0 0 8px var(--d); }
+.lab-prof { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.5rem 0.2rem; border-bottom: 1px solid rgba(31,65,80,.6); }
+.lab-prof.on { background: rgba(34,211,238,0.06); }
+.lab-prof__act { display: flex; gap: 0.7rem; align-items: center; }
+.lab-prof-add { display: flex; gap: 0.6rem; margin-top: 0.8rem; flex-wrap: wrap; }
+.lab-prof-add input, .lab-form input[type=time], .lab-form select { background: #0e1c27; color: #fff; border: 1px solid #1f4150; padding: 0.4rem 0.5rem; font: inherit; min-width: 0; }
+.lab-prof-add input { flex: 1; }
+.lab-check-line { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; font-size: 0.8rem; }
+.lab-span { grid-column: 1 / -1; }

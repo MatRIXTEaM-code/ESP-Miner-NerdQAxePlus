@@ -636,6 +636,10 @@
                 <div class="form-row">
                     <nb-checkbox formControlName="autoScreenOff">{{ 'MISC.AUTO_SCREEN_OFF' | translate }}</nb-checkbox>
                 </div>
+                <div class="form-row" *ngIf="form.get('autoScreenOff')?.value">
+                    <label for="screenOffSec">Screen off after (seconds)</label>
+                    <input id="screenOffSec" type="number" min="10" max="3600" step="5" formControlName="screenOffSec" class="form-control" />
+                </div>
                 <div class="form-row">
                     <nb-checkbox formControlName="schedEnabled">{{ 'MISC.SCHEDULE_ENABLE' | translate }}</nb-checkbox>
                 </div>

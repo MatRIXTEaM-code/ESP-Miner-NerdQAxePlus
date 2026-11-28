@@ -30,6 +30,11 @@ export class LabComponent implements OnInit, OnDestroy {
   public schedOn = false;
   public fanAuto = true;
 
+  // saved profiles (kept in this browser) and the eco window (kept on the miner)
+  public profiles: { name: string; freq: number; volt: number }[] = [];
+  public newName = '';
+  public eco = { enabled: false, start: '16:00', end: '19:00', idx: -1, freq: 0, volt: 0, active: false };
+
   private subs: Subscription[] = [];
 
   constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService) {}
@@ -43,6 +48,7 @@ export class LabComponent implements OnInit, OnDestroy {
       this.currency = localStorage.getItem('cfCur') || '£';
       const e = Number(localStorage.getItem('cfPsuEff')); if (e >= 50 && e <= 100) { this.psuEff = e; }
     } catch { /* ignore */ }
+    try { const p = JSON.parse(localStorage.getItem('cfProfiles') || '[]'); if (Array.isArray(p)) { this.profiles = p.filter((x: any) => x && x.name && x.freq > 0 && x.volt > 0).slice(0, 12); } } catch { /* ignore */ }
     Object.assign(this.cfg, CfLabService.loadConfig());
     this.loadSettings();
     // live readout: poll only while a sweep is not already doing it
@@ -70,6 +76,11 @@ export class LabComponent implements OnInit, OnDestroy {
       };
       this.defaults = { freq: s.defaultFrequency, volt: s.defaultCoreVoltage };
       this.otpOn = !!s.otp;
+      this.eco = {
+        enabled: !!s.ecoWinEnabled, start: this.m2t(s.ecoWinStart ?? 960), end: this.m2t(s.ecoWinEnd ?? 1140),
+        idx: this.profiles.findIndex(p => p.freq === s.ecoWinFreq && p.volt === s.ecoWinVolt),
+        freq: s.ecoWinFreq || 0, volt: s.ecoWinVolt || 0, active: !!s.ecoWinActive,
+      };
       this.schedOn = !!s.schedEnabled;
       this.fanAuto = !Array.isArray(s.fans) || s.fans.every((f: any) => f.mode !== 0);
       if (!this.cfg.floorMv || this.cfg.floorMv > s.coreVoltage) { this.cfg.floorMv = Math.max(s.absMinCoreVoltage || 1005, s.coreVoltage - 60); }
@@ -193,6 +204,39 @@ export class LabComponent implements OnInit, OnDestroy {
   }
 
   public clear(): void { this.lab.clearResults(); }
+
+  // ── profiles ──
+  private m2t(m: number): string { return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
+  private t2m(t: string): number { const [h, m] = (t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+  private saveProfiles(): void { try { localStorage.setItem('cfProfiles', JSON.stringify(this.profiles)); } catch { /* ignore */ } }
+  public addProfile(freq: number, volt: number): void {
+    const name = (this.newName || '').trim().slice(0, 20) || `${freq} MHz / ${volt} mV`;
+    if (!freq || !volt) { return; }
+    this.profiles = [...this.profiles.filter(p => p.name !== name), { name, freq, volt }].slice(-12);
+    this.newName = ''; this.saveProfiles();
+    this.toastr.success(`Saved "${name}".`, 'Profile saved');
+  }
+  public saveCurrentProfile(): void { if (this.start) { this.addProfile(this.start.frequency, this.start.coreVoltage); } }
+  public saveBestProfile(): void { const b = this.best; if (b) { this.addProfile(b.freq, b.volt); } }
+  public removeProfile(i: number): void { this.profiles = this.profiles.filter((_, k) => k !== i); this.saveProfiles(); }
+  public applyProfile(p: { freq: number; volt: number }): Promise<void> { return this.apply({ freq: p.freq, volt: p.volt } as LabResult); }
+  public isActiveProfile(p: { freq: number; volt: number }): boolean { return !!this.start && p.freq === this.start.frequency && p.volt === this.start.coreVoltage; }
+
+  // ── eco window ──
+  public pickEco(i: number): void { const p = this.profiles[i]; this.eco.idx = i; if (p) { this.eco.freq = p.freq; this.eco.volt = p.volt; } }
+  public async saveEco(): Promise<void> {
+    if (this.eco.enabled && (!this.eco.freq || !this.eco.volt)) { this.toastr.warning('Pick a profile to use inside the window first.', 'Eco window'); return; }
+    this.busy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
+      await firstValueFrom(this.system.updateSettingsV2('', {
+        ecoWinEnabled: this.eco.enabled, ecoWinStart: this.t2m(this.eco.start), ecoWinEnd: this.t2m(this.eco.end),
+        ecoWinFreq: this.eco.freq, ecoWinVolt: this.eco.volt,
+      }));
+      this.toastr.success(this.eco.enabled ? 'The miner will switch by itself at those times.' : 'Eco window is off.', 'Saved');
+    } catch { this.toastr.danger('Could not save the eco window.', 'Failed'); }
+    this.busy = false;
+  }
 
   /** Plain-language health checks built from data the page already has. */
   public get checks(): { title: string; text: string; tone: string }[] {

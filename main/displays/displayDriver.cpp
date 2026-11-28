@@ -202,7 +202,7 @@ void DisplayDriver::checkAutoTurnOffScreen(void) {
 
     int64_t currentTime = esp_timer_get_time();
 
-    if ((currentTime - m_lastKeypressTime) > 30000000) {  // 30 seconds timeout
+    if ((currentTime - m_lastKeypressTime) > (int64_t) Config::getScreenOffSec() * 1000000LL) {  // user-set timeout (default 30 s)
         if (!m_countdownActive) {
             startCountdown();
         }

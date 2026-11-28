@@ -165,6 +165,13 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
     doc["schedEnabled"] = Config::isScheduleEnabled() ? 1 : 0;
     doc["schedStart"]   = Config::getScheduleStart();
     doc["schedEnd"]     = Config::getScheduleEnd();
+    doc["ecoWinEnabled"] = Config::isEcoWinEnabled() ? 1 : 0;
+    doc["ecoWinStart"]   = Config::getEcoWinStart();
+    doc["ecoWinEnd"]     = Config::getEcoWinEnd();
+    doc["ecoWinFreq"]    = Config::getEcoWinFreq();
+    doc["ecoWinVolt"]    = Config::getEcoWinVolt();
+    doc["ecoWinActive"]  = Config::isEcoWinActive() ? 1 : 0;
+    doc["screenOffSec"]  = Config::getScreenOffSec();
     {
         char *tz = Config::getTimezone();   // non-const: ArduinoJson copies it
         doc["timezone"] = tz;
@@ -259,6 +266,29 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     }
     if (doc["schedEnd"].is<uint16_t>() && doc["schedEnd"].as<uint16_t>() < 1440) {
         Config::setScheduleEnd(doc["schedEnd"].as<uint16_t>());
+    }
+    // --- eco window ---
+    if (doc["ecoWinEnabled"].is<bool>()) {
+        Config::setEcoWinEnabled(doc["ecoWinEnabled"].as<bool>());
+    }
+    if (doc["ecoWinStart"].is<uint16_t>() && doc["ecoWinStart"].as<uint16_t>() < 1440) {
+        Config::setEcoWinStart(doc["ecoWinStart"].as<uint16_t>());
+    }
+    if (doc["ecoWinEnd"].is<uint16_t>() && doc["ecoWinEnd"].as<uint16_t>() < 1440) {
+        Config::setEcoWinEnd(doc["ecoWinEnd"].as<uint16_t>());
+    }
+    if (doc["ecoWinFreq"].is<uint16_t>()) {
+        uint16_t f = doc["ecoWinFreq"].as<uint16_t>();
+        if (f == 0 || (f >= 200 && f <= 1200)) Config::setEcoWinFreq(f);
+    }
+    if (doc["ecoWinVolt"].is<uint16_t>()) {
+        uint16_t v = doc["ecoWinVolt"].as<uint16_t>();
+        Board* bd = SYSTEM_MODULE.getBoard();
+        if (v == 0 || (v >= bd->getAbsMinAsicVoltageMillis() && v <= bd->getAbsMaxAsicVoltageMillis())) Config::setEcoWinVolt(v);
+    }
+    if (doc["screenOffSec"].is<uint16_t>()) {
+        uint16_t t = doc["screenOffSec"].as<uint16_t>();
+        if (t >= 10 && t <= 3600) Config::setScreenOffSec(t);
     }
     if (doc["timezone"].is<const char*>()) {
         const char *tz = doc["timezone"].as<const char*>();

@@ -86,6 +86,18 @@
 #define NVS_CONFIG_SCHED_END    "sched_end"     // minutes since local midnight
 #define NVS_CONFIG_TIMEZONE     "tz"            // POSIX TZ string
 
+// Eco window (cheap/expensive tariff bands): inside [start,end) run at the eco frequency/voltage,
+// outside restore the normal values. The normal values are parked in ecw_nf/ecw_nv while active.
+#define NVS_CONFIG_ECOWIN_ENABLE "ecw_en"
+#define NVS_CONFIG_ECOWIN_START  "ecw_start"    // minutes since local midnight
+#define NVS_CONFIG_ECOWIN_END    "ecw_end"
+#define NVS_CONFIG_ECOWIN_FREQ   "ecw_f"
+#define NVS_CONFIG_ECOWIN_VOLT   "ecw_v"
+#define NVS_CONFIG_ECOWIN_ACTIVE "ecw_act"
+#define NVS_CONFIG_ECOWIN_NFREQ  "ecw_nf"
+#define NVS_CONFIG_ECOWIN_NVOLT  "ecw_nv"
+#define NVS_CONFIG_SCREEN_OFF_SEC "scr_off_s"   // auto screen off delay in seconds
+
 // device global stats
 #define NVS_TOTAL_FOUND_BLOCKS "totalblocks"
 #define NVS_CONFIG_BEST_DIFF "bestdiff"
@@ -161,6 +173,24 @@ namespace Config {
     inline uint16_t getScheduleEnd() { return cfgGetU16(NVS_CONFIG_SCHED_END, 18 * 60); }
     inline void setScheduleStart(uint16_t v) { cfgSetU16(NVS_CONFIG_SCHED_START, v); }
     inline void setScheduleEnd(uint16_t v) { cfgSetU16(NVS_CONFIG_SCHED_END, v); }
+
+    inline bool isEcoWinEnabled() { return cfgGetU16(NVS_CONFIG_ECOWIN_ENABLE, 0) != 0; }
+    inline void setEcoWinEnabled(bool v) { cfgSetU16(NVS_CONFIG_ECOWIN_ENABLE, v ? 1 : 0); }
+    inline uint16_t getEcoWinStart() { return cfgGetU16(NVS_CONFIG_ECOWIN_START, 16 * 60); }
+    inline uint16_t getEcoWinEnd() { return cfgGetU16(NVS_CONFIG_ECOWIN_END, 19 * 60); }
+    inline void setEcoWinStart(uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_START, v); }
+    inline void setEcoWinEnd(uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_END, v); }
+    inline uint16_t getEcoWinFreq() { return cfgGetU16(NVS_CONFIG_ECOWIN_FREQ, 0); }
+    inline uint16_t getEcoWinVolt() { return cfgGetU16(NVS_CONFIG_ECOWIN_VOLT, 0); }
+    inline void setEcoWinFreq(uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_FREQ, v); }
+    inline void setEcoWinVolt(uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_VOLT, v); }
+    inline bool isEcoWinActive() { return cfgGetU16(NVS_CONFIG_ECOWIN_ACTIVE, 0) != 0; }
+    inline void setEcoWinActive(bool v) { cfgSetU16(NVS_CONFIG_ECOWIN_ACTIVE, v ? 1 : 0); }
+    inline uint16_t getEcoWinNormalFreq() { return cfgGetU16(NVS_CONFIG_ECOWIN_NFREQ, 0); }
+    inline uint16_t getEcoWinNormalVolt() { return cfgGetU16(NVS_CONFIG_ECOWIN_NVOLT, 0); }
+    inline void setEcoWinNormal(uint16_t f, uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_NFREQ, f); cfgSetU16(NVS_CONFIG_ECOWIN_NVOLT, v); }
+    inline uint16_t getScreenOffSec() { return cfgGetU16(NVS_CONFIG_SCREEN_OFF_SEC, 30); }
+    inline void setScreenOffSec(uint16_t v) { cfgSetU16(NVS_CONFIG_SCREEN_OFF_SEC, v); }
 
     inline char* getWifiSSID() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_SSID, CONFIG_ESP_WIFI_SSID); }
     inline char* getWifiPass() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_PASS, CONFIG_ESP_WIFI_PASSWORD); }

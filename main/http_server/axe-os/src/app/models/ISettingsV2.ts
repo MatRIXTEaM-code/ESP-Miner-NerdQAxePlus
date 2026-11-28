@@ -87,4 +87,13 @@ export interface ISettingsV2 {
     schedStart: number;
     schedEnd: number;
     timezone: string;
+
+    // Eco window + screen timeout
+    ecoWinEnabled?: number;
+    ecoWinStart?: number;
+    ecoWinEnd?: number;
+    ecoWinFreq?: number;
+    ecoWinVolt?: number;
+    ecoWinActive?: number;
+    screenOffSec?: number;
 }

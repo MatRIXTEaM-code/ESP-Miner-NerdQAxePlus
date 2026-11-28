@@ -315,6 +315,7 @@ export class EditComponent implements OnInit {
           displayProfile: [info.displayProfile ?? 0],
           invertScreen: [info.invertScreen == 1],
           autoScreenOff: [info.autoScreenOff == 1],
+          screenOffSec: [info.screenOffSec ?? 30, [Validators.min(10), Validators.max(3600)]],
           schedEnabled: [info.schedEnabled == 1],
           schedStart: [this.minutesToTime(info.schedStart ?? 480)],
           schedEnd: [this.minutesToTime(info.schedEnd ?? 1080)],
@@ -604,6 +605,7 @@ export class EditComponent implements OnInit {
       displayProfile: Number(f.displayProfile) || 0,
       invertScreen: !!f.invertScreen,
       autoScreenOff: !!f.autoScreenOff,
+      screenOffSec: Math.min(3600, Math.max(10, Number(f.screenOffSec) || 30)),
       // Mining schedule
       schedEnabled: !!f.schedEnabled,
       schedStart: this.timeToMinutes(f.schedStart),

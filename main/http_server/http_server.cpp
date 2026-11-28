@@ -19,6 +19,7 @@
 #include "v2/handler_v2_settings.h"
 #include "v2/handler_v2_identify.h"
 #include "v2/handler_v2_system.h"
+#include "v2/handler_v2_metrics.h"
 #include "handler_system.h"
 #include "handler_wifi_scan.h"
 #include "handler_ota.h"
@@ -217,6 +218,10 @@ esp_err_t start_rest_server(void * pvParameters)
     httpd_uri_t v2_dashboard_options_uri = {
         .uri = "/api/v2/dashboard", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
     httpd_register_uri_handler(http_server, &v2_dashboard_options_uri);
+
+    httpd_uri_t v2_metrics_get = {
+        .uri = "/metrics", .method = HTTP_GET, .handler = GET_V2_metrics, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &v2_metrics_get);
 
     httpd_uri_t v2_settings_get = {
         .uri = "/api/v2/settings", .method = HTTP_GET, .handler = GET_V2_settings, .user_ctx = rest_context};

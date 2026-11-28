@@ -24,6 +24,46 @@ bool schedule_in_window(int minute_of_day, int start, int end)
 
 extern bool is_time_synced(void);
 
+// Eco window: swap the saved frequency/voltage in and out. The normal values are parked in NVS
+// while active, so a reboot inside the window still restores them afterwards.
+static void eco_window_step(int minute)
+{
+    if (!Config::isEcoWinEnabled()) {
+        if (Config::isEcoWinActive()) {   // feature switched off while active: give the normal values back
+            Config::setAsicFrequency(Config::getEcoWinNormalFreq());
+            Config::setAsicVoltage(Config::getEcoWinNormalVolt());
+            Config::setEcoWinActive(false);
+            ESP_LOGW(TAG, "eco window disabled, normal settings restored");
+        }
+        return;
+    }
+    uint16_t ef = Config::getEcoWinFreq(), ev = Config::getEcoWinVolt();
+    if (ef == 0 || ev == 0) {
+        return;   // not configured
+    }
+    bool inside = schedule_in_window(minute, Config::getEcoWinStart(), Config::getEcoWinEnd());
+    bool active = Config::isEcoWinActive();
+    if (inside && !active) {
+        uint16_t nf = Config::getAsicFrequency(0), nv = Config::getAsicVoltage(0);
+        if (nf == 0 || nv == 0) {
+            return;
+        }
+        Config::setEcoWinNormal(nf, nv);
+        Config::setEcoWinActive(true);
+        Config::setAsicVoltage(ev);
+        Config::setAsicFrequency(ef);
+        ESP_LOGW(TAG, "eco window started: %uMHz / %umV", ef, ev);
+    } else if (!inside && active) {
+        uint16_t nf = Config::getEcoWinNormalFreq(), nv = Config::getEcoWinNormalVolt();
+        if (nf > 0 && nv > 0) {
+            Config::setAsicFrequency(nf);
+            Config::setAsicVoltage(nv);
+        }
+        Config::setEcoWinActive(false);
+        ESP_LOGW(TAG, "eco window ended: back to %uMHz / %umV", nf, nv);
+    }
+}
+
 void schedule_task(void *pvParameters)
 {
     // let the system settle (and NTP sync) before the first decision
@@ -32,9 +72,6 @@ void schedule_task(void *pvParameters)
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(30 * 1000));
 
-        if (!Config::isScheduleEnabled()) {
-            continue;
-        }
         // fail safe: with no valid clock keep mining as normal
         if (!is_time_synced()) {
             continue;
@@ -45,6 +82,12 @@ void schedule_task(void *pvParameters)
         struct tm tm_info;
         localtime_r(&now, &tm_info);
         int minute = tm_info.tm_hour * 60 + tm_info.tm_min;
+
+        eco_window_step(minute);
+
+        if (!Config::isScheduleEnabled()) {
+            continue;
+        }
 
         bool inside = schedule_in_window(minute, Config::getScheduleStart(), Config::getScheduleEnd());
         bool isDown = POWER_MANAGEMENT_MODULE.isShutdown();
