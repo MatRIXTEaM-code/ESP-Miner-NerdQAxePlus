@@ -79,7 +79,7 @@
 .lab-save { margin-top: .5rem; font-size: .78rem; } .lab-save b { color: var(--lab-ok); }
 
 .lab-table { overflow-x: auto; }
-.lab-row { display: grid; grid-template-columns: 1.3fr 1.1fr 0.8fr 0.7fr 1.6fr 0.6fr 0.7fr 1.1fr 0.7fr; gap: 0.5rem; align-items: center; padding: 0.4rem 0.3rem; font-size: 0.74rem; border-bottom: 1px solid rgba(31,65,80,.6); min-width: 760px; }
+.lab-row { display: grid; grid-template-columns: 1.3fr 1.1fr 0.8fr 0.7fr 1.6fr 0.6fr 0.7fr 0.7fr 1.1fr 0.7fr; gap: 0.5rem; align-items: center; padding: 0.4rem 0.3rem; font-size: 0.74rem; border-bottom: 1px solid rgba(31,65,80,.6); min-width: 760px; }
 .lab-row--h { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lab-hint); }
 .lab-row.best { background: rgba(52,211,153,.07); }
 .lab-row .mute { color: var(--lab-hint); }

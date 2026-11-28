@@ -90,6 +90,9 @@ export class CfDiagService {
       L.push(`ASIC ${this.f(t.asicTemp)} °C   VR ${this.f(t.vrTemp)} °C   Fans ${t.fans?.map((x: any) => `${x.speed}% / ${x.rpm} rpm`).join(', ')}   Overheat limit ${dash.system.overheatTemp} °C`);
       const acc = p.sharesAccepted, rej = p.sharesRejected, rp = acc + rej > 0 ? (rej / (acc + rej)) * 100 : 0;
       L.push(`Shares accepted ${acc}  rejected ${rej} (${this.f(rp, 2)}%)   Best diff ${p.bestDiff}   Session best ${p.bestSessionDiff}`);
+      if (p.chips?.length) {
+        L.push(`ASIC hardware errors: ${p.chips.map((c: any, n: number) => { const t = (Number(c.hashRate) || 0) + (Number(c.errorHashRate) || 0); return `#${n + 1} ${t > 0 ? this.f((Number(c.errorHashRate) || 0) / t * 100, 2) : '-'}%`; }).join('   ')}`);
+      }
       if (rp > 1) { flags.push(`Reject rate ${this.f(rp, 2)}% is above 1%.`); }
       if (t.asicTemp > 65) { flags.push(`ASIC temperature ${this.f(t.asicTemp)} °C is high.`); }
       if (dash.system.boardError > 0) { flags.push(`Board error code ${dash.system.boardError}.`); }
@@ -109,7 +112,7 @@ export class CfDiagService {
     try { lab = JSON.parse(localStorage.getItem('cfLabResults') || '[]').slice(-20); } catch { /* ignore */ }
     if (lab.length) {
       H('Efficiency Lab (last 20 measurements)');
-      lab.forEach(r => L.push(`${new Date(r.ts).toLocaleString()}  ${r.freq} MHz / ${r.volt} mV  ${this.f(r.watts)} W  ${this.f(r.ths, 2)} TH/s  ${this.f(r.jth, 2)} J/TH  ${this.f(r.asicTemp, 0)} °C  rejects ${this.f(r.rejPct)}%  ${r.verdict}`));
+      lab.forEach(r => L.push(`${new Date(r.ts).toLocaleString()}  ${r.freq} MHz / ${r.volt} mV  ${this.f(r.watts)} W  ${this.f(r.ths, 2)} TH/s  ${this.f(r.jth, 2)} J/TH  ${this.f(r.asicTemp, 0)} °C  rejects ${this.f(r.rejPct)}%  hw-errors ${r.hwErrPct === undefined ? '-' : this.f(r.hwErrPct)}%  ${r.verdict}`));
     }
 
     H('Browser link');

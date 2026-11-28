@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NbToastrService } from '@nebular/theme';
 import { Subscription, firstValueFrom, timer } from 'rxjs';
 import { SystemService } from '../../services/system.service';
-import { CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
+import { hwErrPctOf, CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
 import { IDashboardV2 } from '../../models/IDashboardV2';
 
 @Component({
@@ -99,6 +99,7 @@ export class LabComponent implements OnInit, OnDestroy {
     const a = Number(this.dash?.performance.sharesAccepted) || 0, r = Number(this.dash?.performance.sharesRejected) || 0;
     return a + r > 0 ? (r / (a + r)) * 100 : 0;
   }
+  public get hwErr(): number | undefined { return hwErrPctOf(this.dash); }
   public get costMonth(): number { return this.costDay * 30; }
   public monthOf(r: LabResult): number { return (r.watts / this.wall / 1000) * 24 * 30 * this.price; }
   public get costDay(): number { return (this.watts / this.wall / 1000) * 24 * this.price; }
@@ -270,6 +271,20 @@ export class LabComponent implements OnInit, OnDestroy {
       out.push(this.rejPct < 1
         ? { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'Healthy. Under 1% is the goal.', tone: 'ok' }
         : { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'High. Check pool latency, and undo any recent voltage or frequency change.', tone: this.rejPct > 2.5 ? 'bad' : 'warn' });
+      const hw = this.hwErr;
+      if (hw !== undefined) {
+        out.push(hw < 1
+          ? { title: `ASIC errors ${hw.toFixed(2)}%`, text: 'Healthy. Under 1% means the chips are comfortable at this voltage and speed.', tone: 'ok' }
+          : { title: `ASIC errors ${hw.toFixed(2)}%`, text: 'Over 1% sustained is a warning, over 2% is losing hashrate. Raise voltage a step or lower frequency.', tone: hw > 2 ? 'bad' : 'warn' });
+        const chips = d.performance.chips || [];
+        const rates = chips.map(c => { const t = (Number(c.hashRate) || 0) + (Number(c.errorHashRate) || 0); return t > 0 ? (Number(c.errorHashRate) || 0) / t * 100 : 0; });
+        const sorted = [...rates].sort((a, b) => a - b);
+        const med = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+        const worst = Math.max(0, ...rates);
+        if (rates.length > 1 && worst > 1 && worst > med * 3) {
+          out.push({ title: `Chip ${rates.indexOf(worst) + 1} errors ${worst.toFixed(1)}%`, text: 'One chip is far worse than the others. That points to that chip (its cooling or paste), not the settings.', tone: 'warn' });
+        }
+      }
       if (this.asic > 0) {
         out.push(this.asic < 45
           ? { title: `ASIC ${this.asic.toFixed(0)} °C`, text: 'Cool. You may be able to slow the fan and save a little power and noise.', tone: 'info' }

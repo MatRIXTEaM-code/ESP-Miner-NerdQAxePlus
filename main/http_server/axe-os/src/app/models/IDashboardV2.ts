@@ -22,6 +22,8 @@ export interface IDashboardV2Performance {
     frequency: number;
     asicCount: number;
     smallCoreCount: number;
+    /** per ASIC: valid hashrate and hardware-error hashrate, both GH/s */
+    chips?: { hashRate: number; errorHashRate: number }[];
 }
 
 export interface IDashboardV2Power {

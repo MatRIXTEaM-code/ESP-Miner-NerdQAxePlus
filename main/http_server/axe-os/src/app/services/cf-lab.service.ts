@@ -40,6 +40,7 @@ export interface LabResult {
   shares: number;
   rejPct: number;
   lossPct: number;      // hashrate shortfall versus what the setting should give
+  hwErrPct?: number;    // ASIC hardware error share of all hashing work, % (older results have none)
   verdict: LabVerdict;
 }
 
@@ -72,6 +73,15 @@ const LS_CFG = 'cfLabCfg';
  * miner had when the sweep started, and always puts the starting values back.
  * Power comes from the miner's own sensors (no smart plug needed).
  */
+/** Hardware error % = error hashrate / (valid + error), summed over all ASICs. Undefined when unknown. */
+export function hwErrPctOf(d: IDashboardV2 | null | undefined): number | undefined {
+  const chips = d?.performance?.chips;
+  if (!chips?.length) { return undefined; }
+  let v = 0, e = 0;
+  for (const c of chips) { v += Number(c.hashRate) || 0; e += Number(c.errorHashRate) || 0; }
+  return v + e > 0 ? (e / (v + e)) * 100 : undefined;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CfLabService {
   public readonly state$ = new BehaviorSubject<LabState>(this.idle());
@@ -280,18 +290,22 @@ export class CfLabService {
     const ths = (a.ths + b.ths) / 2;
     const watts = (a.watts + b.watts) / 2;
     const lossPct = expectGh > 0 ? Math.max(0, (1 - (ths * 1000) / expectGh) * 100) : 0;
+    const hws = [a.hwErrPct, b.hwErrPct].filter((x): x is number => x !== undefined);
+    const hwErrPct = hws.length ? hws.reduce((x, y) => x + y, 0) / hws.length : undefined;
     let verdict: LabVerdict = 'ok';
     const bad = [a.verdict, b.verdict].find(v => v === 'hot' || v === 'rejects' || v === 'aborted');
     if (bad) { verdict = bad; }
     else if (lossPct > 8) { verdict = 'lost-hash'; }
-    else if (lossPct > 3) { verdict = 'marginal'; }
+    else if (lossPct > 3 || this.hwTooHigh(hwErrPct)) { verdict = 'marginal'; }
     else if (shares >= 25 && rejPct > 2.5) { verdict = 'rejects'; }
     return {
       ts: b.ts, freq: a.freq, volt: a.volt, watts, ths, jth: ths > 0 ? watts / ths : 0,
       asicTemp: Math.max(a.asicTemp, b.asicTemp), vrTemp: Math.max(a.vrTemp, b.vrTemp),
-      shares, rejPct, lossPct, verdict,
+      shares, rejPct, lossPct, hwErrPct, verdict,
     };
   }
+
+  private baseHw: number | undefined;
 
   private async runStep(
     idx: number, step: { freq: number; volt: number }, preset: { settle: number; measure: number },
@@ -303,7 +317,7 @@ export class CfLabService {
     const expectGh = baseGh * factor;
     let measuring = false;
     let acc0 = 0, rej0 = 0, accN = 0, rejN = 0;
-    const w: number[] = [], g: number[] = [], t: number[] = [], vr: number[] = [];
+    const w: number[] = [], g: number[] = [], t: number[] = [], vr: number[] = [], hw: number[] = [];
     let fails = 0;
     let verdict: LabVerdict = idx === 0 ? 'baseline' : 'ok';
 
@@ -323,6 +337,7 @@ export class CfLabService {
       const asic = Number(d.thermal.asicTemp) || 0;
       const vrT = Number(d.thermal.vrTemp) || 0;
       accN = d.performance.sharesAccepted; rejN = d.performance.sharesRejected;
+      const hwNow = hwErrPctOf(d);
       this.set({ live: { watts, ths: gh / 1000, temp: asic, vr: vrT } });
 
       if (d.system.shutdown || d.system.boardError > 0) { verdict = 'aborted'; break; }
@@ -331,7 +346,7 @@ export class CfLabService {
         measuring = true; acc0 = accN; rej0 = rejN;
         this.set({ phase: 'measure', phaseStart: now, phaseSec: preset.measure, message: `Measuring ${step.freq} MHz / ${step.volt} mV…` });
       }
-      if (measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); }
+      if (measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); if (hwNow !== undefined) { hw.push(hwNow); } }
       // early exits for a clearly failing step
       if (idx > 0 && expectGh > 0 && now - t0 > 90000 && gh < expectGh * 0.85) { verdict = 'lost-hash'; if (!measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); } break; }
       const sh = (accN - acc0) + (rejN - rej0);
@@ -344,8 +359,11 @@ export class CfLabService {
     const ths = avg(g) / 1000;
     const watts = avg(w);
     const lossPct = expectGh > 0 ? Math.max(0, (1 - avg(g) / expectGh) * 100) : 0;
+    const hwErrPct = hw.length ? avg(hw) : undefined;
+    if (idx === 0) { this.baseHw = hwErrPct; }
     if (verdict === 'ok' || verdict === 'baseline') {
       if (idx > 0 && lossPct > 8) { verdict = 'lost-hash'; }
+      else if (idx > 0 && this.hwTooHigh(hwErrPct)) { verdict = 'marginal'; }
       else if (idx > 0 && lossPct > 3) { verdict = 'marginal'; }
       else if (shares >= 25 && rejPct > 2.5) { verdict = 'rejects'; }
       else if (!g.length) { verdict = 'aborted'; }
@@ -354,8 +372,13 @@ export class CfLabService {
       ts: Date.now(), freq: step.freq, volt: step.volt, watts, ths,
       jth: ths > 0 ? watts / ths : 0,
       asicTemp: Math.max(0, ...t), vrTemp: Math.max(0, ...vr),
-      shares, rejPct, lossPct, verdict,
+      shares, rejPct, lossPct, hwErrPct, verdict,
     };
+  }
+
+  /** The ASIC is making clearly more hardware errors than at the starting setting. */
+  private hwTooHigh(v: number | undefined): boolean {
+    return v !== undefined && this.baseHw !== undefined && v > this.baseHw * 2 + 1.0;
   }
 }
 

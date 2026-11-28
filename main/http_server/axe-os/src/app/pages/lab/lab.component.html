@@ -30,6 +30,7 @@
         <div class="lab-tile"><span>ASIC temp</span><b>{{ asic | number:'1.0-1' }}<i> °C</i></b></div>
         <div class="lab-tile"><span>VR temp</span><b>{{ vr | number:'1.0-1' }}<i> °C</i></b></div>
         <div class="lab-tile"><span>Rejects</span><b>{{ rejPct | number:'1.2-2' }}<i> %</i></b></div>
+        <div class="lab-tile" title="Errors made inside the ASIC chips. Rises before hashrate drops when voltage is too low."><span>ASIC errors</span><b>{{ hwErr !== undefined ? (hwErr | number:'1.2-2') : '-' }}<i> %</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
       </div>
@@ -130,7 +131,7 @@
       <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">Clear log</button></header>
     <div class="lab-idle" *ngIf="!results.length">Nothing logged yet. Every measurement is kept in this browser.</div>
     <div class="lab-table" *ngIf="results.length">
-      <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>Result</span><span></span></div>
+      <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>HW err</span><span>Result</span><span></span></div>
       <div class="lab-row" *ngFor="let r of recent" [class.best]="r === best">
         <span class="mute">{{ fmtDate(r.ts) }}</span>
         <span>{{ r.freq }} / {{ r.volt }}</span>
@@ -139,6 +140,7 @@
         <span class="lab-jth"><i class="lab-jbar" [style.width.%]="jthOf(r) / maxJth * 100"></i><b>{{ jthOf(r) | number:'1.2-2' }}</b></span>
         <span>{{ r.asicTemp | number:'1.0-0' }}°</span>
         <span>{{ r.rejPct | number:'1.1-1' }}%</span>
+        <span>{{ r.hwErrPct !== undefined ? (r.hwErrPct | number:'1.1-1') + '%' : '-' }}</span>
         <span class="lab-v" [ngClass]="verdictTone(r.verdict)">{{ verdictText(r.verdict) }}</span>
         <span><button type="button" class="lab-link" *ngIf="(r.verdict==='ok' || r.verdict==='baseline') && !isCurrent(r)" [disabled]="isRunning || busy" (click)="apply(r)">Apply</button></span>
       </div>
