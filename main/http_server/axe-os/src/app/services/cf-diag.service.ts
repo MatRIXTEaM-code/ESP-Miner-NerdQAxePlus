@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
 import { SystemService } from './system.service';
 import { CfHealthService } from './cf-health.service';
 import { LabResult } from './cf-lab.service';
@@ -10,7 +11,9 @@ import { LabResult } from './cf-lab.service';
  */
 @Injectable({ providedIn: 'root' })
 export class CfDiagService {
-  constructor(private system: SystemService, private health: CfHealthService) {}
+  constructor(private system: SystemService, private health: CfHealthService, private translate: TranslateService) {}
+
+  private tr(k: any): string { const s = String(k ?? ''); const t = this.translate.instant(s); return t || s; }
 
   private static readonly SECRET = /pass|pwd|secret|token|key|totp|otp(?!$)/i;
 
@@ -56,7 +59,7 @@ export class CfDiagService {
     if (sys) {
       L.push(`Model: ${sys.deviceModel}   ASIC: ${sys.asicModel}`);
       L.push(`Firmware: ${sys.version}   Web UI: ${webVersion}${sys.version && webVersion && sys.version !== webVersion ? '   (MISMATCH)' : ''}`);
-      L.push(`Uptime: ${this.up(sys.uptimeSeconds)}   Last reset: ${sys.lastResetReason}`);
+      L.push(`Uptime: ${this.up(sys.uptimeSeconds)}   Last reset: ${this.tr(sys.lastResetReason)}`);
       const d = sys.diag;
       if (d) {
         L.push(`Boots: ${d.boots}`);
@@ -93,7 +96,7 @@ export class CfDiagService {
       if (dash.system.shutdown) { flags.push('Miner reports it is shut down.'); }
       L.push('', 'Pools:');
       (dash.stratum?.pools || []).forEach((pl: any, i: number) => {
-        L.push(`  #${i + 1}${pl.active ? ' (active)' : ''} ${pl.host}:${pl.port}  ${pl.connected ? 'connected' : 'DISCONNECTED'}  ${pl.encrypted ? 'TLS' : 'plain'}  ping ${pl.pingRtt} ms loss ${pl.pingLoss}%  accepted ${pl.accepted} rejected ${pl.rejected}`);
+        L.push(`  #${i + 1}${pl.active ? ' (active)' : ''} ${pl.host}:${pl.port}  ${pl.connected ? 'connected' : 'DISCONNECTED'}  ${pl.encrypted ? 'TLS' : 'plain'}  ping ${this.f(pl.pingRtt, 0)} ms loss ${pl.pingLoss}%  accepted ${pl.accepted ?? '-'} rejected ${pl.rejected ?? '-'}`);
         (pl.rejectReasons || []).forEach((r: any) => L.push(`      reject: ${r.reason} x${r.count}`));
         if (!pl.connected && pl.active) { flags.push(`Active pool ${pl.host} is not connected.`); }
       });

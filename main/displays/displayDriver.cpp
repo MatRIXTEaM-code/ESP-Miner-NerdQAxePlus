@@ -97,8 +97,44 @@ bool DisplayDriver::notifyLvglFlushReady(esp_lcd_panel_io_handle_t panelIo, esp_
     return false;
 }
 
+// Larger panel (display profile 1): the 320x170 UI is enlarged 1.5x (nearest neighbour) so it
+// fills the 480-pixel width. Each LVGL flush area is scaled into a small DMA buffer.
+static const int SCALE_NUM = 3;
+static const int SCALE_DEN = 2;
+static const int SCALED_BUF_PIXELS = 9000;
+static const int SCALED_LVGL_BUF_PIXELS = 3400;   // keeps every scaled area within SCALED_BUF_PIXELS
+static uint16_t* s_scaleBuf = nullptr;
+
 void DisplayDriver::lvglFlushCallback(lv_disp_drv_t* drv, const lv_area_t* area, lv_color_t* colorMap) {
     esp_lcd_panel_handle_t panelHandle = (esp_lcd_panel_handle_t)drv->user_data;
+    if (s_scaleBuf) {
+        const int w = area->x2 - area->x1 + 1;
+        const int dx1 = area->x1 * SCALE_NUM / SCALE_DEN;
+        const int dx2 = (area->x2 + 1) * SCALE_NUM / SCALE_DEN - 1;
+        const int dy1 = area->y1 * SCALE_NUM / SCALE_DEN;
+        const int dy2 = (area->y2 + 1) * SCALE_NUM / SCALE_DEN - 1;
+        const int dw = dx2 - dx1 + 1;
+        const int dh = dy2 - dy1 + 1;
+        if (dw * dh <= SCALED_BUF_PIXELS) {
+            const uint16_t* src = (const uint16_t*) colorMap;
+            for (int dy = 0; dy < dh; dy++) {
+                int sy = (dy1 + dy) * SCALE_DEN / SCALE_NUM;
+                if (sy < area->y1) sy = area->y1;
+                if (sy > area->y2) sy = area->y2;
+                const uint16_t* row = src + (sy - area->y1) * w;
+                uint16_t* out = s_scaleBuf + dy * dw;
+                for (int dx = 0; dx < dw; dx++) {
+                    int sx = (dx1 + dx) * SCALE_DEN / SCALE_NUM;
+                    if (sx < area->x1) sx = area->x1;
+                    if (sx > area->x2) sx = area->x2;
+                    out[dx] = row[sx - area->x1];
+                }
+            }
+            esp_lcd_panel_draw_bitmap(panelHandle, dx1, dy1, dx2 + 1, dy2 + 1, s_scaleBuf);
+            return;
+        }
+        // should not happen; fall through and draw unscaled rather than overrun the buffer
+    }
     int offsetx1 = area->x1;
     int offsetx2 = area->x2;
     int offsety1 = area->y1;
@@ -807,8 +843,14 @@ lv_obj_t *DisplayDriver::initTDisplayS3(void)
             vTaskDelay(pdMS_TO_TICKS(100));
             free(strip);
         }
-        // centre the UI: (480-320)/2 and (320-170)/2
-        esp_lcd_panel_set_gap(panel_handle, 80, 75);
+        // the UI is enlarged 1.5x to 480x255; centre it vertically: (320-255)/2
+        s_scaleBuf = (uint16_t *) MALLOC_DMA(SCALED_BUF_PIXELS * sizeof(uint16_t));
+        if (s_scaleBuf) {
+            esp_lcd_panel_set_gap(panel_handle, 0, 32);
+        } else {
+            // not enough memory to scale: centre the unscaled UI instead
+            esp_lcd_panel_set_gap(panel_handle, 80, 75);
+        }
     } else {
         if (!board->isFlipScreenEnabled()) {
             esp_lcd_panel_mirror(panel_handle, true, false);
@@ -833,7 +875,7 @@ lv_obj_t *DisplayDriver::initTDisplayS3(void)
     lv_color_t *buf1 = (lv_color_t*) MALLOC_DMA(LVGL_LCD_BUF_SIZE * sizeof(lv_color_t));
     assert(buf1);
     // initialize LVGL draw buffers
-    lv_disp_draw_buf_init(&disp_buf, buf1, NULL, LVGL_LCD_BUF_SIZE);
+    lv_disp_draw_buf_init(&disp_buf, buf1, NULL, s_scaleBuf ? SCALED_LVGL_BUF_PIXELS : LVGL_LCD_BUF_SIZE);
 
     ESP_LOGI(TAG, "Register display driver to LVGL");
     lv_disp_drv_init(&disp_drv);
