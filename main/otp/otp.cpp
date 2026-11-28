@@ -242,7 +242,12 @@ bool OTP::verifySessionToken(const std::string &token)
         return false;
     }
 
-    if (memcmp(mac, sref, 32) != 0)
+    // constant-time compare so response timing reveals nothing about the signature
+    uint8_t diff = 0;
+    for (int i = 0; i < 32; i++) {
+        diff |= (uint8_t) (mac[i] ^ sref[i]);
+    }
+    if (diff != 0)
         return false;
 
     // 4) Check exp/iat/time and boot-id

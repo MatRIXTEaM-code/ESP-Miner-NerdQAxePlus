@@ -287,6 +287,7 @@ export class SwarmComponent implements OnInit, OnDestroy {
   }
 
   public restart(axe: any) {
+    if (!window.confirm(`Restart ${axe.hostname || axe.IP}? Mining stops for about a minute.`)) { return; }
     this.systemService.restart(`http://${axe.IP}`).pipe(
       catchError(error => {
         this.toastrService.danger(`Failed to restart device at ${axe.IP}`, 'Error');

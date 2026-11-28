@@ -17,6 +17,9 @@ export class CfHealthService {
   public readonly ageSec$ = new BehaviorSubject<number>(0);
   public readonly otherTabs$ = new BehaviorSubject<number>(0);
   public readonly notifyOn$ = new BehaviorSubject<boolean>(false);
+  /** Latest input voltage (V) and ASIC hardware-error share (%), taken from the UI's own dashboard polls. */
+  public readonly vin$ = new BehaviorSubject<number>(0);
+  public readonly hwErr$ = new BehaviorSubject<number>(0);
 
   private lastOk = Date.now();
   private lastFail = 0;
@@ -48,6 +51,18 @@ export class CfHealthService {
   /** Called by the interceptor. */
   public report(ok: boolean): void {
     if (ok) { this.lastOk = Date.now(); } else { this.lastFail = Date.now(); }
+  }
+
+  /** Called by the interceptor with each dashboard response (no extra requests). */
+  public reportDashboard(d: any): void {
+    try {
+      const vin = Number(d?.power?.voltage) || 0;
+      if (vin !== this.vin$.value) { this.vin$.next(vin); }
+      let v = 0, e = 0;
+      for (const c of d?.performance?.chips || []) { v += Number(c.hashRate) || 0; e += Number(c.errorHashRate) || 0; }
+      const hw = v + e > 0 ? (e / (v + e)) * 100 : 0;
+      if (Math.abs(hw - this.hwErr$.value) > 0.05) { this.hwErr$.next(hw); }
+    } catch { /* ignore */ }
   }
 
   public toggleNotify(): void {

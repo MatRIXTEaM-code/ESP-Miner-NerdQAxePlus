@@ -13,7 +13,12 @@ export class CfHealthInterceptor implements HttpInterceptor {
     if (!req.url.includes('/api/')) { return next.handle(req); }
     return next.handle(req).pipe(
       tap({
-        next: (ev) => { if (ev instanceof HttpResponse) { this.health.report(true); } },
+        next: (ev) => {
+          if (ev instanceof HttpResponse) {
+            this.health.report(true);
+            if (req.url.includes('/api/v2/dashboard')) { this.health.reportDashboard(ev.body); }
+          }
+        },
         error: () => this.health.report(false),
       })
     );

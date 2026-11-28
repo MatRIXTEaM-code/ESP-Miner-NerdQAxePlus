@@ -33,6 +33,9 @@
         <div class="lab-tile" title="Errors made inside the ASIC chips. Rises before hashrate drops when voltage is too low."><span>ASIC errors</span><b>{{ hwErr !== undefined ? (hwErr | number:'1.2-2') : '-' }}<i> %</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
+        <div class="lab-tile" title="Every watt the miner uses ends up as heat in the room"><span>Heat given off</span><b>{{ watts / wallFactor | number:'1.0-0' }}<i> W</i></b></div>
+        <div class="lab-tile" *ngIf="heatPrice > 0"><span>Net cost after heating</span><b>{{ currency }}{{ costMonth - heatValueMonth | number:'1.2-2' }}<i> /month</i></b></div>
+        <div class="lab-tile lab-tile--in"><span>Your heating cost per kWh of heat</span><b><input type="number" min="0" step="0.01" [ngModel]="heatPrice || null" (ngModelChange)="setHeatPrice($event)" placeholder="0 = ignore" /></b></div>
       </div>
     </div>
     <div class="lab-note">

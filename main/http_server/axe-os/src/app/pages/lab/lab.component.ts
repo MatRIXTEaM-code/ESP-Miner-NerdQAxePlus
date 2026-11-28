@@ -24,6 +24,7 @@ export class LabComponent implements OnInit, OnDestroy {
   public psuEff = 90;   // only used for money figures; J/TH is board power
   public price = 0.25;
   public currency = '£';
+  public heatPrice = 0;   // what a kWh of heat from your normal heating costs; 0 = ignore
   public cfg: LabConfig = { mode: 'voltage', stepMv: 10, floorMv: 0, stepMhz: 25, floorMhz: 0, preset: 'standard', tempLimit: 66 };
   public busy = false;
   public otpOn = false;
@@ -46,6 +47,7 @@ export class LabComponent implements OnInit, OnDestroy {
     try {
       const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
       this.currency = localStorage.getItem('cfCur') || '£';
+      const hp = Number(localStorage.getItem('cfHeatPrice')); if (hp > 0) { this.heatPrice = hp; }
       const e = Number(localStorage.getItem('cfPsuEff')); if (e >= 50 && e <= 100) { this.psuEff = e; }
     } catch { /* ignore */ }
     try { const p = JSON.parse(localStorage.getItem('cfProfiles') || '[]'); if (Array.isArray(p)) { this.profiles = p.filter((x: any) => x && x.name && x.freq > 0 && x.volt > 0).slice(0, 12); } } catch { /* ignore */ }
@@ -89,6 +91,7 @@ export class LabComponent implements OnInit, OnDestroy {
   }
 
   // ── derived numbers ──
+  public get wallFactor(): number { return Math.max(0.5, this.psuEff / 100); }
   private get wall(): number { return Math.max(0.5, this.psuEff / 100); }
   public get watts(): number { return Number(this.dash?.power.watts) || 0; }
   public get ths(): number { return (Number(this.dash?.performance.hashRate1m) || 0) / 1000; }
@@ -100,6 +103,10 @@ export class LabComponent implements OnInit, OnDestroy {
     return a + r > 0 ? (r / (a + r)) * 100 : 0;
   }
   public get hwErr(): number | undefined { return hwErrPctOf(this.dash); }
+  public setHeatPrice(v: any): void { const n = Number(v); this.heatPrice = n > 0 ? n : 0; try { localStorage.setItem('cfHeatPrice', String(this.heatPrice)); } catch { /* ignore */ } }
+  /** All the electricity a miner draws ends up as heat in the room. */
+  public get heatKwhMonth(): number { return (this.watts / this.wall / 1000) * 24 * 30; }
+  public get heatValueMonth(): number { return this.heatKwhMonth * this.heatPrice; }
   public get costMonth(): number { return this.costDay * 30; }
   public monthOf(r: LabResult): number { return (r.watts / this.wall / 1000) * 24 * 30 * this.price; }
   public get costDay(): number { return (this.watts / this.wall / 1000) * 24 * this.price; }

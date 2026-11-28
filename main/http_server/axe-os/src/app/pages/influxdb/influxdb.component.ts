@@ -96,6 +96,7 @@ export class InfluxdbComponent implements OnInit {
   }
 
   public restart() {
+    if (!window.confirm('Restart the miner now? Mining stops for about a minute.')) { return; }
     this.otpAuth.ensureOtp$(
       this.uri,
       this.translate.instant('SECURITY.OTP_TITLE'),
