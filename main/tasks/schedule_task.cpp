@@ -26,12 +26,29 @@ extern bool is_time_synced(void);
 
 // Eco window: swap the saved frequency/voltage in and out. The normal values are parked in NVS
 // while active, so a reboot inside the window still restores them afterwards.
+// Change frequency and voltage one after the other, safe order: going down lowers the clock first,
+// going up raises the voltage first. The power task polls once a second, so wait between the two.
+static void eco_apply(uint16_t f, uint16_t v)
+{
+    uint16_t curF = Config::getAsicFrequency(0);
+    if (f < curF) {
+        Config::setAsicFrequency(f);
+        vTaskDelay(pdMS_TO_TICKS(3000));
+        Config::setAsicVoltage(v);
+    } else {
+        Config::setAsicVoltage(v);
+        vTaskDelay(pdMS_TO_TICKS(3000));
+        Config::setAsicFrequency(f);
+    }
+}
+
 static void eco_window_step(int minute)
 {
     if (!Config::isEcoWinEnabled()) {
         if (Config::isEcoWinActive()) {   // feature switched off while active: give the normal values back
-            Config::setAsicFrequency(Config::getEcoWinNormalFreq());
-            Config::setAsicVoltage(Config::getEcoWinNormalVolt());
+            if (Config::getEcoWinNormalFreq() > 0 && Config::getEcoWinNormalVolt() > 0) {
+                eco_apply(Config::getEcoWinNormalFreq(), Config::getEcoWinNormalVolt());
+            }
             Config::setEcoWinActive(false);
             ESP_LOGW(TAG, "eco window disabled, normal settings restored");
         }
@@ -50,14 +67,12 @@ static void eco_window_step(int minute)
         }
         Config::setEcoWinNormal(nf, nv);
         Config::setEcoWinActive(true);
-        Config::setAsicVoltage(ev);
-        Config::setAsicFrequency(ef);
+        eco_apply(ef, ev);
         ESP_LOGW(TAG, "eco window started: %uMHz / %umV", ef, ev);
     } else if (!inside && active) {
         uint16_t nf = Config::getEcoWinNormalFreq(), nv = Config::getEcoWinNormalVolt();
         if (nf > 0 && nv > 0) {
-            Config::setAsicFrequency(nf);
-            Config::setAsicVoltage(nv);
+            eco_apply(nf, nv);
         }
         Config::setEcoWinActive(false);
         ESP_LOGW(TAG, "eco window ended: back to %uMHz / %umV", nf, nv);
