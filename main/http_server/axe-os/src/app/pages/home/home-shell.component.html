@@ -1,4 +1,5 @@
 <ng-container [ngSwitch]="mode$ | async">
   <app-home-gaia *ngSwitchCase="'gaia'"></app-home-gaia>
+  <app-home-copyforge *ngSwitchCase="'copyforge'"></app-home-copyforge>
   <app-home *ngSwitchDefault></app-home>
 </ng-container>

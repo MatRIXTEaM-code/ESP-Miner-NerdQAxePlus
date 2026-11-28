@@ -1,0 +1,192 @@
+<ng-template #loading>
+  <div class="cf-boot">{{ 'COMMON.LOADING' | translate }}</div>
+</ng-template>
+<ng-template #shutdown>
+  <div class="cf-boot cf-boot--off">{{ 'COMMON.SHUTDOWN' | translate }}</div>
+</ng-template>
+
+<!-- Segmented bar: label, value, unit, fill % and level -->
+<ng-template #cfBar let-label="label" let-value="value" let-unit="unit" let-pct="pct" let-sub="sub" let-hint="hint" let-tone="tone">
+  <div class="cf-bar" [attr.title]="hint || null">
+    <div class="cf-bar__top">
+      <span class="cf-bar__label">{{ label }}</span>
+      <span class="cf-bar__value">{{ value }}<span class="cf-bar__unit">{{ unit }}</span></span>
+    </div>
+    <div class="cf-seg" [ngClass]="tone || level(pct)" [style.--p]="pct + '%'"></div>
+    <div class="cf-bar__sub" *ngIf="sub">{{ sub }}</div>
+  </div>
+</ng-template>
+
+<!-- Ring gauge (270 degrees) -->
+<ng-template #cfRing let-label="label" let-value="value" let-unit="unit" let-raw="raw" let-min="min" let-max="max" let-tone="tone" let-sub="sub">
+  <div class="cf-ring" [ngClass]="tone">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="cf-ring__track" cx="50" cy="50" r="42" />
+      <circle class="cf-ring__fill" cx="50" cy="50" r="42" [style.stroke-dasharray]="gaugeArc(raw, min, max)" />
+    </svg>
+    <div class="cf-ring__center">
+      <span class="cf-ring__value">{{ value }}</span>
+      <span class="cf-ring__unit">{{ unit }}</span>
+    </div>
+    <div class="cf-ring__label">{{ label }}</div>
+    <div class="cf-ring__sub" *ngIf="sub">{{ sub }}</div>
+  </div>
+</ng-template>
+
+<!-- Pool block -->
+<ng-template #cfPool let-pool="pool" let-idx="idx" let-fallback="fallback">
+  <div class="cf-pool" [class.cf-pool--down]="!pool?.connected">
+    <div class="cf-pool__head">
+      <a [href]="getQuickLink(pool?.host, pool?.user)" target="_blank" class="cf-pool__host">{{ pool?.host }}<span class="cf-pool__port">:{{ pool?.port }}</span></a>
+      <span class="cf-tag" [class.cf-tag--ok]="pool?.connected" [class.cf-tag--bad]="!pool?.connected">
+        {{ pool?.connected ? 'LINKED' : 'OFFLINE' }}
+      </span>
+    </div>
+    <div class="cf-pool__meta">
+      {{ (fallback ? 'POOL_INFO.FALLBACK' : 'POOL_INFO.PRIMARY') | translate }}
+      · {{ pool?.activeProtocol === 1 ? 'SV2' : 'SV1' }}<nb-icon *ngIf="pool?.encrypted" icon="lock-outline" title="Encrypted"></nb-icon>
+    </div>
+    <div class="cf-kv-grid" *ngIf="pool?.connected; else cfPoolDown">
+      <div class="cf-kv"><span class="cf-kv__v">{{ poolDiff(pool) | number:'1.0-0' }}</span><span class="cf-kv__k">{{ 'POOL_INFO.DIFF' | translate }}</span></div>
+      <div class="cf-kv"><span class="cf-kv__v"><ng-container *ngIf="splitHumanReadable(pool?.bestDiff | humanReadable) as bd">{{ bd.value }}<span class="cf-u" *ngIf="bd.unit">{{ bd.unit }}</span></ng-container></span><span class="cf-kv__k">{{ 'HOME.BEST_DIFF_BOOT' | translate }}</span></div>
+      <div class="cf-kv" [attr.title]="rejectReasonsTitle(pool) || null"><span class="cf-kv__v" [class.is-bad]="rejectRate(idx) > 0">{{ rejectRate(idx) | number:'1.2-2' }}<span class="cf-u">%</span></span><span class="cf-kv__k">{{ 'HOME.REJECTED' | translate }}</span></div>
+      <div class="cf-kv" *ngIf="supportsPing(pool?.host)"><span class="cf-kv__v">{{ pool?.pingRtt != null ? (pool.pingRtt | number:'1.0-0') : 'n/a' }}<span class="cf-u" *ngIf="pool?.pingRtt != null">ms</span></span><span class="cf-kv__k">{{ 'POOL_INFO.PING' | translate }}</span></div>
+      <div class="cf-kv" *ngIf="supportsPing(pool?.host)"><span class="cf-kv__v">{{ pool?.pingLoss != null ? ((pool.pingLoss * 100) | number:'1.0-0') : 'n/a' }}<span class="cf-u" *ngIf="pool?.pingLoss != null">%</span></span><span class="cf-kv__k">{{ 'POOL_INFO.LOSS' | translate }}</span></div>
+      <div class="cf-kv" *ngIf="isDualPool"><span class="cf-kv__v">{{ getActiveBalance(idx ?? 0) | number:'1.0-0' }}<span class="cf-u">%</span></span><span class="cf-kv__k">Alloc</span></div>
+    </div>
+    <ng-template #cfPoolDown><div class="cf-pool__down">{{ 'HOME.STRATUM_NOT_CONNECTED' | translate }}</div></ng-template>
+  </div>
+</ng-template>
+
+<!-- Pool-verify tooltips (position:fixed) -->
+<span class="power-bar-tooltip pool-verify-tooltip" [class.power-bar-tooltip--active]="activeHoverTooltipId === 'pool-verify-0'" [style.left.px]="poolVerifyTooltipX" [style.top.px]="poolVerifyTooltipY" aria-hidden="true">{{ getPoolVerificationTooltip(0) }}</span>
+<span class="power-bar-tooltip pool-verify-tooltip" [class.power-bar-tooltip--active]="activeHoverTooltipId === 'pool-verify-1'" [style.left.px]="poolVerifyTooltipX" [style.top.px]="poolVerifyTooltipY" aria-hidden="true">{{ getPoolVerificationTooltip(1) }}</span>
+
+<div class="cf" *ngIf="info$ | async as info; else loading">
+  <ng-container *ngIf="!info.system.shutdown; else shutdown">
+
+    <!-- Status strip -->
+    <div class="cf-strip">
+      <span class="cf-strip__title"><span class="cf-live"></span>MINER STATUS</span>
+      <span class="cf-strip__tags">
+        <span class="cf-tag cf-tag--ok" *ngIf="getPoolInfo().connected">POOL LINKED</span>
+        <span class="cf-tag cf-tag--bad" *ngIf="!getPoolInfo().connected">POOL OFFLINE</span>
+        <span class="cf-tag">UP {{ formatUptime(info.system.uptime) }}</span>
+        <span class="cf-tag" *ngIf="sysInfo$ | async as sys">{{ sys.deviceModel }} · {{ sys.version }}</span>
+      </span>
+    </div>
+
+    <!-- Headline stats -->
+    <div class="cf-stats">
+      <section class="cf-panel cf-panel--accent">
+        <header class="cf-panel__head"><span>{{ 'HOME.HASH_RATE' | translate }}</span><span class="cf-tag">LIVE</span></header>
+        <div class="cf-big">{{ info.performance.hashRate | number:'1.2-2' }}<span class="cf-big__unit">{{ 'UNITS.HASHRATE' | translate }}</span></div>
+        <ng-container *ngIf="expectedHashRate$ | async as exp">
+          <div class="cf-seg ok" [style.--p]="clamp100(pctOf(info.performance.hashRate, exp)) + '%'"></div>
+          <div class="cf-note">{{ exp | number:'1.0-0' }} {{ 'UNITS.HASHRATE' | translate }} {{ 'HOME.EXPECTED' | translate }} · {{ pctOf(info.performance.hashRate, exp) | number:'1.0-0' }}%</div>
+        </ng-container>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>{{ 'HOME.SHARES' | translate }}</span>
+          <span class="cf-tag" [class.cf-tag--bad]="(info.performance.sharesRejected ?? 0) > 0">{{ (info.performance.sharesRejected ?? 0) | number:'1.0-0' }} {{ 'HOME.REJECTED' | translate }}</span></header>
+        <div class="cf-big">{{ (info.performance.sharesAccepted ?? 0) | number:'1.0-0' }}</div>
+        <div class="cf-note">{{ pctOf(info.performance.sharesRejected ?? 0, (info.performance.sharesAccepted ?? 0) + (info.performance.sharesRejected ?? 0)) | number:'1.2-2' }}% {{ 'HOME.REJECTED' | translate }} · {{ 'POOL_INFO.DIFF' | translate }} {{ getPoolInfo().poolDifficulty | number:'1.0-0' }}</div>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>{{ 'HOME.EFFICIENCY' | translate }}</span>
+          <span class="cf-tag">{{ effLabel(info.power.watts / (info.performance.hashRate / 1000)) }}</span></header>
+        <div class="cf-big">{{ info.power.watts / (info.performance.hashRate / 1000) | number:'1.2-2' }}<span class="cf-big__unit">J/Th</span></div>
+        <div class="cf-note">{{ info.power.watts | number:'1.1-1' }} W &#64; {{ info.performance.hashRate / 1000 | number:'1.2-2' }} TH/s</div>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>{{ 'PERFORMANCE.BEST_DIFFICULTY' | translate }}</span><span class="cf-tag">{{ 'HOME.ALL_TIME_BEST' | translate }}</span></header>
+        <div class="cf-big">
+          <ng-container *ngIf="splitHumanReadable(info.performance.bestDiff | humanReadable) as bd">{{ bd.value }}<span class="cf-big__unit" *ngIf="bd.unit">{{ bd.unit }}</span></ng-container>
+        </div>
+        <div class="cf-note">
+          <ng-container *ngIf="splitHumanReadable(info.performance.bestSessionDiff | humanReadable) as sd">{{ sd.value }}<span *ngIf="sd.unit">&nbsp;{{ sd.unit }}</span></ng-container>
+          {{ 'HOME.BEST_DIFF_BOOT' | translate }}
+        </div>
+      </section>
+    </div>
+
+    <!-- Chart -->
+    <section class="cf-panel cf-chart">
+      <header class="cf-panel__head">
+        <span>PERFORMANCE OVER TIME</span>
+        <span class="cf-chart__ctl">
+          <span class="cf-ranges" *ngIf="!isChartCollapsed">
+            <button *ngFor="let r of chartRanges" type="button" class="cf-btn" [class.is-active]="chartRange === r" (click)="setChartRange(r)">{{ r }}</button>
+          </span>
+          <button type="button" class="cf-btn" (click)="toggleChartCollapsed($event)">{{ (isChartCollapsed ? 'HOME.SHOW_CHART' : 'HOME.HIDE_CHART') | translate }}</button>
+        </span>
+      </header>
+      <div class="chart-card-body" [class.chart-card-body--collapsed]="isChartCollapsed">
+        <div class="cf-axis" *ngIf="!isChartCollapsed" aria-hidden="true"><span>HASH RATE (GH/S)</span><span>TEMPERATURE (°C)</span></div>
+        <div class="chart-canvas">
+          <div class="chart-canvas__wrap chart-canvas__wrap--tall"><canvas #myChart></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detail grid -->
+    <div class="cf-grid">
+
+      <section class="cf-panel cf-grid__pool">
+        <header class="cf-panel__head"><span>{{ 'POOL_INFO.TITLE' | translate }}</span>
+          <a class="cf-link" routerLink="/pages/settings" [queryParams]="{ section: 'pool' }">EDIT</a></header>
+        <ng-container [ngTemplateOutlet]="cfPool" [ngTemplateOutletContext]="{ pool: (isDualPool ? getPoolInfo(0) : getPoolInfo()), idx: (isDualPool ? 0 : undefined), fallback: info.stratum?.usingFallback }"></ng-container>
+        <ng-container *ngIf="isDualPool">
+          <div class="cf-sep"></div>
+          <ng-container [ngTemplateOutlet]="cfPool" [ngTemplateOutletContext]="{ pool: getPoolInfo(1), idx: 1, fallback: false }"></ng-container>
+        </ng-container>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>POWER</span><span class="cf-tag">{{ info.power.watts | number:'1.0-0' }} W</span></header>
+        <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.INPUT_VOLTAGE' | translate), value: (info.power.voltage | number:'1.1-1'), unit: 'V', pct: barPct(info.power.voltage, info.power.voltageMin, info.power.voltageMax), tone: 'ok' }"></ng-container>
+        <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.INPUT_CURRENT' | translate), value: (info.power.currentA | number:'1.2-2'), unit: 'A', pct: barPct(info.power.currentA, (info.power.currentAMin ?? 0), (info.power.currentAMax ?? 6)), tone: 'ok' }"></ng-container>
+        <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.POWER' | translate), value: (info.power.watts | number:'1.1-1'), unit: 'W', pct: barPct(info.power.watts, (info.power.min ?? 0), (info.power.max ?? info.power.watts)), tone: 'ok' }"></ng-container>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>THERMAL</span>
+          <span class="cf-tag" [class.cf-tag--bad]="maxAsicTemp(info) >= shutdownTempC(info) * 0.9" [class.cf-tag--ok]="maxAsicTemp(info) < shutdownTempC(info) * 0.7">{{ maxAsicTemp(info) | number:'1.0-0' }} °C</span></header>
+        <div class="cf-rings">
+          <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.ASIC_TEMP' | translate), value: (maxAsicTemp(info) | number:'1.1-1'), unit: '°C', raw: maxAsicTemp(info), min: 0, max: shutdownTempC(info), tone: level(barPct(maxAsicTemp(info), 0, shutdownTempC(info))) }"></ng-container>
+          <ng-container *ngIf="info.thermal.vrTemp > 0">
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.VR_TEMP' | translate), value: (info.thermal.vrTemp | number:'1.1-1'), unit: '°C', raw: info.thermal.vrTemp, min: 0, max: vrShutdownTempC(info), tone: level(barPct(info.thermal.vrTemp, 0, vrShutdownTempC(info))) }"></ng-container>
+          </ng-container>
+          <ng-container *ngIf="info.thermal.fans?.[0] as f0">
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_ASICS_LABEL' | translate), value: (f0.speed | number:'1.0-0'), unit: '%', raw: f0.speed, min: 0, max: 100, tone: 'info', sub: (shouldShowFanRpm(f0.speed, f0.rpm) ? ((f0.rpm | number:'1.0-0') + ' RPM') : '— RPM') }"></ng-container>
+          </ng-container>
+          <ng-container *ngIf="info.thermal.fans?.[1] as f1">
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_VR_LABEL' | translate), value: (f1.speed | number:'1.0-0'), unit: '%', raw: f1.speed, min: 0, max: 100, tone: 'info', sub: (shouldShowFanRpm(f1.speed, f1.rpm) ? ((f1.rpm | number:'1.0-0') + ' RPM') : '— RPM') }"></ng-container>
+          </ng-container>
+        </div>
+      </section>
+
+      <section class="cf-panel">
+        <header class="cf-panel__head"><span>ASIC</span>
+          <a class="cf-link" routerLink="/pages/settings" [queryParams]="{ section: 'asic' }">EDIT</a></header>
+        <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.ASIC_FREQUENCY' | translate), value: (info.performance.frequency | number:'1.0-0'), unit: 'MHz', pct: barPct(info.performance.frequency, 0, asicFreqMax(info)), tone: 'ok' }"></ng-container>
+        <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.ASIC_VOLTAGE_MEASURED' | translate), value: (info.power.coreVoltageActual | number:'1.2-2'), unit: 'V', pct: barPct(info.power.coreVoltageActual, 0.8, asicCoreVoltageMax(info)), tone: 'ok' }"></ng-container>
+        <div class="cf-chips" *ngIf="info.thermal.asicTemps?.length">
+          <span class="cf-chip" *ngFor="let t of info.thermal.asicTemps; let i = index"><b>A{{ i + 1 }}</b>{{ t | number:'1.0-0' }}°</span>
+        </div>
+      </section>
+
+      <section class="cf-panel cf-grid__sys" *ngIf="sysInfo$ | async as sys">
+        <header class="cf-panel__head"><span>{{ 'SYSTEM.UPTIME' | translate }} / LINK</span><span class="cf-tag cf-tag--ok">{{ sys.network.wifiStatus || 'Connected' }}</span></header>
+        <div class="cf-kv-grid">
+          <div class="cf-kv"><span class="cf-kv__v">{{ formatUptime(info.system.uptime) }}</span><span class="cf-kv__k">{{ 'SYSTEM.UPTIME' | translate }}</span></div>
+          <div class="cf-kv"><span class="cf-kv__v">{{ sys.network.ssid }}</span><span class="cf-kv__k">SSID</span></div>
+          <div class="cf-kv"><span class="cf-kv__v">{{ sys.network.wifiRSSI }}<span class="cf-u">dBm</span></span><span class="cf-kv__k">RSSI</span></div>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</div>
