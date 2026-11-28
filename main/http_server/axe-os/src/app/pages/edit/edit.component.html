@@ -351,6 +351,7 @@
                         <div class="cf-meter__row"><span>Hashrate vs stock</span><b [class.up]="cfHashDelta > 0.5" [class.down]="cfHashDelta < -0.5">{{ cfHashDelta > 0 ? '+' : '' }}{{ cfHashDelta | number:'1.0-0' }}%</b></div>
                         <div class="cf-meter__row"><span>Power vs stock (est.)</span><b [class.down]="cfPowerDelta > 0.5" [class.up]="cfPowerDelta < -0.5">{{ cfPowerDelta > 0 ? '+' : '' }}{{ cfPowerDelta | number:'1.0-0' }}%</b></div>
                         <div class="cf-meter__row"><span>Efficiency (est.)</span><b [class.up]="cfEffDelta < -0.5" [class.down]="cfEffDelta > 0.5">{{ cfEffDelta > 0 ? '+' : '' }}{{ cfEffDelta | number:'1.0-0' }}% J/TH</b></div>
+                        <button type="button" class="cf-meter__stock" (click)="cfResetStock()">Reset to stock</button>
                         <small>Live preview of the values below. Estimates only: hashrate scales with frequency, power with frequency x voltage squared.</small>
                     </div>
                 </div>
@@ -670,6 +671,16 @@
                         </nb-select>
                     </div>
                 </div>
+            </nb-card-body>
+        </nb-card>
+        <nb-card id="cfg-backup">
+            <nb-card-header>Backup &amp; restore</nb-card-header>
+            <nb-card-body>
+                <p class="mb-2">Save your settings to a file, or load a saved file back into the form. Passwords are never included. Loading a file only fills in the form: nothing changes on the miner until you press Save.</p>
+                <button nbButton size="small" status="primary" type="button" (click)="backupSettings()">Download backup</button>
+                &nbsp;
+                <button nbButton size="small" status="info" type="button" (click)="restoreInput.click()">Load backup file</button>
+                <input #restoreInput type="file" accept="application/json,.json" hidden (change)="restoreSettings($event)" />
             </nb-card-body>
         </nb-card>
         <div class="d-flex align-items-center justify-content-between mt-2">

@@ -6,6 +6,7 @@ import { NbMenuItem, NbThemeService } from '@nebular/theme';
 import { catchError, filter } from 'rxjs/operators';
 import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
+import { CfHealthService } from '../services/cf-health.service';
 
 @Component({
     selector: 'ngx-pages',
@@ -41,6 +42,7 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
         private http: HttpClient,
         private router: Router,
         private themeService: NbThemeService,
+        public health: CfHealthService,
     ) {}
 
     ngOnInit(): void {
@@ -54,6 +56,7 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
             this.updateHero();
         });
         this.updateHero();
+        this.health.start();
 
         this.http.get<IIdentifyV2>('/api/v2/identify').pipe(
             catchError(() => of(null))

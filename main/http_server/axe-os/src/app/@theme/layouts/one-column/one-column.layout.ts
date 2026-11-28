@@ -15,7 +15,7 @@ import { Subject, takeUntil } from 'rxjs';
       </nb-sidebar>
 
       <nb-layout-column>
-        <ng-content select=".cf-hero"></ng-content>
+        <ng-content select=".cf-hero-wrap"></ng-content>
         <ng-content select="router-outlet"></ng-content>
       </nb-layout-column>
     </nb-layout>

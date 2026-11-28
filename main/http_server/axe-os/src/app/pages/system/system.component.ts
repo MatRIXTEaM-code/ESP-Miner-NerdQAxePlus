@@ -174,6 +174,15 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
       });
   }
 
+  /** Copy the miner's address to the clipboard. */
+  public copyLink(host: string): void {
+    const url = `http://${host}`;
+    navigator.clipboard?.writeText(url).then(
+      () => this.toastrService.success(url, 'Copied'),
+      () => this.toastrService.warning(url, 'Copy failed'),
+    );
+  }
+
   /** Percentage (0..100) of value inside [0,max]. */
   public pct(value: number, max: number): number {
     return max > 0 ? Math.max(0, Math.min(100, (Number(value) / max) * 100)) : 0;

@@ -1,12 +1,26 @@
 <ngx-one-column-layout>
     <nb-menu [items]="menu"></nb-menu>
-    <div class="cf-hero" *ngIf="isCopyForge && showHero">
-        <span class="cf-hero__icon"><nb-icon [icon]="heroIcon"></nb-icon></span>
-        <div class="cf-hero__text">
-            <div class="cf-hero__title">{{ heroTitle }}</div>
-            <div class="cf-hero__sub">{{ heroSub }}</div>
+    <div class="cf-hero-wrap" *ngIf="isCopyForge">
+        <div class="cf-health" [ngClass]="health.state$ | async">
+            <span class="cf-health__dot"></span>
+            <span class="cf-health__state">{{ (health.state$ | async) === 'live' ? 'LIVE' : (health.state$ | async) === 'stale' ? 'STALE' : 'OFFLINE' }}</span>
+            <span class="cf-health__age">updated {{ health.ageSec$ | async }}s ago</span>
+            <span class="cf-health__tabs" *ngIf="(health.otherTabs$ | async) as n" title="Several open tabs can freeze the miner's web server">
+                <nb-icon icon="alert-triangle-outline"></nb-icon> {{ n }} other tab{{ n > 1 ? 's' : '' }} open: close extras to keep the miner responsive
+            </span>
+            <button type="button" class="cf-health__btn" (click)="health.toggleNotify()" [class.on]="health.notifyOn$ | async"
+                    title="Browser notification if the miner stops responding">
+                <nb-icon icon="bell-outline"></nb-icon> {{ (health.notifyOn$ | async) ? 'Alerts on' : 'Notify me' }}
+            </button>
         </div>
-        <span class="cf-hero__bar" aria-hidden="true"></span>
+        <div class="cf-hero" *ngIf="showHero">
+            <span class="cf-hero__icon"><nb-icon [icon]="heroIcon"></nb-icon></span>
+            <div class="cf-hero__text">
+                <div class="cf-hero__title">{{ heroTitle }}</div>
+                <div class="cf-hero__sub">{{ heroSub }}</div>
+            </div>
+            <span class="cf-hero__bar" aria-hidden="true"></span>
+        </div>
     </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>

@@ -447,3 +447,6 @@
 .cf-sys-dot { position:absolute; left:-0.5rem; top:0.55rem; width:7px; height:7px; background:var(--cyan); box-shadow:0 0 8px var(--cyan); transform:translateX(-50%); }
 .cf-sys-tl-reason { color:#fff; } .cf-sys-tl-up { color:var(--hint); font-size:0.66rem; }
 @media (max-width:900px) { .cf-sys-grid { grid-template-columns:1fr; } }
+
+.cf-sys-copy { margin-top:0.35rem; font:inherit; font-size:0.66rem; letter-spacing:0.08em; cursor:pointer; background:transparent; color:#7fd8e8; border:1px dashed #1f4150; padding:0.1rem 0.5rem; }
+.cf-sys-copy:hover { background:rgba(34,211,238,0.12); color:#fff; }

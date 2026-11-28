@@ -24,6 +24,7 @@ import { CoreModule } from './@core/core.module';
 import { I18nModule } from './@i18n/i18n.module';
 import { WithCredentialsInterceptor } from './with-credentials.interceptor';
 import { OtpSessionInterceptor } from './services/otp-session.interceptor';
+import { CfHealthInterceptor } from './@interceptors/cf-health.interceptor';
 
 
 export function getAppVersion() {
@@ -95,6 +96,7 @@ function filterInterceptorRequest(req: HttpRequest<any>): boolean {
         { provide: HTTP_INTERCEPTORS, useClass: ResponseInterceptor, multi: true },
         { provide: HTTP_INTERCEPTORS, useClass: WithCredentialsInterceptor, multi: true },
         { provide: HTTP_INTERCEPTORS, useClass: OtpSessionInterceptor, multi: true },
+        { provide: HTTP_INTERCEPTORS, useClass: CfHealthInterceptor, multi: true },
         { provide: NB_AUTH_TOKEN_INTERCEPTOR_FILTER, useValue: filterInterceptorRequest },
         { provide: APP_BASE_HREF, useValue: "/" },
         { provide: NbTokenStorage, useClass: NbCustomTokenStorage },

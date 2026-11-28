@@ -145,6 +145,53 @@ export class EditComponent implements OnInit {
     setTimeout(() => el.classList.remove('cfg-highlight'), 2400);
   }
 
+  // ── Settings backup / restore (works with the existing form; nothing is saved until you press Save) ──
+
+  private static readonly BACKUP_SKIP = new Set(['wifiPass', 'stratumPassword', 'fallbackStratumPassword']);
+
+  /** Download the current form values as a JSON file (passwords are never included). */
+  public backupSettings(): void {
+    const raw = this.form.getRawValue();
+    const data: Record<string, unknown> = {};
+    for (const k of Object.keys(raw)) { if (!EditComponent.BACKUP_SKIP.has(k)) { data[k] = raw[k]; } }
+    const file = { app: 'nerdqaxe-settings', exported: new Date().toISOString(), settings: data };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nerdqaxe-settings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toastrService.success('Settings file downloaded (passwords are not included).', 'Backup');
+  }
+
+  /** Load a backup file into the form. The user reviews it and presses Save to apply. */
+  public restoreSettings(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) { return; }
+    f.text().then(txt => {
+      let parsed: any;
+      try { parsed = JSON.parse(txt); } catch { this.toastrService.danger('That file is not valid JSON.', 'Restore'); return; }
+      if (parsed?.app !== 'nerdqaxe-settings' || typeof parsed.settings !== 'object') {
+        this.toastrService.danger('That is not a NerdQAxe settings backup.', 'Restore');
+        return;
+      }
+      let n = 0;
+      for (const [k, v] of Object.entries(parsed.settings)) {
+        const c = this.form.controls[k];
+        if (c && !EditComponent.BACKUP_SKIP.has(k)) { c.setValue(v); c.markAsDirty(); n++; }
+      }
+      this.toastrService.success(`Loaded ${n} values. Review them, then press Save to apply.`, 'Restore');
+    }).catch(() => this.toastrService.danger('Could not read the file.', 'Restore'));
+  }
+
+  /** Put frequency and core voltage back to the board's stock values (still needs Save). */
+  public cfResetStock(): void {
+    if (this.defaultFrequency > 0) { this.form.controls['frequency'].setValue(this.defaultFrequency); this.form.controls['frequency'].markAsDirty(); }
+    if (this.defaultCoreVoltage > 0) { this.form.controls['coreVoltage'].setValue(this.defaultCoreVoltage); this.form.controls['coreVoltage'].markAsDirty(); }
+  }
+
   // ── CopyForge settings extras (presentation only; no effect on saved values) ──
 
   /** Section chips for the sticky navigator. */

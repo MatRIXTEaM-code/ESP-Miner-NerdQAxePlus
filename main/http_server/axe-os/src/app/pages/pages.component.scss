@@ -13,3 +13,18 @@
 .cf-hero__bar { position:absolute; left:0; bottom:0; height:2px; width:100%;
   background:linear-gradient(90deg, #22d3ee, transparent 70%); animation:cfheroscan 4s ease-in-out infinite; transform-origin:left; }
 @keyframes cfheroscan { 0%,100% { transform:scaleX(0.25); opacity:0.6; } 50% { transform:scaleX(1); opacity:1; } }
+
+.cf-health { display:flex; align-items:center; flex-wrap:wrap; gap:0.7rem; padding:0.35rem 0.8rem; margin-bottom:0.7rem;
+  border:1px solid #1f4150; background:rgba(34,211,238,0.04); font-family:ui-monospace,'JetBrains Mono','Cascadia Mono',Consolas,'Courier New',monospace;
+  font-size:0.64rem; letter-spacing:0.12em; text-transform:uppercase; color:#6f8b99; }
+.cf-health__dot { width:8px; height:8px; background:#34d399; box-shadow:0 0 8px #34d399; }
+.cf-health__state { font-weight:700; color:#34d399; }
+.cf-health.stale .cf-health__dot { background:#f59e0b; box-shadow:0 0 8px #f59e0b; }
+.cf-health.stale .cf-health__state { color:#f59e0b; }
+.cf-health.offline .cf-health__dot { background:#ef4444; box-shadow:0 0 8px #ef4444; animation:cfhb 1s infinite; }
+.cf-health.offline .cf-health__state { color:#ef4444; }
+@keyframes cfhb { 50% { opacity:.3; } }
+.cf-health__tabs { color:#f59e0b; display:inline-flex; align-items:center; gap:0.3rem; text-transform:none; letter-spacing:0.02em; }
+.cf-health__btn { margin-left:auto; font:inherit; letter-spacing:0.12em; text-transform:uppercase; cursor:pointer; background:transparent;
+  color:#7fd8e8; border:1px solid #1f4150; padding:0.15rem 0.6rem; display:inline-flex; align-items:center; gap:0.3rem; }
+.cf-health__btn:hover, .cf-health__btn.on { background:rgba(34,211,238,0.14); color:#fff; }

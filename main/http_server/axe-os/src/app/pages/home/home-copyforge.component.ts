@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+import { IDashboardV2 } from '../../models/IDashboardV2';
 import { HomeGaiaComponent } from './home-gaia.component';
 
 /**
@@ -32,4 +33,70 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
   public level(pct: number): 'ok' | 'warn' | 'crit' {
     return pct >= 90 ? 'crit' : pct >= 70 ? 'warn' : 'ok';
   }
+
+  // ── Insights: block odds, running cost, share health (all estimates) ──
+
+  private static readonly TWO32 = 4294967296;
+  private static readonly YEAR_S = 365.25 * 86400;
+
+  public price = HomeCopyForgeComponent.readNum('cfPrice', 0.25);
+  public currency = HomeCopyForgeComponent.readStr('cfCur', '£');
+
+  private static readNum(k: string, d: number): number {
+    try { const v = Number(localStorage.getItem(k)); return v > 0 ? v : d; } catch { return d; }
+  }
+  private static readStr(k: string, d: string): string {
+    try { return localStorage.getItem(k) || d; } catch { return d; }
+  }
+  public setPrice(v: string | number): void {
+    const n = Number(v);
+    if (n >= 0) { this.price = n; try { localStorage.setItem('cfPrice', String(n)); } catch { /* ignore */ } }
+  }
+  public setCurrency(v: string): void {
+    this.currency = (v || '£').slice(0, 3);
+    try { localStorage.setItem('cfCur', this.currency); } catch { /* ignore */ }
+  }
+
+  /** Current network difficulty (from the pool or the latest block header), 0 if unknown. */
+  public netDiff(info: IDashboardV2): number {
+    return Number(this.getPoolInfo().networkDifficulty) || Number(info.coinbase?.blockHeaders?.[0]?.networkDifficulty) || 0;
+  }
+  private hs(info: IDashboardV2): number { return (Number(info.performance.hashRate) || 0) * 1e9; }
+
+  /** Probability (%) of finding at least one block within `seconds` at the current hashrate. */
+  public blockChancePct(info: IDashboardV2, seconds: number): number {
+    const d = this.netDiff(info), h = this.hs(info);
+    if (d <= 0 || h <= 0) { return 0; }
+    return -Math.expm1(-seconds * h / (d * HomeCopyForgeComponent.TWO32)) * 100;
+  }
+  public expectedYears(info: IDashboardV2): number {
+    const d = this.netDiff(info), h = this.hs(info);
+    return d > 0 && h > 0 ? (d * HomeCopyForgeComponent.TWO32) / h / HomeCopyForgeComponent.YEAR_S : 0;
+  }
+  public get yearSeconds(): number { return HomeCopyForgeComponent.YEAR_S; }
+  public bestVsNetPct(info: IDashboardV2): number {
+    const d = this.netDiff(info);
+    return d > 0 ? (Number(info.performance.bestDiff) / d) * 100 : 0;
+  }
+  public fmtYears(y: number): string {
+    if (!y) { return 'n/a'; }
+    return y >= 1e6 ? (y / 1e6).toFixed(1) + ' M years' : y >= 1000 ? Math.round(y).toLocaleString() + ' years' : y.toFixed(1) + ' years';
+  }
+  public fmtPct(p: number): string {
+    return p >= 1 ? p.toFixed(1) + '%' : p >= 0.001 ? p.toFixed(4) + '%' : p > 0 ? '<0.001%' : 'n/a';
+  }
+
+  public costPerDay(info: IDashboardV2): number { return (Number(info.power.watts) || 0) / 1000 * 24 * this.price; }
+  public sessionKwh(info: IDashboardV2): number { return (Number(info.power.watts) || 0) * (Number(info.system.uptime) || 0) / 3.6e6; }
+
+  public acceptedPerHour(info: IDashboardV2): number {
+    const h = (Number(info.system.uptime) || 0) / 3600;
+    return h > 0.01 ? (Number(info.performance.sharesAccepted) || 0) / h : 0;
+  }
+  public stabilityPct(info: IDashboardV2): number {
+    const h1 = Number(info.performance.hashRate1h) || 0, m1 = Number(info.performance.hashRate1m) || 0;
+    return h1 > 0 ? Math.abs(m1 - h1) / h1 * 100 : 0;
+  }
+  public stabilityLabel(p: number): string { return p < 3 ? 'Steady' : p < 8 ? 'Variable' : 'Unstable'; }
+  public stabilityTone(p: number): 'ok' | 'warn' | 'crit' { return p < 3 ? 'ok' : p < 8 ? 'warn' : 'crit'; }
 }

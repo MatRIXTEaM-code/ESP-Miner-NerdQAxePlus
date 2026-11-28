@@ -9,6 +9,7 @@
         <div>
           <div class="cf-sys-hero__model">{{ info.deviceModel }}</div>
           <div class="cf-sys-hero__sub">{{ info.asicModel }} · FW {{ info.version }}</div>
+          <button type="button" class="cf-sys-copy" (click)="copyLink(info.network.ipAddr)" title="Copy miner address">http://{{ info.network.ipAddr }} ⧉</button>
         </div>
       </div>
       <div class="cf-sys-hero__up" [title]="getBootTime(info.uptimeSeconds) | date:'medium'">
