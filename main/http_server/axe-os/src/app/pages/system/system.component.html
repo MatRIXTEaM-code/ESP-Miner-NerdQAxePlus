@@ -1,6 +1,86 @@
 <ng-container *ngIf="info$ | async as info">
 
-  <nb-card *ngIf="!showLogs">
+  <!-- COPYFORGE HUD overview -->
+  <div class="cf-sys" *ngIf="!showLogs && isCopyForge">
+
+    <div class="cf-sys-hero">
+      <div class="cf-sys-hero__id">
+        <span class="cf-sys-live"></span>
+        <div>
+          <div class="cf-sys-hero__model">{{ info.deviceModel }}</div>
+          <div class="cf-sys-hero__sub">{{ info.asicModel }} · FW {{ info.version }}</div>
+        </div>
+      </div>
+      <div class="cf-sys-hero__up" [title]="getBootTime(info.uptimeSeconds) | date:'medium'">
+        <span class="cf-sys-k">{{ 'SYSTEM.UPTIME' | translate }}</span>
+        <span class="cf-sys-bigv">{{ fmtUp(info.uptimeSeconds) }}</span>
+      </div>
+      <div class="cf-sys-hero__btns">
+        <button nbButton size="small" status="danger" (click)="restart()">{{ 'SYSTEM.RESTART' | translate }}</button>
+        <button nbButton size="small" status="warning" (click)="shutdown()">{{ 'SYSTEM.SHUTDOWN' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="cf-sys-grid">
+
+      <section class="cf-sys-panel">
+        <header>{{ 'SYSTEM.WIFI_STATUS' | translate }}<span class="cf-sys-tag" [class.ok]="rssiQuality(info.network.wifiRSSI) >= 50" [class.bad]="rssiQuality(info.network.wifiRSSI) < 30">{{ info.network.wifiStatus | translate }}</span></header>
+        <div class="cf-sys-row"><span class="cf-sys-k">SIGNAL</span><span class="cf-sys-v">{{ info.network.wifiRSSI }} dBm</span></div>
+        <div class="cf-sys-seg" [class.warn]="rssiQuality(info.network.wifiRSSI) < 50" [class.crit]="rssiQuality(info.network.wifiRSSI) < 30" [style.--p]="rssiQuality(info.network.wifiRSSI) + '%'"></div>
+        <div class="cf-sys-note">{{ rssiQuality(info.network.wifiRSSI) }}% · {{ getRssiTooltip(info.network.wifiRSSI) }}</div>
+        <div class="cf-sys-kv">
+          <div><span class="cf-sys-k">SSID</span><span class="cf-sys-v">{{ info.network.ssid }}</span></div>
+          <div><span class="cf-sys-k">IP</span><span class="cf-sys-v">{{ info.network.ipAddr }}</span></div>
+          <div><span class="cf-sys-k">HOST</span><span class="cf-sys-v">{{ info.network.hostname }}</span></div>
+          <div><span class="cf-sys-k">MAC</span><span class="cf-sys-v">{{ info.network.macAddr }}</span></div>
+        </div>
+      </section>
+
+      <section class="cf-sys-panel">
+        <header>MEMORY<span class="cf-sys-tag">LIVE</span></header>
+        <div class="cf-sys-row"><span class="cf-sys-k">SRAM FREE</span><span class="cf-sys-v">{{ fmtBytes(info.memory.freeHeapInt) }}</span></div>
+        <div class="cf-sys-seg" [class.warn]="info.memory.freeHeapInt < 60000" [class.crit]="info.memory.freeHeapInt < 30000" [style.--p]="pct(info.memory.freeHeapInt, SRAM_SCALE) + '%'"></div>
+        <div class="cf-sys-note" *ngIf="info.diag">lowest since boot {{ fmtBytes(info.diag.minFreeHeapInt) }} · largest block {{ fmtBytes(info.diag.largestBlockInt) }}</div>
+        <div class="cf-sys-row cf-sys-gap"><span class="cf-sys-k">PSRAM FREE</span><span class="cf-sys-v">{{ fmtBytes(info.memory.freeHeap) }}</span></div>
+        <div class="cf-sys-seg" [style.--p]="pct(info.memory.freeHeap, PSRAM_SCALE) + '%'"></div>
+        <div class="cf-sys-note" *ngIf="info.diag">lowest since boot {{ fmtBytes(info.diag.minFreeHeapPsram) }}</div>
+      </section>
+
+      <section class="cf-sys-panel">
+        <header>{{ 'SYSTEM.LAST_RESET_REASON' | translate }}<span class="cf-sys-tag" *ngIf="info.diag">{{ info.diag.boots }} BOOTS</span></header>
+        <div class="cf-sys-bigv cf-sys-bigv--sm">{{ info.lastResetReason | translate }}</div>
+        <ng-container *ngIf="info.diag?.resetHistory?.length">
+          <div class="cf-sys-k cf-sys-gap">RESET HISTORY</div>
+          <ul class="cf-sys-timeline">
+            <li *ngFor="let h of info.diag!.resetHistory">
+              <span class="cf-sys-dot"></span>
+              <span class="cf-sys-tl-reason">{{ h.reason }}</span>
+              <span class="cf-sys-tl-up">after {{ fmtUp(h.uptimeSeconds) }}</span>
+            </li>
+          </ul>
+        </ng-container>
+      </section>
+
+      <section class="cf-sys-panel" *ngIf="info.diag">
+        <header>WEB SERVER<span class="cf-sys-tag" [class.bad]="info.diag.httpFileErrors > 0" [class.ok]="info.diag.httpFileErrors === 0">{{ info.diag.httpFileErrors }} FILE ERRORS</span></header>
+        <div class="cf-sys-kv">
+          <div><span class="cf-sys-k">OPEN SOCKETS</span><span class="cf-sys-v">{{ info.diag.httpSockets }}</span></div>
+          <div><span class="cf-sys-k">PEAK</span><span class="cf-sys-v">{{ info.diag.httpSocketsPeak }}</span></div>
+        </div>
+        <div class="cf-sys-note">Counters since boot. File errors point at the 48h web-UI bug (#670).</div>
+      </section>
+
+      <section class="cf-sys-panel cf-sys-panel--wide" *ngIf="coreDumpDownloadSupported">
+        <header>{{ 'SYSTEM.COREDUMP_TITLE' | translate }}</header>
+        <button nbButton size="small" status="info" [disabled]="coreDumpDownloading" (click)="downloadCoreDump(info.deviceModel, info.version)">
+          <nb-icon icon="download-outline" aria-hidden="true"></nb-icon> {{ 'SYSTEM.DOWNLOAD_COREDUMP' | translate }}
+        </button>
+        <div class="cf-sys-note">{{ 'SYSTEM.COREDUMP_DESCRIPTION' | translate }}</div>
+      </section>
+    </div>
+  </div>
+
+  <nb-card *ngIf="!showLogs && !isCopyForge">
     <nb-card-header>{{ 'SYSTEM.OVERVIEW' | translate }}</nb-card-header>
     <nb-card-body>
       <table class="overview-table">

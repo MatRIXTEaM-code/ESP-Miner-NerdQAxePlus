@@ -74,6 +74,13 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
   /** Whether this firmware build compiled in the core dump download endpoint. */
   public coreDumpDownloadSupported = false;
 
+  /** True while the CopyForge theme is active (shows the HUD overview). */
+  public isCopyForge = false;
+
+  /** Approximate capacities used to scale the CopyForge memory bars. */
+  public readonly SRAM_SCALE = 400 * 1024;
+  public readonly PSRAM_SCALE = 8 * 1024 * 1024;
+
   /** Used to select light/dark logo variants. */
   public logoPrefix = '';
 
@@ -143,6 +150,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
     private cdr: ChangeDetectorRef
   ) {
     this.logoPrefix = themeService.currentTheme === 'default' ? '' : '_dark';
+    this.isCopyForge = themeService.currentTheme === 'copyforge';
 
     this.info$ = interval(5000).pipe(
       startWith(0),
@@ -152,6 +160,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
 
     this.themeService.onThemeChange().subscribe((themeName) => {
       this.logoPrefix = themeName.name === 'default' ? '' : '_dark';
+      this.isCopyForge = themeName.name === 'copyforge';
       this.cdr.markForCheck();
     });
 
@@ -163,6 +172,29 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
         this.coreDumpDownloadSupported = identify?.coreDumpDownload ?? false;
         this.cdr.markForCheck();
       });
+  }
+
+  /** Percentage (0..100) of value inside [0,max]. */
+  public pct(value: number, max: number): number {
+    return max > 0 ? Math.max(0, Math.min(100, (Number(value) / max) * 100)) : 0;
+  }
+
+  /** Bytes as a short KB/MB string. */
+  public fmtBytes(n: number): string {
+    const v = Number(n) || 0;
+    return v >= 1048576 ? (v / 1048576).toFixed(2) + ' MB' : (v / 1024).toFixed(1) + ' KB';
+  }
+
+  /** 0..4 signal bars -> quality percentage for the WiFi gauge. */
+  public rssiQuality(rssi: number): number {
+    return Math.max(0, Math.min(100, Math.round(2 * (Number(rssi) + 100))));
+  }
+
+  /** Compact uptime (e.g. 1d 2h 3m) for reset history entries. */
+  public fmtUp(sec: number): string {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`;
   }
 
   /**

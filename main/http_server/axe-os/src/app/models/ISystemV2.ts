@@ -12,6 +12,18 @@ export interface ISystemV2Memory {
     freeHeapInt: number;
 }
 
+export interface ISystemV2Diag {
+    minFreeHeapInt: number;
+    largestBlockInt: number;
+    minFreeHeapPsram: number;
+    largestBlockPsram: number;
+    httpSockets: number;
+    httpSocketsPeak: number;
+    httpFileErrors: number;
+    boots: number;
+    resetHistory: { reason: string; uptimeSeconds: number }[];
+}
+
 export interface ISystemV2 {
     deviceModel: string;
     asicModel: string;
@@ -20,4 +32,5 @@ export interface ISystemV2 {
     lastResetReason: string;
     network: ISystemV2Network;
     memory: ISystemV2Memory;
+    diag?: ISystemV2Diag;
 }
