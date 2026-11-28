@@ -136,6 +136,9 @@
             <input class="cf-price__cur" type="text" maxlength="3" [value]="currency" (change)="setCurrency($any($event.target).value)" aria-label="Currency symbol" />
             <input class="cf-price__val" type="number" min="0" step="0.0001" [value]="price" (change)="setPrice($any($event.target).value)" aria-label="Price per kWh" />/kWh
           </label>
+          <label>PSU efficiency
+            <input class="cf-price__val" type="number" min="50" max="100" step="1" [value]="psuEff" (change)="setPsu($any($event.target).value)" aria-label="Power supply efficiency in percent" />%
+          </label>
           <label>Standing charge
             <input class="cf-price__val" type="number" min="0" step="0.01" [value]="standingPence" (change)="setStanding($any($event.target).value)" aria-label="Standing charge in pence per day" />p/day
           </label>
@@ -147,10 +150,10 @@
           <div class="cf-kv"><span class="cf-kv__v">{{ currency }}{{ standingPerDay * 30.44 | number:'1.4-4' }}</span><span class="cf-kv__k">Standing charge, per month</span></div>
           <div class="cf-kv cf-kv--total"><span class="cf-kv__v">{{ currency }}{{ costPerDay(info) + standingPerDay | number:'1.4-4' }}</span><span class="cf-kv__k">Total, per day</span></div>
           <div class="cf-kv cf-kv--total"><span class="cf-kv__v">{{ currency }}{{ (costPerDay(info) + standingPerDay) * 30.44 | number:'1.4-4' }}</span><span class="cf-kv__k">Total, per month</span></div>
-          <div class="cf-kv"><span class="cf-kv__v">{{ info.power.watts / 1000 * 24 | number:'1.2-2' }}<span class="cf-u">kWh</span></span><span class="cf-kv__k">Per day</span></div>
+          <div class="cf-kv"><span class="cf-kv__v">{{ wallWatts(info) / 1000 * 24 | number:'1.2-2' }}<span class="cf-u">kWh</span></span><span class="cf-kv__k">Per day</span></div>
           <div class="cf-kv"><span class="cf-kv__v">{{ sessionKwh(info) | number:'1.2-2' }}<span class="cf-u">kWh</span></span><span class="cf-kv__k">Since boot</span></div>
         </div>
-        <div class="cf-note">Miner cost comes from its own power reading, not a wall meter. The standing charge is paid whether or not the miner runs, so it is shown separately. Your prices are saved in this browser only.</div>
+        <div class="cf-note">Miner cost is the board's own power reading divided by the PSU efficiency, an estimate of what the wall meter would show (the screen on the miner shows board power; fans and PSU loss add to it). The standing charge is paid whether or not the miner runs, so it is shown separately. Your prices are saved in this browser only.</div>
       </section>
 
       <section class="cf-panel">

@@ -46,8 +46,84 @@
     </div>
   </form>
 
+  <!-- CopyForge fleet deck -->
+  <ng-container *ngIf="isCopyForge">
+    <div class="cfs-viewbar">
+      <span class="cfs-viewbar__k">VIEW</span>
+      <button type="button" [class.on]="view==='cards'" (click)="setView('cards')">Cards</button>
+      <button type="button" [class.on]="view==='table'" (click)="setView('table')">Table</button>
+    </div>
+
+    <div class="cfs-fleet">
+      <div class="cfs-tile cfs-tile--hero">
+        <span class="cfs-k">Fleet hashrate</span>
+        <span class="cfs-big">{{ totals.hashRate * 1000000000 | hashSuffix }}</span>
+        <span class="cfs-sub">{{ onlineCount }} of {{ swarm.length }} miner{{ swarm.length === 1 ? '' : 's' }} online</span>
+        <div class="cfs-seg" [class.warn]="onlineCount < swarm.length" [style.--p]="(swarm.length ? onlineCount / swarm.length * 100 : 0) + '%'"></div>
+      </div>
+      <div class="cfs-tile"><span class="cfs-k">Total power</span><span class="cfs-big cfs-big--sm">{{ totals.power | number:'1.1-1' }}<i>W</i></span><span class="cfs-sub">board readings</span></div>
+      <div class="cfs-tile" [ngClass]="jthTone(fleetJth)"><span class="cfs-k">Fleet efficiency</span><span class="cfs-big cfs-big--sm">{{ fleetJth > 0 ? (fleetJth | number:'1.2-2') : '—' }}<i>J/TH</i></span><span class="cfs-sub">lower is better</span></div>
+      <div class="cfs-tile" [ngClass]="tempTone(hottest)"><span class="cfs-k">Hottest ASIC</span><span class="cfs-big cfs-big--sm">{{ hottest | number:'1.0-1' }}<i>°C</i></span><span class="cfs-sub">across the fleet</span></div>
+      <div class="cfs-tile"><span class="cfs-k">Shares accepted</span><span class="cfs-big cfs-big--sm">{{ fleetShares | number:'1.0-0' }}</span><span class="cfs-sub">{{ fleetRejPct | number:'1.2-2' }}% rejected</span></div>
+      <div class="cfs-tile"><span class="cfs-k">Best difficulty</span><span class="cfs-big cfs-big--sm">{{ totals.bestDiff | humanReadable }}</span><span class="cfs-sub">closest to a block</span></div>
+    </div>
+
+    <div class="cfs-grid" *ngIf="view==='cards' && swarm.length">
+      <article class="cfs-card" *ngFor="let axe of swarm" [class.is-off]="!isOnline(axe)" [style.--dot]="getSwarmColor(axe)">
+        <header class="cfs-card__head">
+          <span class="cfs-dot"></span>
+          <div class="cfs-id">
+            <a [href]="'http://' + axe.IP" target="_blank" rel="noopener">{{ axe.IP }}</a>
+            <span class="cfs-host">{{ axe.hostname || 'unnamed' }}{{ axe.deviceModel ? ' · ' + axe.deviceModel : '' }}</span>
+          </div>
+          <span class="cfs-tag cfs-tag--top" *ngIf="isTop(axe) && isOnline(axe)">TOP</span>
+          <span class="cfs-tag" [class.cfs-tag--ok]="isOnline(axe)" [class.cfs-tag--bad]="!isOnline(axe)">{{ isOnline(axe) ? 'ONLINE' : 'OFFLINE' }}</span>
+        </header>
+
+        <div class="cfs-hash">
+          <span class="cfs-hash__v">{{ axe.hashRate * 1000000000 | hashSuffix }}</span>
+          <span class="cfs-hash__s">{{ sharePct(axe) | number:'1.0-0' }}% of fleet</span>
+        </div>
+        <div class="cfs-seg" [style.--p]="sharePct(axe) + '%'"></div>
+
+        <div class="cfs-stats">
+          <div><span class="cfs-k">Power</span><b>{{ axe.power | number:'1.1-1' }}<i>W</i></b></div>
+          <div [ngClass]="jthTone(jth(axe))"><span class="cfs-k">Efficiency</span><b>{{ jth(axe) > 0 ? (jth(axe) | number:'1.2-2') : '—' }}<i>J/TH</i></b></div>
+          <div><span class="cfs-k">Uptime</span><b class="cfs-b--sm">{{ axe.uptimeSeconds | dateAgo: {intervals: 2} }}</b></div>
+          <div [ngClass]="tempTone(axe.temp)"><span class="cfs-k">ASIC</span><b>{{ axe.temp | number:'1.0-1' }}<i>°C</i></b>
+            <div class="cfs-seg cfs-seg--thin" [ngClass]="tempTone(axe.temp)" [style.--p]="tempPct(axe.temp) + '%'"></div></div>
+          <div [ngClass]="tempTone(axe.vrTemp / 1.2)"><span class="cfs-k">VR</span><b>{{ axe.vrTemp ? (axe.vrTemp | number:'1.0-1') : '—' }}<i *ngIf="axe.vrTemp">°C</i></b></div>
+          <div [ngClass]="rejPct(axe) > 1 ? 'warn' : ''"><span class="cfs-k">Shares</span><b class="cfs-b--sm">{{ axe.sharesAccepted | number:'1.0-0' }} <small>/ {{ axe.sharesRejected | number:'1.0-0' }}</small></b></div>
+        </div>
+
+        <div class="cfs-pools" *ngIf="isDualPoolEntry(axe)">
+          <div *ngFor="let i of poolIdx" [class.is-down]="!isPoolConnected(axe, i)">
+            <span class="cfs-k">Pool {{ i + 1 }}</span>
+            <b>{{ getActivePoolHashrate(axe, i) | hashSuffix }}</b>
+            <span class="cfs-pdot"></span>
+          </div>
+        </div>
+
+        <footer class="cfs-card__foot">
+          <span class="cfs-meta">Diff {{ axe.poolDifficulty | number:'1.0-0' }} · Best {{ axe.bestDiff | humanReadable }} · {{ axe.version }}</span>
+          <span class="cfs-btns">
+            <button type="button" class="cfs-ib cfs-ib--warn" (click)="edit(axe)" [nbTooltip]="'UPDATE.EDIT_SETTINGS' | translate"><nb-icon icon="edit-outline"></nb-icon></button>
+            <button type="button" class="cfs-ib cfs-ib--bad" (click)="restart(axe)" [nbTooltip]="'UPDATE.RESTART_DEVICE' | translate"><nb-icon icon="sync-outline"></nb-icon></button>
+            <button type="button" class="cfs-ib" (click)="remove(axe)" [nbTooltip]="'UPDATE.REMOVE_FROM_LIST' | translate"><nb-icon icon="trash-2-outline"></nb-icon></button>
+          </span>
+        </footer>
+      </article>
+    </div>
+
+    <div class="cfs-empty" *ngIf="!swarm.length">
+      <nb-icon icon="share-outline"></nb-icon>
+      <div class="cfs-empty__t">No miners in your swarm yet</div>
+      <div>Press <b>Automatic scan</b> to find miners on your network, or add one by IP address above.</div>
+    </div>
+  </ng-container>
+
   <!-- Totals -->
-  <div class="d-flex justify-content-between mt-4 mb-3 gap-md-3 totals">
+  <div class="d-flex justify-content-between mt-4 mb-3 gap-md-3 totals" *ngIf="!isCopyForge">
     <nb-card class="text-center mb-0" style="flex: 1;">
       <nb-card-body>
         <span class="text-start">{{ 'SWARM.TOTAL_HASH_RATE' | translate }}</span>
@@ -69,7 +145,7 @@
   </div>
 
   <!-- Swarm Overview Table -->
-  <nb-card class="mb-0">
+  <nb-card class="mb-0" *ngIf="!isCopyForge || (view === 'table' && swarm.length)">
     <nb-card-header>{{ 'SWARM.OVERVIEW' | translate }}</nb-card-header>
 
     <nb-card-body *ngIf="swarm.length; else empty">

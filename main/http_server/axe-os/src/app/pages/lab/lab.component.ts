@@ -21,7 +21,7 @@ export class LabComponent implements OnInit, OnDestroy {
   public now = Date.now();
   public presets = LAB_PRESETS;
   public presetKeys: LabPreset[] = ['quick', 'standard', 'thorough'];
-  public psuEff = 100;
+  public psuEff = 90;   // only used for money figures; J/TH is board power
   public price = 0.25;
   public currency = '£';
   public cfg: LabConfig = { mode: 'voltage', stepMv: 10, floorMv: 0, stepMhz: 25, floorMhz: 0, preset: 'standard', tempLimit: 66 };
@@ -41,7 +41,7 @@ export class LabComponent implements OnInit, OnDestroy {
     try {
       const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
       this.currency = localStorage.getItem('cfCur') || '£';
-      const e = Number(localStorage.getItem('cfLabPsu')); if (e >= 50 && e <= 100) { this.psuEff = e; }
+      const e = Number(localStorage.getItem('cfPsuEff')); if (e >= 50 && e <= 100) { this.psuEff = e; }
     } catch { /* ignore */ }
     Object.assign(this.cfg, CfLabService.loadConfig());
     this.loadSettings();
@@ -78,8 +78,8 @@ export class LabComponent implements OnInit, OnDestroy {
   }
 
   // ── derived numbers ──
-  private get eff(): number { return Math.max(0.5, this.psuEff / 100); }
-  public get watts(): number { return (Number(this.dash?.power.watts) || 0) / this.eff; }
+  private get wall(): number { return Math.max(0.5, this.psuEff / 100); }
+  public get watts(): number { return Number(this.dash?.power.watts) || 0; }
   public get ths(): number { return (Number(this.dash?.performance.hashRate1m) || 0) / 1000; }
   public get jth(): number { return this.ths > 0 ? this.watts / this.ths : 0; }
   public get asic(): number { return Number(this.dash?.thermal.asicTemp) || 0; }
@@ -88,10 +88,10 @@ export class LabComponent implements OnInit, OnDestroy {
     const a = Number(this.dash?.performance.sharesAccepted) || 0, r = Number(this.dash?.performance.sharesRejected) || 0;
     return a + r > 0 ? (r / (a + r)) * 100 : 0;
   }
-  public get costDay(): number { return (this.watts / 1000) * 24 * this.price; }
+  public get costDay(): number { return (this.watts / this.wall / 1000) * 24 * this.price; }
 
-  public jthOf(r: LabResult): number { return r.ths > 0 ? (r.watts / this.eff) / r.ths : 0; }
-  public wattsOf(r: LabResult): number { return r.watts / this.eff; }
+  public jthOf(r: LabResult): number { return r.ths > 0 ? r.watts / r.ths : 0; }
+  public wattsOf(r: LabResult): number { return r.watts; }
 
   /** Ring: 12 J/TH (excellent) fills it, 25 J/TH empties it. */
   public ring(j: number): string {
@@ -131,22 +131,21 @@ export class LabComponent implements OnInit, OnDestroy {
     const b = this.best, r = this.reference; if (!b || !r || b === r) { return null; }
     const dj = this.jthOf(r) - this.jthOf(b); if (dj <= 0) { return null; }
     const w = dj * b.ths;
-    return { w, pct: (dj / this.jthOf(r)) * 100, perMonth: (w / 1000) * 24 * 30 * this.price };
+    return { w, pct: (dj / this.jthOf(r)) * 100, perMonth: (w / this.wall / 1000) * 24 * 30 * this.price };
   }
   public get maxJth(): number { return Math.max(1, ...this.results.map(r => this.jthOf(r))); }
   public isCurrent(r: LabResult): boolean { return !!this.start && r.freq === this.start.frequency && r.volt === this.start.coreVoltage; }
   public get recent(): LabResult[] { return [...this.results].reverse(); }
 
   public verdictText(v: string): string {
-    return ({ baseline: 'START', ok: 'STABLE', hot: 'TOO HOT', 'lost-hash': 'LOST HASHRATE', rejects: 'REJECTS', aborted: 'ABORTED' } as any)[v] || v;
+    return ({ baseline: 'START', ok: 'STABLE', marginal: 'MARGINAL', hot: 'TOO HOT', 'lost-hash': 'LOST HASHRATE', rejects: 'REJECTS', aborted: 'ABORTED' } as any)[v] || v;
   }
-  public verdictTone(v: string): string { return v === 'ok' || v === 'baseline' ? 'ok' : 'bad'; }
+  public verdictTone(v: string): string { return v === 'ok' || v === 'baseline' ? 'ok' : v === 'marginal' ? 'warn' : 'bad'; }
   public fmtDate(ts: number): string { const d = new Date(ts); return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
   public setMode(m: LabMode): void { this.cfg.mode = m; this.saveCfg(); }
   public saveCfg(): void {
     CfLabService.saveConfig(this.cfg);
-    try { localStorage.setItem('cfLabPsu', String(this.psuEff)); } catch { /* ignore */ }
   }
 
   // ── actions ──
@@ -212,6 +211,14 @@ export class LabComponent implements OnInit, OnDestroy {
       }
     }
     if (d) {
+      const vin = Number(d.power.voltage) || 0;
+      if (vin > 0) {
+        out.push(vin >= 11.6
+          ? { title: `Input ${vin.toFixed(2)} V`, text: 'Power supply voltage is healthy.', tone: 'ok' }
+          : { title: `Input ${vin.toFixed(2)} V`, text: 'Low. A weak supply or thin cable can cause drops and crashes. Check the PSU and cable.', tone: 'warn' });
+      }
+      const vr = Number(d.thermal.vrTemp) || 0;
+      if (vr >= 70) { out.push({ title: `VR ${vr.toFixed(0)} °C`, text: 'The voltage regulator is hot. It is usually the first thing to limit a miner; improve airflow over it.', tone: 'warn' }); }
       out.push(this.rejPct < 1
         ? { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'Healthy. Under 1% is the goal.', tone: 'ok' }
         : { title: `Rejects ${this.rejPct.toFixed(2)}%`, text: 'High. Check pool latency, and undo any recent voltage or frequency change.', tone: this.rejPct > 2.5 ? 'bad' : 'warn' });

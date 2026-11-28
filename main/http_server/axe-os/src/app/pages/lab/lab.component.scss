@@ -86,7 +86,7 @@
 .lab-jth { position: relative; display: flex; align-items: center; height: 1.2rem; }
 .lab-jbar { position: absolute; left: 0; top: 3px; bottom: 3px; background: rgba(34,211,238,.25); }
 .lab-jth b { position: relative; padding-left: 0.3rem; }
-.lab-v { font-size: 0.64rem; letter-spacing: 0.1em; } .lab-v.ok { color: var(--lab-ok); } .lab-v.bad { color: var(--lab-bad); }
+.lab-v { font-size: 0.64rem; letter-spacing: 0.1em; } .lab-v.ok { color: var(--lab-ok); } .lab-v.warn { color: var(--lab-warn); } .lab-v.bad { color: var(--lab-bad); }
 
 .lab-checks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; }
 @media (max-width: 800px) { .lab-checks { grid-template-columns: 1fr; } }

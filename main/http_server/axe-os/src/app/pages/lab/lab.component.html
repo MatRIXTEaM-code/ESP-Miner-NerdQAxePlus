@@ -36,7 +36,7 @@
     <div class="lab-note">
       Running at <b>{{ start?.frequency }} MHz / {{ start?.coreVoltage }} mV</b>
       <span *ngIf="defaults.freq"> · stock is {{ defaults.freq }} MHz / {{ defaults.volt }} mV</span>.
-      Power is what the board measures coming in. Set your PSU efficiency below if you want a wall-side estimate.
+      J/TH uses the board's own power reading, the same figure the miner's screen shows. Money figures assume {{ psuEff }}% PSU efficiency (set on the dashboard).
       <button type="button" class="lab-link" *ngIf="defaults.freq && !isRunning" (click)="stock()" [disabled]="busy">Back to stock</button>
     </div>
   </section>
@@ -48,36 +48,36 @@
       <div class="lab-seg">
         <button type="button" [class.on]="cfg.mode==='voltage'" [disabled]="isRunning" (click)="setMode('voltage')">Lower voltage</button>
         <button type="button" [class.on]="cfg.mode==='frequency'" [disabled]="isRunning" (click)="setMode('frequency')">Lower frequency</button>
+        <button type="button" [class.on]="cfg.mode==='both'" [disabled]="isRunning" (click)="setMode('both')">Lower both</button>
         <button type="button" [class.on]="cfg.mode==='measure'" [disabled]="isRunning" (click)="setMode('measure')">Measure only</button>
       </div>
       <p class="lab-help" *ngIf="cfg.mode==='voltage'">Steps the core voltage down at your current frequency. This is where most of the saving is: same hashrate, less power.</p>
       <p class="lab-help" *ngIf="cfg.mode==='frequency'">Steps the frequency down at your current voltage. Lower clocks can improve J/TH but cost hashrate.</p>
+      <p class="lab-help" *ngIf="cfg.mode==='both'">Lowers frequency and voltage together each step. Often the best J/TH sits here, at a gentler clock with a matching voltage.</p>
       <p class="lab-help" *ngIf="cfg.mode==='measure'">Measures only your current settings and logs the result. Nothing is changed.</p>
 
       <div class="lab-form">
-        <label *ngIf="cfg.mode==='voltage'">Step (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both'">Step (mV)
           <select [(ngModel)]="cfg.stepMv" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="5">5</option><option [ngValue]="10">10</option><option [ngValue]="20">20</option></select></label>
-        <label *ngIf="cfg.mode==='voltage'">Lowest voltage (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both'">Lowest voltage (mV)
           <input type="number" [(ngModel)]="cfg.floorMv" [disabled]="isRunning" (change)="saveCfg()" [min]="start?.absMinCoreVoltage"></label>
-        <label *ngIf="cfg.mode==='frequency'">Step (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both'">Step (MHz)
           <select [(ngModel)]="cfg.stepMhz" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label>
-        <label *ngIf="cfg.mode==='frequency'">Lowest frequency (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both'">Lowest frequency (MHz)
           <input type="number" [(ngModel)]="cfg.floorMhz" [disabled]="isRunning" (change)="saveCfg()"></label>
         <label>Test length
           <select [(ngModel)]="cfg.preset" [disabled]="isRunning" (change)="saveCfg()"><option *ngFor="let k of presetKeys" [ngValue]="k">{{ presets[k].label }}</option></select></label>
         <label>Stop if ASIC reaches (°C)
           <input type="number" [(ngModel)]="cfg.tempLimit" [disabled]="isRunning" (change)="saveCfg()" min="45" max="75"></label>
-        <label>PSU efficiency (%)
-          <input type="number" [(ngModel)]="psuEff" (change)="saveCfg()" min="50" max="100"></label>
       </div>
 
       <div class="lab-plan" *ngIf="cfg.mode!=='measure'">
-        <span *ngFor="let p of plan; let i = index" class="lab-chip" [class.cur]="i===0">{{ cfg.mode==='voltage' ? p.volt + ' mV' : p.freq + ' MHz' }}</span>
+        <span *ngFor="let p of plan; let i = index" class="lab-chip" [class.cur]="i===0">{{ cfg.mode==='voltage' ? p.volt + ' mV' : cfg.mode==='frequency' ? p.freq + ' MHz' : p.freq + ' / ' + p.volt }}</span>
       </div>
       <div class="lab-note" *ngIf="plan.length">{{ plan.length }} step{{ plan.length>1?'s':'' }}, about {{ planMinutes }} min. Never goes above your current frequency or voltage, and your starting values are put back at the end.</div>
 
       <ul class="lab-safe">
-        <li>Stops on its own at the temperature limit, lost hashrate (over 3% short), rejects over 2.5%, or a board fault.</li>
+        <li>Stops on its own at the temperature limit, a confirmed hashrate drop (over 3%, checked twice because the reading is noisy), rejects over 2.5%, a board fault, or when efficiency starts getting worse.</li>
         <li>Keep this browser tab open while it runs. If it closes mid-sweep you will get a restore button here.</li>
         <li>Changing settings uses your normal login. If one-time passwords are on, tick "remember for 24 hours".</li>
       </ul>

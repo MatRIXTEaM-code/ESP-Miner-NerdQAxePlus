@@ -5,9 +5,9 @@ import { SystemService } from './system.service';
 import { OtpAuthService } from './otp-auth.service';
 import { IDashboardV2 } from '../models/IDashboardV2';
 
-export type LabMode = 'measure' | 'voltage' | 'frequency';
+export type LabMode = 'measure' | 'voltage' | 'frequency' | 'both';
 export type LabPreset = 'quick' | 'standard' | 'thorough';
-export type LabVerdict = 'baseline' | 'ok' | 'hot' | 'lost-hash' | 'rejects' | 'aborted';
+export type LabVerdict = 'baseline' | 'ok' | 'marginal' | 'hot' | 'lost-hash' | 'rejects' | 'aborted';
 export type LabPhase = 'idle' | 'settle' | 'measure' | 'restoring' | 'done' | 'stopped' | 'error';
 
 export interface LabConfig {
@@ -127,6 +127,14 @@ export class CfLabService {
       for (let v = s.coreVoltage - cfg.stepMv; v >= floor && plan.length < 12; v -= cfg.stepMv) {
         plan.push({ freq: s.frequency, volt: v });
       }
+    } else if (cfg.mode === 'both') {
+      // lower frequency and voltage together: each step drops both
+      const fFloor = Math.max(cfg.floorMhz, 300), vFloor = Math.max(cfg.floorMv, s.absMinCoreVoltage || 0);
+      for (let k = 1; plan.length < 12; k++) {
+        const f = s.frequency - k * cfg.stepMhz, v = s.coreVoltage - k * cfg.stepMv;
+        if (f < fFloor || v < vFloor) { break; }
+        plan.push({ freq: f, volt: v });
+      }
     } else if (cfg.mode === 'frequency') {
       for (let f = s.frequency - cfg.stepMhz; f >= cfg.floorMhz && plan.length < 12; f -= cfg.stepMhz) {
         plan.push({ freq: f, volt: s.coreVoltage });
@@ -202,6 +210,7 @@ export class CfLabService {
     const vrLimit = s.vrOverheatTemp > 0 ? s.vrOverheatTemp - 10 : 85;
     const preset = LAB_PRESETS[cfg.preset];
     let baseGh = 0;
+    let bestJth = 0;
     let stopReason = '';
 
     try {
@@ -213,15 +222,27 @@ export class CfLabService {
         } else {
           this.set({ idx: 0, step, phase: 'settle', phaseStart: Date.now(), phaseSec: preset.settle, message: 'Measuring your current settings first…' });
         }
-        const expectFactor = cfg.mode === 'frequency' ? step.freq / orig.freq : 1;
-        const r = await this.runStep(i, step, preset, baseGh, expectFactor, tempLimit, vrLimit);
-        if (i === 0) { baseGh = r.ths * 1000; }
+        const expectFactor = (cfg.mode === 'frequency' || cfg.mode === 'both') ? step.freq / orig.freq : 1;
+        let r = await this.runStep(i, step, preset, baseGh, expectFactor, tempLimit, vrLimit);
+        // The reported hashrate is noisy (about +/-5% over a few minutes). Before calling a step a
+        // failure, measure it a second time and judge the two together.
+        if (i > 0 && !this.cancel && (r.verdict === 'marginal' || r.verdict === 'lost-hash') && r.lossPct < 12) {
+          this.set({ message: `Confirming ${step.freq} MHz / ${step.volt} mV with a second measurement…` });
+          const r2 = await this.runStep(i, step, { settle: 20, measure: preset.measure }, baseGh, expectFactor, tempLimit, vrLimit);
+          r = this.mergeResults(r, r2, baseGh * expectFactor);
+        }
+        if (i === 0) { baseGh = r.ths * 1000; bestJth = r.jth; }
         this.results$.next([...this.results$.value, r]);
         this.saveResults();
         if (r.verdict !== 'ok' && r.verdict !== 'baseline') {
           stopReason = this.reasonText(r.verdict, step);
           break;
         }
+        if (i > 0 && bestJth > 0 && r.jth > bestJth * 1.03) {
+          stopReason = `Stopped after ${step.freq} MHz / ${step.volt} mV: efficiency is getting worse, so the sweet spot has been passed.`;
+          break;
+        }
+        if (r.jth > 0 && (bestJth === 0 || r.jth < bestJth)) { bestJth = r.jth; }
       }
     } catch (e: any) {
       stopReason = 'Lost contact with the miner or a setting change failed. ' + (e?.message || '');
@@ -245,10 +266,31 @@ export class CfLabService {
     const at = `${s.freq} MHz / ${s.volt} mV`;
     switch (v) {
       case 'hot': return `Stopped at ${at}: temperature limit reached.`;
-      case 'lost-hash': return `Stopped at ${at}: hashrate fell, so this is below the stable limit.`;
+      case 'lost-hash': return `Stopped at ${at}: hashrate dropped clearly, so this is below the stable limit.`;
+      case 'marginal': return `Stopped at ${at}: hashrate started to fall (confirmed by a second measurement). The step before it is your lowest safe setting. A longer test length can confirm.`;
       case 'rejects': return `Stopped at ${at}: too many rejected shares.`;
       default: return `Stopped at ${at}.`;
     }
+  }
+
+  /** Combine two measurements of the same setting (equal weight) and judge them together. */
+  private mergeResults(a: LabResult, b: LabResult, expectGh: number): LabResult {
+    const shares = a.shares + b.shares;
+    const rejPct = shares > 0 ? (a.rejPct * a.shares + b.rejPct * b.shares) / shares : 0;
+    const ths = (a.ths + b.ths) / 2;
+    const watts = (a.watts + b.watts) / 2;
+    const lossPct = expectGh > 0 ? Math.max(0, (1 - (ths * 1000) / expectGh) * 100) : 0;
+    let verdict: LabVerdict = 'ok';
+    const bad = [a.verdict, b.verdict].find(v => v === 'hot' || v === 'rejects' || v === 'aborted');
+    if (bad) { verdict = bad; }
+    else if (lossPct > 8) { verdict = 'lost-hash'; }
+    else if (lossPct > 3) { verdict = 'marginal'; }
+    else if (shares >= 25 && rejPct > 2.5) { verdict = 'rejects'; }
+    return {
+      ts: b.ts, freq: a.freq, volt: a.volt, watts, ths, jth: ths > 0 ? watts / ths : 0,
+      asicTemp: Math.max(a.asicTemp, b.asicTemp), vrTemp: Math.max(a.vrTemp, b.vrTemp),
+      shares, rejPct, lossPct, verdict,
+    };
   }
 
   private async runStep(
@@ -303,7 +345,8 @@ export class CfLabService {
     const watts = avg(w);
     const lossPct = expectGh > 0 ? Math.max(0, (1 - avg(g) / expectGh) * 100) : 0;
     if (verdict === 'ok' || verdict === 'baseline') {
-      if (idx > 0 && lossPct > 3) { verdict = 'lost-hash'; }
+      if (idx > 0 && lossPct > 8) { verdict = 'lost-hash'; }
+      else if (idx > 0 && lossPct > 3) { verdict = 'marginal'; }
       else if (shares >= 25 && rejPct > 2.5) { verdict = 'rejects'; }
       else if (!g.length) { verdict = 'aborted'; }
     }

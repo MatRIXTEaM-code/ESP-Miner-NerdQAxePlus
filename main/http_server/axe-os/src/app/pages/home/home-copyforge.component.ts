@@ -43,6 +43,10 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
   public currency = HomeCopyForgeComponent.readStr('cfCur', '£');
   /** Daily standing charge in pence (a fixed cost, paid whether or not the miner runs). */
   public standingPence = HomeCopyForgeComponent.readNum('cfStanding', 65.01);
+  /** PSU efficiency in percent: wall power = board power / this. Estimate, not a measurement. */
+  public psuEff = HomeCopyForgeComponent.readNum('cfPsuEff', 90);
+  public setPsu(v: any): void { const n = Number(v); if (n >= 50 && n <= 100) { this.psuEff = n; try { localStorage.setItem('cfPsuEff', String(n)); } catch { /* ignore */ } } }
+  public wallWatts(info: IDashboardV2): number { return (Number(info.power.watts) || 0) / Math.max(0.5, this.psuEff / 100); }
 
   private static readNum(k: string, d: number): number {
     try { const v = Number(localStorage.getItem(k)); return v > 0 ? v : d; } catch { return d; }
@@ -94,8 +98,8 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
     return p >= 1 ? p.toFixed(1) + '%' : p >= 0.001 ? p.toFixed(4) + '%' : p > 0 ? '<0.001%' : 'n/a';
   }
 
-  public costPerDay(info: IDashboardV2): number { return (Number(info.power.watts) || 0) / 1000 * 24 * this.price; }
-  public sessionKwh(info: IDashboardV2): number { return (Number(info.power.watts) || 0) * (Number(info.system.uptime) || 0) / 3.6e6; }
+  public costPerDay(info: IDashboardV2): number { return this.wallWatts(info) / 1000 * 24 * this.price; }
+  public sessionKwh(info: IDashboardV2): number { return this.wallWatts(info) * (Number(info.system.uptime) || 0) / 3.6e6; }
 
   public acceptedPerHour(info: IDashboardV2): number {
     const h = (Number(info.system.uptime) || 0) / 3600;

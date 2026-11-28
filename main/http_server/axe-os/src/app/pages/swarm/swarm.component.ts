@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, Validators, FormControl } from '@angular/forms'
 import { catchError, forkJoin, from, map, mergeMap, of, take, timeout, toArray } from 'rxjs';
 import { LocalStorageService } from '../../services/local-storage.service';
 import { SystemService } from 'src/app/services/system.service';
-import { NbToastrService } from '@nebular/theme';
+import { NbThemeService, NbToastrService } from '@nebular/theme';
 import { LoadingService } from '../../services/loading.service';
 import { IPool } from '../../models/IStratum';
 
@@ -40,6 +40,35 @@ export class SwarmComponent implements OnInit, OnDestroy {
   public ipAddress: string;
 
   // Legende
+  /** CopyForge fleet deck */
+  public isCopyForge = false;
+  public readonly poolIdx: (0 | 1)[] = [0, 1];
+  public view: 'cards' | 'table' = 'cards';
+  public setView(v: 'cards' | 'table'): void { this.view = v; try { localStorage.setItem('cfSwarmView', v); } catch { /* ignore */ } }
+
+  public isOnline(a: any): boolean { return !!a && (Number(a.uptimeSeconds) || 0) > 0 && !!a.version; }
+  public ths(a: any): number { return (Number(a?.hashRate) || 0) / 1000; }
+  public jth(a: any): number { const t = this.ths(a); return t > 0 ? (Number(a.power) || 0) / t : 0; }
+  public jthTone(j: number): string { return j <= 0 ? '' : j < 15 ? 'ok' : j < 18 ? '' : j < 22 ? 'warn' : 'crit'; }
+  public rejPct(a: any): number { const acc = Number(a?.sharesAccepted) || 0, rej = Number(a?.sharesRejected) || 0; return acc + rej > 0 ? (rej / (acc + rej)) * 100 : 0; }
+  public tempPct(t: number): number { return Math.max(0, Math.min(100, ((Number(t) || 0) / 80) * 100)); }
+  public tempTone(t: number): string { return t >= 75 ? 'crit' : t >= 65 ? 'warn' : ''; }
+  public sharePct(a: any): number { return this.totals.hashRate > 0 ? ((Number(a?.hashRate) || 0) / this.totals.hashRate) * 100 : 0; }
+  public isTop(a: any): boolean {
+    if (this.swarm.length < 2) { return false; }
+    const max = Math.max(...this.swarm.map(x => Number(x.hashRate) || 0));
+    return max > 0 && (Number(a?.hashRate) || 0) === max;
+  }
+  public get onlineCount(): number { return this.swarm.filter(a => this.isOnline(a)).length; }
+  public get fleetJth(): number { const t = this.totals.hashRate / 1000; return t > 0 ? this.totals.power / t : 0; }
+  public get hottest(): number { return Math.max(0, ...this.swarm.map(a => Number(a.temp) || 0)); }
+  public get fleetRejPct(): number {
+    const acc = this.swarm.reduce((s, a) => s + (Number(a.sharesAccepted) || 0), 0);
+    const rej = this.swarm.reduce((s, a) => s + (Number(a.sharesRejected) || 0), 0);
+    return acc + rej > 0 ? (rej / (acc + rej)) * 100 : 0;
+  }
+  public get fleetShares(): number { return this.swarm.reduce((s, a) => s + (Number(a.sharesAccepted) || 0), 0); }
+
   public colorLegend: { color: string; label: string; count: number }[] = [];
 
   constructor(
@@ -48,8 +77,12 @@ export class SwarmComponent implements OnInit, OnDestroy {
     private toastrService: NbToastrService,
     private loadingService: LoadingService,
     private localStorageService: LocalStorageService,
-    private httpClient: HttpClient
+    private httpClient: HttpClient,
+    private themeService: NbThemeService
   ) {
+    this.isCopyForge = themeService.currentTheme === 'copyforge';
+    this.themeService.onThemeChange().subscribe(t => { this.isCopyForge = t.name === 'copyforge'; });
+    try { this.view = localStorage.getItem('cfSwarmView') === 'table' ? 'table' : 'cards'; } catch { /* ignore */ }
     this.form = this.fb.group({
       manualAddIp: [null, [
         Validators.required,
