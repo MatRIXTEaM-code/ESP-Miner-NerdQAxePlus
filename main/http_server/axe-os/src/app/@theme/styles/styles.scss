@@ -248,6 +248,69 @@ mat-icon{
   button[nbButton].appearance-filled.status-success { background: #34d399; border-color: #34d399; }
   button[nbButton].appearance-filled.status-info { background: #38bdf8; border-color: #38bdf8; }
 
+  /* ── forms & content on every page ── */
+  label, .form-label, .col-form-label, .label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7fd8e8;
+    font-weight: 600;
+  }
+  nb-checkbox label, nb-checkbox .text, nb-checkbox .text-container, nb-radio label, nb-toggle label {
+    text-transform: none; letter-spacing: 0.01em; font-size: 0.85rem; font-weight: 400; color: #d6eaf0;
+  }
+  nb-checkbox strong, nb-checkbox b { color: #fff; font-weight: 700; }
+  input[nbInput], input.form-control, input[type='text'], input[type='number'], input[type='password'], input[type='time'], select, textarea {
+    font-family: var(--cf-mono);
+    border: 1px solid var(--cf-line) !important;
+    background: #0f1c27 !important;
+    color: #e6f4f8 !important;
+    transition: box-shadow .2s, border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus, nb-select.open button {
+    border-color: var(--cf-cyan) !important;
+    box-shadow: 0 0 0 1px var(--cf-cyan), 0 0 14px rgba(34, 211, 238, 0.25) !important;
+    outline: none;
+  }
+  input::placeholder { color: #43606e; }
+  input[type='range'] { accent-color: var(--cf-cyan); }
+
+  nb-card nb-card, nb-card-body nb-card { background: rgba(34, 211, 238, 0.03); }
+  nb-card nb-card::before, nb-card nb-card::after { width: 8px; height: 8px; border-width: 1px; opacity: .7; }
+
+  nb-checkbox .custom-checkbox, nb-toggle .toggle { border-radius: 0; border-color: var(--cf-line); background: #0f1c27; }
+  nb-checkbox .custom-checkbox.checked, nb-toggle .toggle.checked { background: var(--cf-cyan); border-color: var(--cf-cyan); box-shadow: 0 0 10px rgba(34, 211, 238, .5); }
+  nb-radio .outer-circle { border-color: var(--cf-line); }
+  nb-radio .inner-circle { background: var(--cf-cyan); }
+
+  nb-alert { border-radius: 0; border: 1px solid var(--cf-line); background: rgba(34, 211, 238, 0.06); color: #d6eaf0; }
+  nb-alert.status-danger { border-color: rgba(239, 68, 68, .6); background: rgba(239, 68, 68, .12); }
+  nb-alert.status-warning { border-color: rgba(245, 158, 11, .6); background: rgba(245, 158, 11, .12); }
+  nb-alert.status-success { border-color: rgba(52, 211, 153, .6); background: rgba(52, 211, 153, .12); }
+  nb-alert.status-info { border-color: rgba(56, 189, 248, .6); background: rgba(56, 189, 248, .12); }
+
+  table { font-family: var(--cf-mono); }
+  table th { font-size: .65rem; letter-spacing: .14em; text-transform: uppercase; color: #7fd8e8; border-bottom: 1px solid var(--cf-line); }
+  table td { border-color: rgba(31, 65, 80, .6); }
+  table tbody tr:hover { background: rgba(34, 211, 238, 0.06); }
+
+  nb-badge { border-radius: 0; letter-spacing: .1em; text-transform: uppercase; font-size: .62rem; }
+  nb-tabset .tab-link { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
+  nb-tabset .tab.active .tab-link, nb-tabset .tab.active .tab-text { color: var(--cf-cyan); }
+  nb-tabset .tab.active::before { background: var(--cf-cyan); }
+  nb-accordion-item { border-radius: 0; border: 1px solid var(--cf-line); background: var(--cf-bg); }
+  nb-option-list, .options-list { border: 1px solid var(--cf-cyan); border-radius: 0; background: #0b1620; }
+  nb-option:hover { background: rgba(34, 211, 238, .12); }
+  nb-option.selected { color: var(--cf-cyan); }
+  hr { border-color: var(--cf-line); opacity: 1; }
+  a { color: var(--cf-cyan); }
+  .text-primary { color: var(--cf-cyan) !important; text-shadow: 0 0 14px rgba(34, 211, 238, .3); }
+  .text-hint { color: var(--cf-hint, #6f8b99) !important; }
+
+  /* page content fades in */
+  nb-card { animation: cfIn .35s ease both; }
+  @keyframes cfIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: #1f4150; }
   ::-webkit-scrollbar-track { background: #070d14; }

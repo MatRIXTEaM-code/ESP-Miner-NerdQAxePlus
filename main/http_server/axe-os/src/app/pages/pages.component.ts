@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { NbMenuItem } from '@nebular/theme';
+import { NbMenuItem, NbThemeService } from '@nebular/theme';
 import { catchError, filter } from 'rxjs/operators';
 import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
@@ -15,6 +15,23 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
   export class PagesComponent implements OnInit, OnDestroy {
     menu: NbMenuItem[] = [];
 
+    /** CopyForge theme: show the HUD page banner. */
+    isCopyForge = false;
+    heroTitle = '';
+    heroSub = '';
+    heroIcon = '';
+    showHero = false;
+    private themeSub?: Subscription;
+
+    private static readonly HERO: Record<string, { key: string; sub: string; icon: string }> = {
+        settings: { key: 'NAVIGATION.SETTINGS', sub: 'Tune the ASIC, pools, fans, network and display', icon: 'settings-2-outline' },
+        swarm:    { key: 'NAVIGATION.SWARM', sub: 'Every miner on your network in one view', icon: 'share-outline' },
+        influxdb: { key: 'NAVIGATION.INFLUXDB', sub: 'Stream miner telemetry into InfluxDB', icon: 'archive' },
+        alert:    { key: 'NAVIGATION.ALERTS', sub: 'Get notified when something needs attention', icon: 'bell-outline' },
+        security: { key: 'NAVIGATION.SECURITY', sub: 'One-time passwords and trusted sessions', icon: 'shield-outline' },
+        'can-fleet': { key: '', sub: 'CAN bus fleet overview', icon: 'share-outline' },
+    };
+
     private canEnabled = false;
     private langSub?: Subscription;
     private routerSub?: Subscription;
@@ -23,12 +40,20 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
         private translateService: TranslateService,
         private http: HttpClient,
         private router: Router,
+        private themeService: NbThemeService,
     ) {}
 
     ngOnInit(): void {
         // Build the menu synchronously first so nb-menu initialises with real
         // items (its initial active-item detection only runs once, at init).
         this.buildMenu();
+
+        this.isCopyForge = this.themeService.currentTheme === 'copyforge';
+        this.themeSub = this.themeService.onThemeChange().subscribe(t => {
+            this.isCopyForge = t.name === 'copyforge';
+            this.updateHero();
+        });
+        this.updateHero();
 
         this.http.get<IIdentifyV2>('/api/v2/identify').pipe(
             catchError(() => of(null))
@@ -46,12 +71,25 @@ import { IIdentifyV2 } from '../models/IIdentifyV2';
         // the current route can be lost. Re-mark the active item on navigation.
         this.routerSub = this.router.events.pipe(
             filter(e => e instanceof NavigationEnd),
-        ).subscribe(() => this.markActiveItem());
+        ).subscribe(() => { this.markActiveItem(); this.updateHero(); });
     }
 
     ngOnDestroy(): void {
         this.langSub?.unsubscribe();
         this.routerSub?.unsubscribe();
+        this.themeSub?.unsubscribe();
+    }
+
+    private updateHero(): void {
+        const url = (this.router.url || '').split(/[?#]/)[0];
+        const seg = url.replace(/^\/pages\//, '').split('/')[0];
+        const h = PagesComponent.HERO[seg];
+        this.showHero = !!h;
+        if (h) {
+            this.heroTitle = h.key ? this.translateService.instant(h.key) : 'CAN Fleet';
+            this.heroSub = h.sub;
+            this.heroIcon = h.icon;
+        }
     }
 
     /**

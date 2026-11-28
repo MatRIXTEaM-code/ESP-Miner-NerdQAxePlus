@@ -1,4 +1,12 @@
 <ngx-one-column-layout>
     <nb-menu [items]="menu"></nb-menu>
+    <div class="cf-hero" *ngIf="isCopyForge && showHero">
+        <span class="cf-hero__icon"><nb-icon [icon]="heroIcon"></nb-icon></span>
+        <div class="cf-hero__text">
+            <div class="cf-hero__title">{{ heroTitle }}</div>
+            <div class="cf-hero__sub">{{ heroSub }}</div>
+        </div>
+        <span class="cf-hero__bar" aria-hidden="true"></span>
+    </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>
