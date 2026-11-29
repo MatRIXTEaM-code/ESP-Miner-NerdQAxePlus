@@ -68,7 +68,7 @@ export class CfDiagService {
         L.push(`Web server: sockets ${d.httpSockets} (peak ${d.httpSocketsPeak}), file errors ${d.httpFileErrors}`);
         if (d.resetHistory?.length) {
           L.push('Reset history (newest first):');
-          d.resetHistory.forEach((r: any) => L.push(`  - ${r.reason} after ${this.up(r.uptimeSeconds)}`));
+          d.resetHistory.forEach((r: any) => L.push(`  - ${r.reason}${r.cause ? ' (' + r.cause + ')' : ''} after ${this.up(r.uptimeSeconds)}`));
         }
         if (d.minFreeHeapInt > 0 && d.minFreeHeapInt < 20000) { flags.push('Internal memory dipped below 20 KB since boot.'); }
         if (d.httpFileErrors > 0) { flags.push(`Web server reported ${d.httpFileErrors} file error(s); this matches the upstream #670 symptom.`); }

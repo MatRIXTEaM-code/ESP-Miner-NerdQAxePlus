@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "diagnostics.h"
 #include "global_state.h"
 #include "nvs_config.h"
 #include "schedule_task.h"
@@ -112,6 +113,7 @@ void schedule_task(void *pvParameters)
             POWER_MANAGEMENT_MODULE.shutdown();
         } else if (inside && isDown) {
             ESP_LOGW(TAG, "mining window started (%02d:%02d), restarting", tm_info.tm_hour, tm_info.tm_min);
+            diag_note_restart(DIAG_CAUSE_SCHEDULE);
             POWER_MANAGEMENT_MODULE.restart();
         }
     }

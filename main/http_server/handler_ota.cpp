@@ -2,6 +2,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 
+#include "diagnostics.h"
 #include "global_state.h"
 
 #include "http_cors.h"
@@ -211,6 +212,7 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
 
     httpd_resp_sendstr(req, "Firmware update complete, rebooting now!\n");
     ESP_LOGI(TAG, "Restarting System because of Firmware update complete");
+    diag_note_restart(DIAG_CAUSE_UPDATE);
     vTaskDelay(pdMS_TO_TICKS(1000));
     POWER_MANAGEMENT_MODULE.restart();
 

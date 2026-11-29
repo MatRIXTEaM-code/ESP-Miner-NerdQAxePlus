@@ -21,7 +21,7 @@ export interface ISystemV2Diag {
     httpSocketsPeak: number;
     httpFileErrors: number;
     boots: number;
-    resetHistory: { reason: string; uptimeSeconds: number }[];
+    resetHistory: { reason: string; uptimeSeconds: number; cause?: string }[];
 }
 
 export interface ISystemV2 {

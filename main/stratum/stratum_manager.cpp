@@ -1,4 +1,5 @@
 #include "esp_system.h"
+#include "diagnostics.h"
 #include <ctype.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -139,8 +140,9 @@ void StratumManager::task()
             int64_t idle_s = (esp_timer_get_time() - m_lastSubmitResponseTimestamp) / 1000000;
             if (idle_s > 1200) {
                 ESP_LOGE(m_tag, "No share response for %lld s - restarting (stall watchdog)", (long long) idle_s);
+                diag_note_restart(DIAG_CAUSE_STALL);
                 vTaskDelay(pdMS_TO_TICKS(500));
-                esp_restart();
+                POWER_MANAGEMENT_MODULE.restart();
             }
         }
     }

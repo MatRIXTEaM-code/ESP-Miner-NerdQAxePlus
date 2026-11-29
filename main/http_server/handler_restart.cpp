@@ -1,6 +1,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 
+#include "diagnostics.h"
 #include "global_state.h"
 #include "http_cors.h"
 #include "http_utils.h"
@@ -33,6 +34,7 @@ esp_err_t POST_restart(httpd_req_t *req)
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     // Restart the system
+    diag_note_restart(DIAG_CAUSE_USER);
     POWER_MANAGEMENT_MODULE.restart();
 
     // unreachable

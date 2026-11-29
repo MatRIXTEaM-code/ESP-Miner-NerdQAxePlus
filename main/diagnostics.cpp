@@ -14,7 +14,7 @@
 
 static const char *TAG = "diag";
 
-void DiagResetHistory::push(uint8_t reason, uint32_t uptime_s)
+void DiagResetHistory::push(uint8_t reason, uint32_t uptime_s, uint8_t cause)
 {
     if (count == DIAG_RESET_HISTORY) {
         memmove(&entries[0], &entries[1], sizeof(entries[0]) * (DIAG_RESET_HISTORY - 1));
@@ -22,6 +22,7 @@ void DiagResetHistory::push(uint8_t reason, uint32_t uptime_s)
     }
     entries[count].reason = reason;
     entries[count].uptime_s = uptime_s;
+    entries[count].cause = cause;
     count++;
 }
 
@@ -30,10 +31,11 @@ struct DiagRtc {
     uint32_t magic;
     uint32_t uptime_s;
     uint32_t boots;
+    uint8_t pending_cause;
     DiagResetHistory history;
 };
 static RTC_NOINIT_ATTR DiagRtc s_rtc;
-#define DIAG_MAGIC 0xD1A60001u
+#define DIAG_MAGIC 0xD1A60002u
 
 static std::atomic<uint32_t> s_http_file_errors{0};
 static std::atomic<uint32_t> s_peak_sockets{0};
@@ -45,10 +47,16 @@ void diag_boot(esp_reset_reason_t reason)
         memset(&s_rtc, 0, sizeof(s_rtc));
         s_rtc.magic = DIAG_MAGIC;
     } else {
-        s_rtc.history.push((uint8_t) reason, s_rtc.uptime_s);
+        s_rtc.history.push((uint8_t) reason, s_rtc.uptime_s, s_rtc.pending_cause);
     }
+    s_rtc.pending_cause = 0;
     s_rtc.boots++;
     s_rtc.uptime_s = 0;
+}
+
+void diag_note_restart(uint8_t cause)
+{
+    s_rtc.pending_cause = cause;
 }
 
 void diag_count_http_file_error()
@@ -78,6 +86,17 @@ static void diag_task(void *)
 void diag_start()
 {
     xTaskCreate(diag_task, "diag", 3072, NULL, 1, NULL);
+}
+
+static const char *cause_name(uint8_t c)
+{
+    switch (c) {
+        case DIAG_CAUSE_USER: return "restart requested";
+        case DIAG_CAUSE_STALL: return "stall watchdog";
+        case DIAG_CAUSE_UPDATE: return "update";
+        case DIAG_CAUSE_SCHEDULE: return "mining window";
+        default: return "";
+    }
 }
 
 static const char *reason_name(uint8_t r)
@@ -112,5 +131,6 @@ void diag_to_json(JsonObject obj)
         JsonObject e = hist.add<JsonObject>();
         e["reason"] = reason_name(s_rtc.history.entries[i].reason);   // static string
         e["uptimeSeconds"] = s_rtc.history.entries[i].uptime_s;
+        e["cause"] = cause_name(s_rtc.history.entries[i].cause);   // static string, "" if unknown
     }
 }
