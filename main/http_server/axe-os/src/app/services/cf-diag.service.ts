@@ -93,6 +93,12 @@ export class CfDiagService {
       if (p.chips?.length) {
         L.push(`ASIC hardware errors: ${p.chips.map((c: any, n: number) => { const t = (Number(c.hashRate) || 0) + (Number(c.errorHashRate) || 0); return `#${n + 1} ${t > 0 ? this.f((Number(c.errorHashRate) || 0) / t * 100, 2) : '-'}%`; }).join('   ')}`);
       }
+      const ct: number[] = (t.asicTemps || []).map((x: any) => Number(x) || 0);
+      if (ct.some(x => x > 0)) {
+        L.push(`ASIC temps per chip: ${ct.map((x, n) => `#${n + 1} ${this.f(x, 1)} °C`).join('   ')}`);
+        const hi = Math.max(...ct), lo = Math.min(...ct.filter(x => x > 0));
+        if (ct.length > 1 && hi - lo > 8) { flags.push(`Chip temperatures differ by ${this.f(hi - lo, 1)} °C. A cooler chip next to a hot one can mean uneven paste or heatsink contact.`); }
+      }
       if (rp > 1) { flags.push(`Reject rate ${this.f(rp, 2)}% is above 1%.`); }
       if (t.asicTemp > 65) { flags.push(`ASIC temperature ${this.f(t.asicTemp)} °C is high.`); }
       if (dash.system.boardError > 0) { flags.push(`Board error code ${dash.system.boardError}.`); }
