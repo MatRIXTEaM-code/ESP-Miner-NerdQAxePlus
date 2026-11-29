@@ -34,6 +34,7 @@
 #include "schedule_task.h"
 #include "alert_monitor_task.h"
 #include "lifetime_task.h"
+#include "events.h"
 #include "diagnostics.h"
 #include "macros.h"
 #include "main.h"
@@ -246,6 +247,7 @@ extern "C" void app_main(void)
 
     ESP_LOGI(TAG, "Welcome to the Nerd*Axe - hack the planet!");
     ESP_ERROR_CHECK(nvs_flash_init());
+    events_init();
 
     // shows and saves last reset reason
     esp_reset_reason_t reason = SYSTEM_MODULE.showLastResetReason();
