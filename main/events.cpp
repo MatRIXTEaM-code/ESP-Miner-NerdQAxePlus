@@ -11,13 +11,13 @@
 
 static const char *TAG = "events";
 
-#define EV_MAX 30
-#define EV_TEXT 120
+#define EV_MAX 20
+#define EV_TEXT 64
 
 struct ev_t {
     uint32_t epoch;     // 0 = clock not synced yet
     uint32_t uptime_s;
-    char type[10];
+    char type[8];
     char text[EV_TEXT];
 };
 
