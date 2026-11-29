@@ -1,4 +1,5 @@
 #include "fan_controller.h"
+#include "esp_timer.h"
 
 #include <algorithm>
 #include <math.h>
@@ -141,6 +142,11 @@ void FanController::update(float chipTempMax, float vrTemp)
             break;
         case Mode::PID:
             m_fanPerc[ch] = static_cast<uint16_t>(roundf(m_pidOutput[ch]));
+            // The PID needs a few readings before it reacts. For the first 45 s after boot keep the
+            // fan at a safe minimum so a cold start cannot begin hashing with the fan idling.
+            if (esp_timer_get_time() < 45LL * 1000000LL && m_fanPerc[ch] < 60) {
+                m_fanPerc[ch] = 60;
+            }
             break;
         default:
             ESP_LOGE(TAG, "ch%d: unknown mode %d, defaulting to 100%%", ch, static_cast<int>(m_config[ch].mode));

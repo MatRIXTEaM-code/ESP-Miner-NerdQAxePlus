@@ -1,424 +1,490 @@
 {
- "title": "NerdQAxe++ miner",
- "uid": "nerdqaxe-miner",
- "schemaVersion": 39,
- "version": 1,
- "refresh": "30s",
- "time": {
-  "from": "now-24h",
-  "to": "now"
- },
- "tags": [
-  "bitcoin",
-  "nerdqaxe"
- ],
- "templating": {
-  "list": [
-   {
-    "name": "DS",
-    "label": "Data source",
-    "type": "datasource",
-    "query": "prometheus",
-    "current": {}
-   }
+  "title": "NerdQAxe++ miner",
+  "uid": "nerdqaxe-miner",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "tags": [
+    "bitcoin",
+    "nerdqaxe"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Hashrate (TH/s)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_hashrate_1m_ghs/1000",
+          "legendFormat": "1 min",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_hashrate_10m_ghs/1000",
+          "legendFormat": "10 min",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_hashrate_1h_ghs/1000",
+          "legendFormat": "1 hour",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Efficiency (J/TH)",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_efficiency_joules_per_th",
+          "legendFormat": "Efficiency (J/TH)",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Power (W)",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_power_watts",
+          "legendFormat": "Power (W)",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Temperatures (C)",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_asic_temperature_celsius",
+          "legendFormat": "ASIC",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_vr_temperature_celsius",
+          "legendFormat": "VR",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Core voltage (V) / input (V)",
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_core_voltage_actual_volts",
+          "legendFormat": "core",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_input_voltage_volts",
+          "legendFormat": "input",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Frequency (MHz) / Fan (RPM)",
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_frequency_mhz",
+          "legendFormat": "MHz",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_fan0_rpm",
+          "legendFormat": "fan RPM",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Shares (per 5 min)",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "increase(nerdqaxe_shares_accepted[5m])",
+          "legendFormat": "accepted",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "increase(nerdqaxe_shares_rejected[5m])",
+          "legendFormat": "rejected",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Reject rate (%)",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "100*increase(nerdqaxe_shares_rejected[1h])/clamp_min(increase(nerdqaxe_shares_accepted[1h])+increase(nerdqaxe_shares_rejected[1h]),1)",
+          "legendFormat": "Reject rate (%)",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Uptime",
+      "gridPos": {
+        "x": 18,
+        "y": 15,
+        "w": 3,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_uptime_seconds",
+          "legendFormat": "Uptime",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Up / Eco",
+      "gridPos": {
+        "x": 21,
+        "y": 15,
+        "w": 3,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_up",
+          "legendFormat": "up",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        },
+        {
+          "expr": "nerdqaxe_eco_window_active",
+          "legendFormat": "eco active",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Hardware errors per chip",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_chip_error_percent",
+          "legendFormat": "chip {{chip}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Hashrate per chip",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "targets": [
+        {
+          "expr": "nerdqaxe_chip_hashrate_ghs",
+          "legendFormat": "chip {{chip}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
   ]
- },
- "panels": [
-  {
-   "id": 1,
-   "type": "timeseries",
-   "title": "Hashrate (TH/s)",
-   "gridPos": {
-    "x": 0,
-    "y": 0,
-    "w": 12,
-    "h": 8
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_hashrate_1m_ghs/1000",
-     "legendFormat": "1 min",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_hashrate_10m_ghs/1000",
-     "legendFormat": "10 min",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_hashrate_1h_ghs/1000",
-     "legendFormat": "1 hour",
-     "refId": "C",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 2,
-   "type": "timeseries",
-   "title": "Efficiency (J/TH)",
-   "gridPos": {
-    "x": 12,
-    "y": 0,
-    "w": 6,
-    "h": 8
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_efficiency_joules_per_th",
-     "legendFormat": "Efficiency (J/TH)",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none",
-     "min": 0
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 3,
-   "type": "timeseries",
-   "title": "Power (W)",
-   "gridPos": {
-    "x": 18,
-    "y": 0,
-    "w": 6,
-    "h": 8
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_power_watts",
-     "legendFormat": "Power (W)",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "watt",
-     "min": 0
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 4,
-   "type": "timeseries",
-   "title": "Temperatures (C)",
-   "gridPos": {
-    "x": 0,
-    "y": 8,
-    "w": 8,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_asic_temperature_celsius",
-     "legendFormat": "ASIC",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_vr_temperature_celsius",
-     "legendFormat": "VR",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "celsius"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 5,
-   "type": "timeseries",
-   "title": "Core voltage (V) / input (V)",
-   "gridPos": {
-    "x": 8,
-    "y": 8,
-    "w": 8,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_core_voltage_actual_volts",
-     "legendFormat": "core",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_input_voltage_volts",
-     "legendFormat": "input",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "volt"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 6,
-   "type": "timeseries",
-   "title": "Frequency (MHz) / Fan (RPM)",
-   "gridPos": {
-    "x": 16,
-    "y": 8,
-    "w": 8,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_frequency_mhz",
-     "legendFormat": "MHz",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_fan0_rpm",
-     "legendFormat": "fan RPM",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 7,
-   "type": "timeseries",
-   "title": "Shares (per 5 min)",
-   "gridPos": {
-    "x": 0,
-    "y": 15,
-    "w": 12,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "increase(nerdqaxe_shares_accepted[5m])",
-     "legendFormat": "accepted",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "increase(nerdqaxe_shares_rejected[5m])",
-     "legendFormat": "rejected",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 8,
-   "type": "timeseries",
-   "title": "Reject rate (%)",
-   "gridPos": {
-    "x": 12,
-    "y": 15,
-    "w": 6,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "100*increase(nerdqaxe_shares_rejected[1h])/clamp_min(increase(nerdqaxe_shares_accepted[1h])+increase(nerdqaxe_shares_rejected[1h]),1)",
-     "legendFormat": "Reject rate (%)",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "min": 0
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 9,
-   "type": "stat",
-   "title": "Uptime",
-   "gridPos": {
-    "x": 18,
-    "y": 15,
-    "w": 3,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_uptime_seconds",
-     "legendFormat": "Uptime",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s"
-    },
-    "overrides": []
-   },
-   "options": {}
-  },
-  {
-   "id": 10,
-   "type": "stat",
-   "title": "Up / Eco",
-   "gridPos": {
-    "x": 21,
-    "y": 15,
-    "w": 3,
-    "h": 7
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${DS}"
-   },
-   "targets": [
-    {
-     "expr": "nerdqaxe_up",
-     "legendFormat": "up",
-     "refId": "A",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    },
-    {
-     "expr": "nerdqaxe_eco_window_active",
-     "legendFormat": "eco active",
-     "refId": "B",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${DS}"
-     }
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "none"
-    },
-    "overrides": []
-   },
-   "options": {}
-  }
- ]
 }

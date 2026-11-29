@@ -36,6 +36,7 @@ export class LabComponent implements OnInit, OnDestroy {
   // saved profiles (kept in this browser) and the eco window (kept on the miner)
   public profiles: { name: string; freq: number; volt: number }[] = [];
   public newName = '';
+  public tariff = { on: false, offPrice: 0, start: '00:30', end: '05:30' };   // off-peak rate; the normal price is the one above
   public quiet = { enabled: false, start: '23:00', end: '07:00', max: 50 };
   public eco = { enabled: false, start: '16:00', end: '19:00', idx: -1, freq: 0, volt: 0, active: false };
 
@@ -50,6 +51,7 @@ export class LabComponent implements OnInit, OnDestroy {
     try {
       const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
       this.currency = localStorage.getItem('cfCur') || '£';
+      try { const t = JSON.parse(localStorage.getItem('cfTariff') || 'null'); if (t && t.offPrice >= 0 && t.start && t.end) { this.tariff = { on: !!t.on, offPrice: Number(t.offPrice) || 0, start: String(t.start), end: String(t.end) }; } } catch { /* ignore */ }
       const hp = Number(localStorage.getItem('cfHeatPrice')); if (hp > 0) { this.heatPrice = hp; }
       const pr = Number(localStorage.getItem('cfPsuRated')); if (pr > 0) { this.psuRated = pr; }
       const pw = Number(localStorage.getItem('cfPsuWall')); if (pw > 0) { this.psuWall = pw; }
@@ -286,6 +288,35 @@ export class LabComponent implements OnInit, OnDestroy {
   public removeProfile(i: number): void { this.profiles = this.profiles.filter((_, k) => k !== i); this.saveProfiles(); }
   public applyProfile(p: { freq: number; volt: number }): Promise<void> { return this.apply({ freq: p.freq, volt: p.volt } as LabResult); }
   public isActiveProfile(p: { freq: number; volt: number }): boolean { return !!this.start && p.freq === this.start.frequency && p.volt === this.start.coreVoltage; }
+
+  // ── tariff: cost per day when the price changes through the day ──
+  public saveTariff(): void { try { localStorage.setItem('cfTariff', JSON.stringify(this.tariff)); } catch { /* ignore */ } }
+  private inWin(min: number, start: number, end: number): boolean {
+    return start === end ? true : start < end ? (min >= start && min < end) : (min >= start || min < end);
+  }
+  private priceAt(min: number): number {
+    return this.tariff.on && this.tariff.offPrice > 0 && this.inWin(min, this.t2m(this.tariff.start), this.t2m(this.tariff.end)) ? this.tariff.offPrice : this.price;
+  }
+  /** Board watts inside the eco window: a saved Lab result at that setting if there is one, otherwise power scales with frequency x voltage squared. */
+  public get ecoWatts(): number {
+    const f = this.eco.freq, v = this.eco.volt, cf = this.dash?.performance.frequency, cv = this.start?.coreVoltage;
+    if (!f || !v || !cf || !cv) { return this.watts; }
+    const hit = this.results.filter(r => r.freq === f && r.volt === v && r.watts > 0 && r.ths > 0).pop();
+    return hit ? hit.watts : this.watts * (f / cf) * Math.pow(v / cv, 2);
+  }
+  public get scheduleActive(): boolean { return this.tariff.on && this.tariff.offPrice > 0 || this.eco.enabled; }
+  /** Cost of one day of your real pattern: tariff bands and the eco window together. */
+  public get costDaySchedule(): number {
+    const es = this.t2m(this.eco.start), ee = this.t2m(this.eco.end);
+    const wEco = this.ecoWatts;
+    let sum = 0;
+    for (let m = 0; m < 1440; m++) {
+      const w = this.eco.enabled && this.eco.freq > 0 && this.inWin(m, es, ee) ? wEco : this.watts;
+      sum += (w / this.wall / 1000 / 60) * this.priceAt(m);
+    }
+    return sum;
+  }
+  public get tariffSavingMonth(): number { return (this.costDay - this.costDaySchedule) * 30; }
 
   // ── eco window ──
   public pickEco(i: number): void { const p = this.profiles[i]; this.eco.idx = i; if (p) { this.eco.freq = p.freq; this.eco.volt = p.volt; } }

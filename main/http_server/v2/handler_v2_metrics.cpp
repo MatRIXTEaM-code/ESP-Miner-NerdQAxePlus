@@ -29,6 +29,45 @@ static void gauge(char *buf, size_t cap, size_t *len, const char *name, const ch
     }
 }
 
+// one gauge family with a sample per ASIC chip: name{chip="0"} value
+static void chip_gauge(char *buf, size_t cap, size_t *len, const char *name, const char *help, int chips, double (*value)(Board *, bool, int), Board *board, bool shutdown)
+{
+    for (int i = 0; i < chips; i++) {
+        if (*len >= cap) {
+            return;
+        }
+        int n = 0;
+        if (i == 0) {
+            n = snprintf(buf + *len, cap - *len, "# HELP %s %s\n# TYPE %s gauge\n", name, help, name);
+            if (n > 0) {
+                *len += (size_t) n;
+            }
+            if (*len >= cap) {
+                return;
+            }
+        }
+        n = snprintf(buf + *len, cap - *len, "%s{chip=\"%d\"} %.6g\n", name, i, value(board, shutdown, i));
+        if (n > 0) {
+            *len += (size_t) n;
+            if (*len > cap) {
+                *len = cap;
+            }
+        }
+    }
+}
+
+static double chip_hashrate(Board *, bool shutdown, int i) { return !shutdown ? HASHRATE_MONITOR.getChipHashrate(i) : 0.0; }
+static double chip_error_hashrate(Board *, bool shutdown, int i) { return !shutdown ? HASHRATE_MONITOR.getChipErrorRate(i) : 0.0; }
+static double chip_error_percent(Board *, bool shutdown, int i)
+{
+    if (shutdown) {
+        return 0.0;
+    }
+    double ok = HASHRATE_MONITOR.getChipHashrate(i), bad = HASHRATE_MONITOR.getChipErrorRate(i);
+    return (ok + bad) > 0 ? bad / (ok + bad) * 100.0 : 0.0;
+}
+static double chip_temperature(Board *board, bool, int i) { return board->getChipTemp(i); }
+
 esp_err_t GET_V2_metrics(httpd_req_t *req)
 {
     ConGuard g(http_server, req);
@@ -37,7 +76,7 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
         return httpd_resp_send_err(req, HTTPD_401_UNAUTHORIZED, "Unauthorized");
     }
 
-    const size_t cap = 4096;
+    const size_t cap = 8192;
     char *buf = (char *) malloc(cap);
     if (!buf) {
         return httpd_resp_send_500(req);
@@ -70,6 +109,15 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
     gauge(buf, cap, &len, "nerdqaxe_shares_rejected", "Shares rejected since boot", (double) STRATUM_MANAGER->getSharesRejected());
     gauge(buf, cap, &len, "nerdqaxe_best_difficulty", "Best share difficulty ever", (double) STRATUM_MANAGER->getBestDiff());
     gauge(buf, cap, &len, "nerdqaxe_eco_window_active", "1 while the eco window settings are applied", Config::isEcoWinActive() ? 1 : 0);
+
+    // per ASIC chip: lets Grafana spot one weak chip
+    int chips = board->getAsicCount();
+    if (chips > 0 && chips <= 16) {
+        chip_gauge(buf, cap, &len, "nerdqaxe_chip_hashrate_ghs", "Valid hashrate per ASIC chip, GH/s", chips, chip_hashrate, board, shutdown);
+        chip_gauge(buf, cap, &len, "nerdqaxe_chip_error_hashrate_ghs", "Hardware-error hashrate per ASIC chip, GH/s", chips, chip_error_hashrate, board, shutdown);
+        chip_gauge(buf, cap, &len, "nerdqaxe_chip_error_percent", "Hardware errors as a percentage of all work per ASIC chip", chips, chip_error_percent, board, shutdown);
+        chip_gauge(buf, cap, &len, "nerdqaxe_chip_temperature_celsius", "Temperature per ASIC chip", chips, chip_temperature, board, shutdown);
+    }
 
     httpd_resp_set_type(req, "text/plain; version=0.0.4");
     esp_err_t r = httpd_resp_send(req, buf, (ssize_t) len);
