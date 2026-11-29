@@ -98,6 +98,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.loadMqtt();
     this.info$.pipe(this.loadingService.lockUIUntilComplete())
       .subscribe(info => {
         this.currentVersion = info.version;
@@ -229,10 +230,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
       try { const a: any = await firstValueFrom(this.systemService.getAlertInfo()); for (const k of SettingsComponent.BACKUP_ALERT_KEYS) { if (a[k] !== undefined) { alerts[k] = a[k]; } } } catch { /* optional */ }
       const influx: any = {};
       try { const i: any = await firstValueFrom(this.systemService.getInfluxInfo()); for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (i[k] !== undefined) { influx[k] = i[k]; } } } catch { /* optional */ }
+      const mqtt: any = {};
+      try { const m: any = await firstValueFrom(this.systemService.getMqtt()); for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha']) { if (m[k] !== undefined) { mqtt[k] = m[k]; } } } catch { /* optional */ }
       const browser: any = {};
       for (const k of SettingsComponent.BACKUP_LS) { try { const v = localStorage.getItem(k); if (v !== null) { browser[k] = v; } } catch { /* ignore */ } }
-      const doc = { kind: 'nerdqaxe-settings-backup', version: 2, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, alerts, influx, browser,
-        reference: { ssid: st.ssid, note: 'Not stored for security, enter again after restoring: Wi-Fi password, pool passwords, alert webhook address, InfluxDB token, one-time-code (OTP) secret.' } };
+      const doc = { kind: 'nerdqaxe-settings-backup', version: 2, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, alerts, influx, mqtt, browser,
+        reference: { ssid: st.ssid, note: 'Not stored for security, enter again after restoring: Wi-Fi password, pool passwords, alert webhook address, InfluxDB token, MQTT password, one-time-code (OTP) secret.' } };
       const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -270,6 +273,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
         for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (doc.influx[k] !== undefined) { iu[k] = doc.influx[k]; } }
         if (Object.keys(iu).length) { try { await firstValueFrom(this.systemService.updateInflux('', iu)); } catch { /* keep going */ } }
       }
+      if (doc.mqtt && typeof doc.mqtt === 'object') {
+        const mu: any = {};
+        for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha']) { if (doc.mqtt[k] !== undefined) { mu[k] = k === 'enabled' || k === 'ha' ? !!doc.mqtt[k] : doc.mqtt[k]; } }
+        if (Object.keys(mu).length) { try { await firstValueFrom(this.systemService.updateMqtt('', mu)); } catch { /* keep going */ } }
+      }
       for (const k of SettingsComponent.BACKUP_LS) {
         const v = doc.browser?.[k];
         if (typeof v === 'string') { try { localStorage.setItem(k, v); } catch { /* ignore */ } }
@@ -278,6 +286,37 @@ export class SettingsComponent implements OnInit, OnDestroy {
     } catch {
       this.toastrService.danger('That file could not be used, or the miner refused it.', 'Restore failed');
     } finally { this.backupBusy = false; }
+  }
+
+  // ── MQTT output (Home Assistant auto-discovery) ──
+  public mqtt: any = { enabled: false, uri: '', user: '', hasPassword: false, topic: '', seconds: 30, ha: true, connected: 0 };
+  public mqttPass = '';
+  public mqttLoaded = false;
+  public mqttBusy = false;
+  public loadMqtt(): void {
+    this.systemService.getMqtt().subscribe({
+      next: m => { this.mqtt = { ...this.mqtt, ...m, enabled: !!m.enabled, ha: !!m.ha }; this.mqttLoaded = true; },
+      error: () => { this.mqttLoaded = false; }
+    });
+  }
+  public mqttSet(k: string, ev: Event): void {
+    const el = ev.target as HTMLInputElement;
+    this.mqtt[k] = el.type === 'checkbox' ? el.checked : (k === 'seconds' ? Number(el.value) : el.value);
+  }
+  public saveMqtt(): void {
+    const body: any = { enabled: !!this.mqtt.enabled, uri: (this.mqtt.uri || '').trim(), user: this.mqtt.user || '', topic: (this.mqtt.topic || '').trim(), seconds: Math.min(3600, Math.max(5, Number(this.mqtt.seconds) || 30)), ha: !!this.mqtt.ha };
+    if (this.mqttPass) { body.password = this.mqttPass; }
+    this.otpAuth.ensureOtp$('', this.translate.instant('SECURITY.OTP_TITLE'), this.translate.instant('SECURITY.OTP_FW_HINT')).pipe(
+      switchMap(({ totp }: EnsureOtpResult) => { this.mqttBusy = true; return this.systemService.updateMqtt('', body, totp); })
+    ).subscribe({
+      next: () => { this.mqttBusy = false; this.mqttPass = ''; this.toastrService.success('MQTT settings saved. It connects within a few seconds.', 'MQTT'); setTimeout(() => this.loadMqtt(), 6000); },
+      error: (e) => { this.mqttBusy = false; this.toastrService.danger(typeof e?.error === 'string' && e.error ? e.error : 'The miner refused the settings. Check the address.', 'MQTT'); }
+    });
+  }
+  public clearMqttPass(): void {
+    this.otpAuth.ensureOtp$('', this.translate.instant('SECURITY.OTP_TITLE'), this.translate.instant('SECURITY.OTP_FW_HINT')).pipe(
+      switchMap(({ totp }: EnsureOtpResult) => this.systemService.updateMqtt('', { password: '-' }, totp))
+    ).subscribe({ next: () => { this.loadMqtt(); this.toastrService.success('Password removed.', 'MQTT'); }, error: () => this.toastrService.danger('Could not clear it.', 'MQTT') });
   }
 
   public setPref(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, (ev.target as HTMLInputElement).checked as never); }

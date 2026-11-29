@@ -83,6 +83,8 @@ SRCS
     "./tasks/alert_monitor_task.cpp"
     "./tasks/lifetime_task.cpp"
     "./events.cpp"
+    "./tasks/mqtt_task.cpp"
+    "./http_server/handler_mqtt.cpp"
     "./http_server/v2/handler_v2_events.cpp"
     "./tasks/ping_task.cpp"
     "./tasks/power_management_task.cpp"
@@ -134,6 +136,7 @@ INCLUDE_DIRS
 
 REQUIRES
     "app_update"
+    "mqtt"
     "driver"
     "esp_adc"
     "esp_app_format"

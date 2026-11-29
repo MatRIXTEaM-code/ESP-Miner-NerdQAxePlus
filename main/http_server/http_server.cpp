@@ -29,6 +29,7 @@
 #include "handler_shutdown.h"
 #include "handler_file.h"
 #include "handler_alert.h"
+#include "handler_mqtt.h"
 #include "handler_otp.h"
 #include "macros.h"
 
@@ -149,7 +150,7 @@ esp_err_t start_rest_server(void * pvParameters)
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn = httpd_uri_match_wildcard;
-    config.max_uri_handlers = 60;
+    config.max_uri_handlers = 66;
     config.lru_purge_enable = true;
     config.max_open_sockets = 10;
     config.stack_size = 12288;
@@ -345,6 +346,18 @@ esp_err_t start_rest_server(void * pvParameters)
     httpd_uri_t alert_update_patch_uri = {
         .uri = "/api/v2/alert", .method = HTTP_PATCH, .handler = POST_update_alert, .user_ctx = rest_context};
     httpd_register_uri_handler(http_server, &alert_update_patch_uri);
+
+    httpd_uri_t mqtt_get_uri = {
+        .uri = "/api/v2/mqtt", .method = HTTP_GET, .handler = GET_mqtt_info, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &mqtt_get_uri);
+
+    httpd_uri_t mqtt_patch_uri = {
+        .uri = "/api/v2/mqtt", .method = HTTP_PATCH, .handler = PATCH_mqtt, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &mqtt_patch_uri);
+
+    httpd_uri_t mqtt_options_uri = {
+        .uri = "/api/v2/mqtt", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
+    httpd_register_uri_handler(http_server, &mqtt_options_uri);
 
     httpd_uri_t alert_test_uri = {
         .uri = "/api/v2/alert/test", .method = HTTP_POST, .handler = POST_test_alert, .user_ctx = rest_context};

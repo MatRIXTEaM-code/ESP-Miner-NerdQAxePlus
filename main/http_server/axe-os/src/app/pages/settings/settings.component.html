@@ -41,6 +41,29 @@ Web-UI: {{ currentWebVersion }}<br/>
   </nb-card-body>
 </nb-card>
 
+<!-- MQTT and Home Assistant -->
+<nb-card>
+  <nb-card-header>MQTT and Home Assistant</nb-card-header>
+  <nb-card-body>
+    <p style="margin-bottom:8px;">Sends the miner's status to your MQTT broker (for example the Mosquitto add-on in Home Assistant). With auto-discovery on, Home Assistant creates the sensors by itself. Off by default.</p>
+    <div *ngIf="!mqttLoaded" style="opacity:.75;">This needs the matching firmware, or the miner did not answer.</div>
+    <ng-container *ngIf="mqttLoaded">
+      <label style="display:block; margin-bottom:8px;"><input type="checkbox" [checked]="mqtt.enabled" (change)="mqttSet('enabled', $event)"> Send status to an MQTT broker <span *ngIf="mqtt.enabled" style="opacity:.8;">&middot; {{ mqtt.connected ? 'connected' : 'not connected yet' }}</span></label>
+      <div style="display:grid; grid-template-columns: minmax(120px, 180px) 1fr; gap:8px 12px; align-items:center; max-width:640px;">
+        <label for="mqttUri">Broker address</label><input nbInput fullWidth id="mqttUri" placeholder="mqtt://192.168.0.10:1883" [value]="mqtt.uri" (input)="mqttSet('uri', $event)">
+        <label for="mqttUser">User name</label><input nbInput fullWidth id="mqttUser" [value]="mqtt.user" (input)="mqttSet('user', $event)">
+        <label for="mqttPass">Password</label><input nbInput fullWidth id="mqttPass" type="password" [placeholder]="mqtt.hasPassword ? 'saved, type to replace' : ''" [value]="mqttPass" (input)="mqttPass = $any($event.target).value">
+        <label for="mqttTopic">Base topic</label><input nbInput fullWidth id="mqttTopic" placeholder="nerdqaxe/{{ '{' }}hostname{{ '}' }}" [value]="mqtt.topic" (input)="mqttSet('topic', $event)">
+        <label for="mqttSecs">Send every (seconds)</label><input nbInput fullWidth id="mqttSecs" type="number" min="5" max="3600" [value]="mqtt.seconds" (input)="mqttSet('seconds', $event)">
+      </div>
+      <label style="display:block; margin:10px 0 8px;"><input type="checkbox" [checked]="mqtt.ha" (change)="mqttSet('ha', $event)"> Home Assistant auto-discovery</label>
+      <button nbButton status="primary" size="small" [disabled]="mqttBusy" (click)="saveMqtt()">Save MQTT settings</button>
+      <button nbButton status="basic" size="small" style="margin-left:8px;" *ngIf="mqtt.hasPassword" [disabled]="mqttBusy" (click)="clearMqttPass()">Remove saved password</button>
+      <small style="display:block; margin-top:8px; opacity:.8;">Use <code>mqtts://</code> for an encrypted connection. The miner publishes JSON to <code>&lt;base topic&gt;/state</code> and <code>online</code> or <code>offline</code> to <code>&lt;base topic&gt;/status</code>. The password is never shown again after saving.</small>
+    </ng-container>
+  </nb-card-body>
+</nb-card>
+
 <!-- Backup and restore -->
 <nb-card>
   <nb-card-header>Backup and restore</nb-card-header>
