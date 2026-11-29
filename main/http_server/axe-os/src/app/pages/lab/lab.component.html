@@ -150,6 +150,9 @@
         </ng-container>
         <button type="button" class="lab-link" (click)="saveBestProfile()">Save as profile</button>
         <button type="button" class="lab-btn lab-btn--go" *ngIf="!isCurrent(b)" [disabled]="isRunning || busy" (click)="apply(b)">Apply this setting</button>
+        <button type="button" class="lab-btn" *ngIf="!isCurrent(b) && !soak.active" [disabled]="isRunning || busy" (click)="applyAndSoak(b)">Apply and watch for 1 hour</button>
+        <div class="lab-note" *ngIf="soak.active">Watching {{ soak.r?.freq }} MHz / {{ soak.r?.volt }} mV, {{ soakLeft }} min left. {{ soak.msg }}
+          If it keeps misbehaving it puts {{ soak.prev?.freq }} / {{ soak.prev?.volt }} back. Keep this page open. <button type="button" class="lab-link" (click)="stopSoak()">Stop watching</button></div>
         <div class="lab-note" *ngIf="isCurrent(b)">You are already running this.</div>
         <div class="lab-note">After applying, leave it 24 hours and check hashrate and rejects before you trust it.</div>
       </div>

@@ -67,7 +67,8 @@ export class LabComponent implements OnInit, OnDestroy {
     }));
   }
 
-  ngOnDestroy(): void { this.subs.forEach(s => s.unsubscribe()); }
+  private gone = false;
+  ngOnDestroy(): void { this.gone = true; this.subs.forEach(s => s.unsubscribe()); }
 
   private async poll(): Promise<void> {
     try {
@@ -243,6 +244,56 @@ export class LabComponent implements OnInit, OnDestroy {
       this.toastr.danger('Could not change settings. If one-time passwords are on, log in first on the Security page and remember for 24 hours.', 'Failed');
     }
     this.busy = false;
+  }
+
+  // ── apply and watch: put a setting on, watch it for an hour, go back by itself if it misbehaves ──
+  public soak: { active: boolean; r: LabResult | null; prev: { freq: number; volt: number } | null; endAt: number; msg: string } = { active: false, r: null, prev: null, endAt: 0, msg: '' };
+  public get soakLeft(): number { return Math.max(0, Math.round((this.soak.endAt - this.now) / 60000)); }
+  public stopSoak(): void { this.soak.active = false; }
+
+  public async applyAndSoak(r: LabResult): Promise<void> {
+    if (this.lab.running || this.busy || this.soak.active || !this.start) { return; }
+    const prev = { freq: this.start.frequency, volt: this.start.coreVoltage };
+    this.busy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
+      await this.lab.applySetting(r.freq, r.volt);
+    } catch {
+      this.toastr.danger('Could not change settings.', 'Failed');
+      this.busy = false;
+      return;
+    }
+    this.busy = false;
+    this.soak = { active: true, r, prev, endAt: Date.now() + 60 * 60000, msg: 'Settling…' };
+    const limitTemp = Math.min(this.cfg.tempLimit, (Number(this.dash?.system.overheatTemp) || 0) > 0 ? Number(this.dash?.system.overheatTemp) - 8 : this.cfg.tempLimit);
+    const t0 = Date.now();
+    let bad = 0, why = '';
+    while (this.soak.active && !this.gone && Date.now() < this.soak.endAt) {
+      await new Promise(res => setTimeout(res, 30000));
+      if (!this.soak.active || this.gone) { break; }
+      await this.poll();
+      if (this.offline) { continue; }
+      if (Date.now() - t0 < 5 * 60000) { this.soak.msg = 'Settling…'; continue; }
+      const low = r.ths > 0 && this.ths < r.ths * 0.92;
+      const hot = this.asic >= limitTemp || this.vr >= (Number(this.dash?.system.vrOverheatTemp) > 0 ? Number(this.dash?.system.vrOverheatTemp) - 10 : 85);
+      const errs = (this.hwErr ?? 0) > 3;
+      const rej = this.rejPct > 3;
+      if (low || hot || errs || rej) {
+        bad++;
+        why = hot ? 'it got too hot' : errs ? 'ASIC errors went over 3%' : rej ? 'rejects went over 3%' : 'hashrate fell more than 8% below the test result';
+      } else { bad = Math.max(0, bad - 1); }
+      this.soak.msg = bad ? `Warning ${bad}/6: ${why}` : `Looking good. ${this.hwErr !== undefined ? 'ASIC errors ' + this.hwErr.toFixed(1) + '%, ' : ''}rejects ${this.rejPct.toFixed(1)}%.`;
+      if (bad >= 6) {
+        try { await this.lab.applySetting(prev.freq, prev.volt); this.toastr.warning(`${r.freq} MHz / ${r.volt} mV did not hold up (${why}). Your previous ${prev.freq} MHz / ${prev.volt} mV is back on.`, 'Went back'); }
+        catch { this.toastr.danger(`It did not hold up (${why}) and the old setting could not be restored. Set ${prev.freq} MHz / ${prev.volt} mV by hand.`, 'Restore failed'); }
+        this.soak.active = false;
+        await this.loadSettings();
+        return;
+      }
+    }
+    if (this.soak.active && !this.gone) { this.toastr.success(`${r.freq} MHz / ${r.volt} mV held steady for an hour.`, 'Passed'); }
+    this.soak.active = false;
+    await this.loadSettings();
   }
 
   public async restoreStart(): Promise<void> {

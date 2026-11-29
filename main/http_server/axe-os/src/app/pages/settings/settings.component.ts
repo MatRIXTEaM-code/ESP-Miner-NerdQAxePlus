@@ -1,6 +1,8 @@
 import { sha256Hex } from '../../utils/sha256';
 import { askBeforeRestart, setAskBeforeRestart } from '../../utils/confirm';
 import { getInputMaxA, setInputMaxA } from '../../utils/input-max';
+import { CfLabService } from '../../services/cf-lab.service';
+import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -84,6 +86,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     private githubUpdateService: GithubUpdateService,
     private translate: TranslateService,
     private otpAuth: OtpAuthService,
+    private cfLab: CfLabService,
   ) {
     this.info$ = this.systemService.getSettingsV2().pipe(
       shareReplay({ refCount: true, bufferSize: 1 })
@@ -199,6 +202,62 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   public askRestart = askBeforeRestart();
   public onAskRestart(v: boolean): void { this.askRestart = v; setAskBeforeRestart(v); }
+  // ── settings backup: miner settings (no passwords) plus this browser's Lab data ──
+  private static readonly BACKUP_KEYS = [
+    'frequency', 'coreVoltage', 'vrFrequency', 'poolMode', 'poolBalance', 'stratumKeep', 'jobInterval', 'stratumDifficulty',
+    'pools', 'fans', 'invertFanPolarity', 'pidUseMax', 'hostname', 'mempoolCustom', 'mempoolUrl', 'flipScreen', 'invertScreen',
+    'autoScreenOff', 'schedEnabled', 'schedStart', 'schedEnd', 'timezone', 'ecoWinEnabled', 'ecoWinStart', 'ecoWinEnd',
+    'ecoWinFreq', 'ecoWinVolt', 'screenOffSec', 'quietEnabled', 'quietStart', 'quietEnd', 'quietMax',
+  ];
+  private static readonly BACKUP_LS = ['cfProfiles', 'cfPrice', 'cfCur', 'cfTariff', 'cfHeatPrice', 'cfPsuRated', 'cfPsuWall', 'cfPsuEff', 'cfInputMaxA', 'cfAskRestart'];
+  public backupBusy = false;
+
+  public async exportBackup(): Promise<void> {
+    this.backupBusy = true;
+    try {
+      const st: any = await firstValueFrom(this.systemService.getSettingsV2());
+      const settings: any = {};
+      for (const k of SettingsComponent.BACKUP_KEYS) { if (st[k] !== undefined) { settings[k] = st[k]; } }
+      const browser: any = {};
+      for (const k of SettingsComponent.BACKUP_LS) { try { const v = localStorage.getItem(k); if (v !== null) { browser[k] = v; } } catch { /* ignore */ } }
+      const doc = { kind: 'nerdqaxe-settings-backup', version: 1, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, browser };
+      const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nerdqaxe-backup-${st.hostname || 'miner'}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      this.toastrService.success('Backup downloaded. It holds no passwords: Wi-Fi, pool passwords and webhook addresses are not included.', 'Backup');
+    } catch {
+      this.toastrService.danger('Could not read the settings from the miner.', 'Backup failed');
+    } finally { this.backupBusy = false; }
+  }
+
+  public async restoreBackup(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) { return; }
+    this.backupBusy = true;
+    try {
+      const doc = JSON.parse(await file.text());
+      if (doc?.kind !== 'nerdqaxe-settings-backup' || !doc.settings || typeof doc.settings !== 'object') { throw new Error('format'); }
+      if (!window.confirm(`Restore settings from ${doc.created || 'this file'}? Frequency, voltage, pools (not passwords), fans, schedules and display settings will be replaced.`)) { return; }
+      if (!(await this.cfLab.ensureAuth())) { this.toastrService.danger('The one-time code was not accepted.', 'Restore'); return; }
+      const update: any = {};
+      for (const k of SettingsComponent.BACKUP_KEYS) { if (doc.settings[k] !== undefined) { update[k] = doc.settings[k]; } }
+      if (Array.isArray(update.fans)) { update.fans = update.fans.map((f: any) => { const { label, ...rest } = f; return rest; }); }
+      await firstValueFrom(this.systemService.updateSettingsV2('', update));
+      for (const k of SettingsComponent.BACKUP_LS) {
+        const v = doc.browser?.[k];
+        if (typeof v === 'string') { try { localStorage.setItem(k, v); } catch { /* ignore */ } }
+      }
+      this.toastrService.success('Settings restored. Restart the miner if a pool or network change should take effect, and reload this page.', 'Restore');
+    } catch {
+      this.toastrService.danger('That file could not be used, or the miner refused it.', 'Restore failed');
+    } finally { this.backupBusy = false; }
+  }
+
   public inputMaxA = getInputMaxA();
   public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }
 

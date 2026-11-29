@@ -52,6 +52,7 @@ export class AlertComponent implements OnInit {
           coinbaseVerifyEnable: [data?.coinbaseVerifyEnable === 1],
           healthEnable: [data?.healthEnable === 1],
           heartbeatHours: [Number(data?.heartbeatHours ?? 0)],
+          format: [Number(data?.format ?? 0)],
           showBlockFoundScreen: [data?.showBlockFoundScreen === 1],
 
           webhookUrl: [data?.hasWebhook ? 'WEBHOOK' : '', [
@@ -71,6 +72,7 @@ export class AlertComponent implements OnInit {
       coinbaseVerifyEnable: !!form.coinbaseVerifyEnable,
       healthEnable: !!form.healthEnable,
       heartbeatHours: Number(form.heartbeatHours) || 0,
+      format: Number(form.format) || 0,
     };
     if (form.webhookUrl !== 'WEBHOOK') {
       payload.webhookUrl = form.webhookUrl || '';

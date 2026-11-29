@@ -60,6 +60,7 @@ void Alerter::loadConfig()
     m_coinbaseVerifyAlertEnabled = Config::isDiscordCoinbaseVerifyAlertEnabled();
     m_healthAlertEnabled = Config::isHealthAlertEnabled();
     m_heartbeatHours = Config::getAlertHeartbeatHours();
+    m_format = Config::getAlertFormat();
 }
 
 DiscordAlerter::DiscordAlerter() : Alerter()
@@ -87,7 +88,20 @@ bool DiscordAlerter::httpPost(const char *message)
 
     ESP_LOGI(TAG, "discord message: %s", message);
 
-    snprintf(m_payloadBuffer, payloadBufferSize - 1, "{\"content\": \"%s\"}", message);
+    if (m_format == 2) {
+        // plain text: turn the JSON-escaped line breaks into real ones and drop the Discord code fences
+        size_t o = 0;
+        for (const char *c = message; *c && o < payloadBufferSize - 2; c++) {
+            if (c[0] == '\\' && c[1] == 'n') { m_payloadBuffer[o++] = '\n'; c++; }
+            else if (c[0] == '`' && c[1] == '`' && c[2] == '`') { c += 2; }
+            else { m_payloadBuffer[o++] = *c; }
+        }
+        m_payloadBuffer[o] = '\0';
+    } else if (m_format == 1) {
+        snprintf(m_payloadBuffer, payloadBufferSize - 1, "{\"text\": \"%s\"}", message);
+    } else {
+        snprintf(m_payloadBuffer, payloadBufferSize - 1, "{\"content\": \"%s\"}", message);
+    }
 
     ESP_LOGD(TAG, "discord payload: '%s'", m_payloadBuffer);
 
@@ -104,7 +118,7 @@ bool DiscordAlerter::httpPost(const char *message)
     }
 
     esp_http_client_set_method(client, HTTP_METHOD_POST);
-    esp_http_client_set_header(client, "Content-Type", "application/json");
+    esp_http_client_set_header(client, "Content-Type", m_format == 2 ? "text/plain" : "application/json");
     esp_http_client_set_post_field(client, m_payloadBuffer, strlen(m_payloadBuffer));
 
     esp_err_t err = esp_http_client_perform(client);
@@ -164,7 +178,7 @@ bool DiscordAlerter::sendHealthAlert(const char *text)
     if (!m_healthAlertEnabled || !text) {
         return false;
     }
-    char base[192];
+    char base[256];
     snprintf(base, sizeof(base) - 1, ":warning: %s", text);
     return enqueueMessage(base);
 }

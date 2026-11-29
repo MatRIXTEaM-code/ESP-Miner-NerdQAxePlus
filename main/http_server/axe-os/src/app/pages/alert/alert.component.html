@@ -75,6 +75,16 @@
         </div>
 
         <div class="form-row heartbeat-row">
+          <span class="cb-title">Message format</span>
+          <span class="cb-desc">— Discord by default. Use JSON for Slack, Mattermost or Telegram (put chat_id in the address), or plain text for ntfy.</span>
+          <nb-select formControlName="format" size="small" class="heartbeat-select">
+            <nb-option [value]="0">Discord</nb-option>
+            <nb-option [value]="1">JSON text</nb-option>
+            <nb-option [value]="2">Plain text</nb-option>
+          </nb-select>
+        </div>
+
+        <div class="form-row heartbeat-row">
           <span class="cb-title">{{ 'DISCORD.HEARTBEAT' | translate }}</span>
           <span class="cb-desc">— {{ 'DISCORD.HEARTBEAT_DESC' | translate }}</span>
           <nb-select formControlName="heartbeatHours" size="small" class="heartbeat-select">

@@ -73,6 +73,7 @@
 #define NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY "alrt_disc_cb_en"
 #define NVS_CONFIG_ALERT_HEALTH_ENABLE "alrt_hlth_en"   // hashrate-drop and over-temperature alerts
 #define NVS_CONFIG_ALERT_HEARTBEAT_HOURS "alrt_hb_hours"
+#define NVS_CONFIG_ALERT_FORMAT "alrt_fmt"   // 0 = Discord, 1 = {"text"} (Slack, Telegram, Mattermost), 2 = plain text (ntfy)
 
 #define NVS_CONFIG_SHOW_BLOCK_FOUND_ENABLE "block_found_en"
 
@@ -359,6 +360,8 @@ namespace Config {
     inline bool isDiscordWatchdogAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_WATCHDOG_ENABLE, CONFIG_ALERT_DISCORD_WATCHDOG_ENABLE_VALUE) != 0; }
     inline bool isDiscordBlockFoundAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE, CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE_VALUE) != 0; }
     inline bool isDiscordBestDiffAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_BEST_DIFF, CONFIG_ALERT_DISCORD_BEST_DIFF_ENABLE_VALUE) != 0; }
+    inline uint16_t getAlertFormat() { uint16_t v = cfgGetU16(NVS_CONFIG_ALERT_FORMAT, 0); return v > 2 ? 0 : v; }
+    inline void setAlertFormat(uint16_t v) { cfgSetU16(NVS_CONFIG_ALERT_FORMAT, v > 2 ? 0 : v); }
     inline bool isHealthAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, 0) != 0; }
     inline void setHealthAlertEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, value ? 1 : 0); }
     inline bool isDiscordCoinbaseVerifyAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY, 0) != 0; }

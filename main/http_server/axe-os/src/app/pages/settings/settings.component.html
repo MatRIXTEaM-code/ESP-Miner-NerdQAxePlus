@@ -22,6 +22,18 @@ Web-UI: {{ currentWebVersion }}<br/>
   </nb-card-body>
 </nb-card>
 
+<!-- Backup and restore -->
+<nb-card>
+  <nb-card-header>Backup and restore</nb-card-header>
+  <nb-card-body>
+    <p style="margin-bottom:8px;">Save your tuning, pools, fans, schedules and Lab profiles to a file before flashing something new, and put them back in one step afterwards.</p>
+    <button nbButton status="primary" size="small" [disabled]="backupBusy" (click)="exportBackup()">Download backup</button>
+    <button nbButton status="basic" size="small" style="margin-left:8px;" [disabled]="backupBusy" (click)="restoreInput.click()">Restore from file…</button>
+    <input #restoreInput type="file" accept="application/json,.json" style="display:none" (change)="restoreBackup($event)">
+    <small style="display:block; margin-top:6px; opacity:0.8;">The file holds no passwords: Wi-Fi, pool passwords and webhook addresses are not included, so enter those again if a miner was reset.</small>
+  </nb-card-body>
+</nb-card>
+
 <!-- Input current bar (this browser only) -->
 <nb-card>
   <nb-card-header>Input current bar</nb-card-header>

@@ -23,6 +23,7 @@ class Alerter {
     bool m_bestDiffAlertEnabled = false;
     bool m_coinbaseVerifyAlertEnabled = false;
     bool m_healthAlertEnabled = false;
+    uint16_t m_format = 0;                // 0 Discord, 1 {"text"}, 2 plain text
     uint16_t m_heartbeatHours = 0;        // 0 = disabled
 
     virtual bool init();

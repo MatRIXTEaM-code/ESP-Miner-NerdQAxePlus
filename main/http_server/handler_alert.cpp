@@ -39,6 +39,7 @@ esp_err_t GET_alert_info(httpd_req_t *req)
     doc["coinbaseVerifyEnable"] = Config::isDiscordCoinbaseVerifyAlertEnabled() ? 1 : 0;
     doc["healthEnable"] = Config::isHealthAlertEnabled() ? 1 : 0;
     doc["heartbeatHours"] = Config::getAlertHeartbeatHours();
+    doc["format"] = Config::getAlertFormat();
     doc["showBlockFoundScreen"] = Config::isShowBlockFoundEnabled() ? 1 : 0;
 
     esp_err_t ret = sendJsonResponse(req, doc);
@@ -93,6 +94,13 @@ esp_err_t POST_update_alert(httpd_req_t *req)
     }
     if (doc["healthEnable"].is<bool>()) {
         Config::setHealthAlertEnabled(doc["healthEnable"].as<bool>());
+    }
+    if (doc["format"].is<uint16_t>()) {
+        uint16_t fmt = doc["format"].as<uint16_t>();
+        if (fmt > 2) {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "invalid format (0-2)");
+        }
+        Config::setAlertFormat(fmt);
     }
     if (doc["heartbeatHours"].is<uint16_t>()) {
         uint16_t hours = doc["heartbeatHours"].as<uint16_t>();
