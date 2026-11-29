@@ -1,3 +1,4 @@
+import { sha256Hex } from '../../utils/sha256';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -190,7 +191,19 @@ export class SettingsComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
       this.selectedFirmwareFile = input.files[0];
+      this.hashFile(this.selectedFirmwareFile, 'fw');
     }
+  }
+
+  public fileInfo: { fw: string; www: string } = { fw: '', www: '' };
+
+  /** Show size and SHA-256 so the file can be compared with the one the build published. */
+  private hashFile(file: File, which: 'fw' | 'www'): void {
+    this.fileInfo[which] = 'Checking file...';
+    file.arrayBuffer().then(buf => {
+      const hex = sha256Hex(new Uint8Array(buf));
+      this.fileInfo[which] = `${file.name} · ${(file.size / 1048576).toFixed(2)} MB · SHA-256 ${hex}`;
+    }).catch(() => { this.fileInfo[which] = ''; });
   }
 
   public uploadFirmwareFile() {
@@ -246,6 +259,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
       this.selectedWebsiteFile = input.files[0];
+      this.hashFile(this.selectedWebsiteFile, 'www');
     }
   }
 
