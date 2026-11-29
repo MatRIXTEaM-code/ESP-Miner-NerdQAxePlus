@@ -75,21 +75,23 @@
         <button type="button" [class.on]="cfg.mode==='voltage'" [disabled]="isRunning" (click)="setMode('voltage')">Lower voltage</button>
         <button type="button" [class.on]="cfg.mode==='frequency'" [disabled]="isRunning" (click)="setMode('frequency')">Lower frequency</button>
         <button type="button" [class.on]="cfg.mode==='both'" [disabled]="isRunning" (click)="setMode('both')">Lower both</button>
+        <button type="button" [class.on]="cfg.mode==='map'" [disabled]="isRunning" (click)="setMode('map')">Map</button>
         <button type="button" [class.on]="cfg.mode==='measure'" [disabled]="isRunning" (click)="setMode('measure')">Measure only</button>
       </div>
       <p class="lab-help" *ngIf="cfg.mode==='voltage'">Steps the core voltage down at your current frequency. This is where most of the saving is: same hashrate, less power.</p>
       <p class="lab-help" *ngIf="cfg.mode==='frequency'">Steps the frequency down at your current voltage. Lower clocks can improve J/TH but cost hashrate.</p>
       <p class="lab-help" *ngIf="cfg.mode==='both'">Lowers frequency and voltage together each step. Often the best J/TH sits here, at a gentler clock with a matching voltage.</p>
+      <p class="lab-help" *ngIf="cfg.mode==='map'">Tries three frequencies (yours, one step lower, two steps lower). At each it steps the voltage down until it stops being stable, then ranks them by J/TH. It takes a while, so use the Quick test length.</p>
       <p class="lab-help" *ngIf="cfg.mode==='measure'">Measures only your current settings and logs the result. Nothing is changed.</p>
 
       <div class="lab-form">
-        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both'">Step (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">Step (mV)
           <select [(ngModel)]="cfg.stepMv" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="5">5</option><option [ngValue]="10">10</option><option [ngValue]="20">20</option></select></label>
-        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both'">Lowest voltage (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">Lowest voltage (mV)
           <input type="number" [(ngModel)]="cfg.floorMv" [disabled]="isRunning" (change)="saveCfg()" [min]="start?.absMinCoreVoltage"></label>
-        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both'">Step (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">Step (MHz)
           <select [(ngModel)]="cfg.stepMhz" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label>
-        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both'">Lowest frequency (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">Lowest frequency (MHz)
           <input type="number" [(ngModel)]="cfg.floorMhz" [disabled]="isRunning" (change)="saveCfg()"></label>
         <label>Test length
           <select [(ngModel)]="cfg.preset" [disabled]="isRunning" (change)="saveCfg()"><option *ngFor="let k of presetKeys" [ngValue]="k">{{ presets[k].label }}</option></select></label>
@@ -132,6 +134,10 @@
         </div>
       </ng-container>
 
+      <div class="lab-note" *ngIf="mapRows.length > 1">
+        <b>Map: lowest stable voltage per frequency</b>
+        <div *ngFor="let m of mapRows">{{ m.freq }} MHz at {{ m.volt }} mV: {{ m.jth | number:'1.1-1' }} J/TH, {{ m.ths | number:'1.2-2' }} TH/s, {{ m.watts | number:'1.0-0' }} W</div>
+      </div>
       <div class="lab-best" *ngIf="best as b">
         <div class="lab-best__t">Best stable so far</div>
         <div class="lab-best__v">{{ jthOf(b) | number:'1.2-2' }} <i>J/TH</i></div>

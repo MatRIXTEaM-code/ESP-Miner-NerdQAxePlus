@@ -1,3 +1,4 @@
+import { getInputMaxA } from '../../../utils/input-max';
 // NOTE: These tile helpers are used by Angular templates; keep them framework-agnostic.
 // Types are defined locally so utils.ts does not depend on home.cfg.ts type exports.
 
@@ -573,6 +574,8 @@ export function applyPowerUsageBarAliases(info: any, cfg: PowerUsageAliasCfg): v
 
   if (!(maxA != null && Number.isFinite(maxA) && maxA > 0)) maxA = fallbackMaxA;
   if (maxA <= minA) maxA = minA + minRangeA;
+  const userMax = getInputMaxA();   // set on the Settings page; only changes the bar, not any limit
+  if (userMax > minA) maxA = userMax;
 
   (info as any).currentA = currentA;
   (info as any).minCurrentA = minA;

@@ -1,5 +1,6 @@
 import { sha256Hex } from '../../utils/sha256';
 import { askBeforeRestart, setAskBeforeRestart } from '../../utils/confirm';
+import { getInputMaxA, setInputMaxA } from '../../utils/input-max';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -198,6 +199,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   public askRestart = askBeforeRestart();
   public onAskRestart(v: boolean): void { this.askRestart = v; setAskBeforeRestart(v); }
+  public inputMaxA = getInputMaxA();
+  public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }
 
   public fileInfo: { fw: string; www: string } = { fw: '', www: '' };
 

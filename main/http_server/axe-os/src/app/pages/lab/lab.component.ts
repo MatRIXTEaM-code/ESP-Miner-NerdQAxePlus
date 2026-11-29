@@ -183,6 +183,16 @@ export class LabComponent implements OnInit, OnDestroy {
     const w = dj * b.ths;
     return { w, pct: (dj / this.jthOf(r)) * 100, perMonth: (w / this.wall / 1000) * 24 * 30 * this.price };
   }
+  /** Map mode overview: for each frequency tried, the lowest voltage that held up and its J/TH. */
+  public get mapRows(): { freq: number; volt: number; jth: number; ths: number; watts: number }[] {
+    const by = new Map<number, LabResult>();
+    for (const r of this.stable) {
+      const c = by.get(r.freq);
+      if (!c || r.volt < c.volt) { by.set(r.freq, r); }
+    }
+    return [...by.values()].sort((a, b) => b.freq - a.freq)
+      .map(r => ({ freq: r.freq, volt: r.volt, jth: this.jthOf(r), ths: r.ths, watts: r.watts }));
+  }
   public get maxJth(): number { return Math.max(1, ...this.results.map(r => this.jthOf(r))); }
   public isCurrent(r: LabResult): boolean { return !!this.start && r.freq === this.start.frequency && r.volt === this.start.coreVoltage; }
   public get recent(): LabResult[] { return [...this.results].reverse(); }

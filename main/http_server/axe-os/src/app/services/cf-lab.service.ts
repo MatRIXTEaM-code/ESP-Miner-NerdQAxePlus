@@ -5,7 +5,7 @@ import { SystemService } from './system.service';
 import { OtpAuthService } from './otp-auth.service';
 import { IDashboardV2 } from '../models/IDashboardV2';
 
-export type LabMode = 'measure' | 'voltage' | 'frequency' | 'both';
+export type LabMode = 'measure' | 'voltage' | 'frequency' | 'both' | 'map';
 export type LabPreset = 'quick' | 'standard' | 'thorough';
 export type LabVerdict = 'baseline' | 'ok' | 'marginal' | 'hot' | 'lost-hash' | 'rejects' | 'aborted';
 export type LabPhase = 'idle' | 'settle' | 'measure' | 'restoring' | 'done' | 'stopped' | 'error';
@@ -130,9 +130,22 @@ export class CfLabService {
     this.saveResults();
   }
 
-  public buildPlan(cfg: LabConfig, s: LabStart): { freq: number; volt: number }[] {
-    const plan = [{ freq: s.frequency, volt: s.coreVoltage }];
-    if (cfg.mode === 'voltage') {
+  public buildPlan(cfg: LabConfig, s: LabStart): { freq: number; volt: number; seg?: number }[] {
+    const plan: { freq: number; volt: number; seg?: number }[] = [{ freq: s.frequency, volt: s.coreVoltage }];
+    if (cfg.mode === 'map') {
+      // Map mode: three frequencies (current, one step down, two steps down). At each one the voltage is
+      // stepped down until it stops being stable, then the next frequency starts.
+      const fFloor = Math.max(cfg.floorMhz, 300), vFloor = Math.max(cfg.floorMv, s.absMinCoreVoltage || 0);
+      plan.length = 0;
+      for (let k = 0; k < 3; k++) {
+        const f = s.frequency - k * cfg.stepMhz;
+        if (f < fFloor) { break; }
+        let n = 0;
+        for (let v = s.coreVoltage; v >= vFloor && n < 7; v -= cfg.stepMv, n++) {
+          plan.push({ freq: f, volt: v, seg: k });
+        }
+      }
+    } else if (cfg.mode === 'voltage') {
       const floor = Math.max(cfg.floorMv, s.absMinCoreVoltage || 0);
       for (let v = s.coreVoltage - cfg.stepMv; v >= floor && plan.length < 12; v -= cfg.stepMv) {
         plan.push({ freq: s.frequency, volt: v });
@@ -232,7 +245,7 @@ export class CfLabService {
         } else {
           this.set({ idx: 0, step, phase: 'settle', phaseStart: Date.now(), phaseSec: preset.settle, message: 'Measuring your current settings first…' });
         }
-        const expectFactor = (cfg.mode === 'frequency' || cfg.mode === 'both') ? step.freq / orig.freq : 1;
+        const expectFactor = (cfg.mode === 'frequency' || cfg.mode === 'both' || cfg.mode === 'map') ? step.freq / orig.freq : 1;
         let r = await this.runStep(i, step, preset, baseGh, expectFactor, tempLimit, vrLimit);
         // The reported hashrate is noisy (about +/-5% over a few minutes). Before calling a step a
         // failure, measure it a second time and judge the two together.
@@ -244,11 +257,21 @@ export class CfLabService {
         if (i === 0) { baseGh = r.ths * 1000; bestJth = r.jth; }
         this.results$.next([...this.results$.value, r]);
         this.saveResults();
+        const seg = step.seg;
+        const skipSeg = () => { while (cfg.mode === 'map' && i + 1 < plan.length && plan[i + 1].seg === seg) { i++; } };
         if (r.verdict !== 'ok' && r.verdict !== 'baseline') {
+          if (cfg.mode === 'map' && r.verdict !== 'hot' && r.verdict !== 'aborted') {
+            skipSeg();   // this frequency has found its floor; go on to the next one
+            continue;
+          }
           stopReason = this.reasonText(r.verdict, step);
           break;
         }
-        if (i > 0 && bestJth > 0 && r.jth > bestJth * 1.03) {
+        if (i > 0 && cfg.mode === 'map') {
+          const prev = this.results$.value.filter(x => x.freq === step.freq && x !== r && (x.verdict === 'ok' || x.verdict === 'baseline'));
+          const segBest = prev.length ? Math.min(...prev.map(x => x.jth)) : 0;
+          if (segBest > 0 && r.jth > segBest * 1.03) { skipSeg(); continue; }
+        } else if (i > 0 && bestJth > 0 && r.jth > bestJth * 1.03) {
           stopReason = `Stopped after ${step.freq} MHz / ${step.volt} mV: efficiency is getting worse, so the sweet spot has been passed.`;
           break;
         }

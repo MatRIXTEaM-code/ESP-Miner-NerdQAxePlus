@@ -22,6 +22,17 @@ Web-UI: {{ currentWebVersion }}<br/>
   </nb-card-body>
 </nb-card>
 
+<!-- Input current bar (this browser only) -->
+<nb-card>
+  <nb-card-header>Input current bar</nb-card-header>
+  <nb-card-body>
+    <label>Bar maximum (A, 0 = automatic)
+      <input #mx type="number" min="0" max="100" step="0.5" [value]="inputMaxA" (change)="onInputMax(mx.value)" style="width:90px; margin-left:8px;">
+    </label>
+    <small style="display:block; margin-top:6px; opacity:0.8;">Only changes the colours of the Input current bar on the home page. It is not a limit: your power supply, wiring and any fuse set the real one. Stored in this browser only.</small>
+  </nb-card-body>
+</nb-card>
+
 <!-- Language Settings Card -->
 <nb-card>
   <nb-card-header>{{ 'LANGUAGE.TITLE' | translate }}</nb-card-header>
