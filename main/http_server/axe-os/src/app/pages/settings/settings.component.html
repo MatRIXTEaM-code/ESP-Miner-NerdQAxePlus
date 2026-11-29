@@ -31,6 +31,7 @@ Web-UI: {{ currentWebVersion }}<br/>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.celebrate" (change)="setPref('celebrate', $event)"> Show a banner when a new all-time best share arrives</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.sound" (change)="setPref('sound', $event)"> Play a short chime with it</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.chips" (change)="setPref('chips', $event)"> Show warning chips in the top bar (low input, no shares, efficiency down)</label>
+      <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.profileBar" (change)="setPref('profileBar', $event)"> Show a profile switcher in the top bar (profiles you saved in the Efficiency Lab)</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.problems" (change)="setPref('problems', $event)"> Show a plain-language problem box on every page (pool lost, hot parts, fan stopped, hashrate low, many rejected shares)</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyBest" (change)="setPref('notifyBest', $event)"> Browser notification for a new best share</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyProblems" (change)="setPref('notifyProblems', $event)"> Browser notification when shares stop arriving</label>
@@ -210,6 +211,19 @@ Web-UI: {{ currentWebVersion }}<br/>
       {{ 'UPDATE.LEGACY' | translate }}
     </nb-card-header>
     <nb-card-body>
+      <!-- Flash assistant -->
+      <div style="border:1px solid rgba(38,212,255,.4); padding:10px 12px; margin-bottom:16px;">
+        <b>Flash assistant</b>
+        <ol style="margin:6px 0 0 18px; padding:0;">
+          <li [style.opacity]="backupDone ? 0.6 : 1">Download a backup first. <button nbButton status="primary" size="tiny" [disabled]="backupBusy" (click)="downloadBackupFirst()">Download backup</button> <span *ngIf="backupDone">&#10003; done</span></li>
+          <li>Write down your secrets (Wi-Fi, pool and MQTT passwords, webhook address, Influx token). A backup cannot hold them.</li>
+          <li [style.opacity]="flashStep === 'www' ? 1 : 0.9"><b>Flash the firmware first</b>, then <b>www.bin from the same build</b>. Different builds show a red version banner.</li>
+          <li>After both: reload this page (Ctrl+F5) and check that the red banner is gone and the miner is hashing.</li>
+        </ol>
+        <div *ngIf="flashStep === 'www'" style="margin-top:8px; color:#ffd479;">Firmware sent. Wait for the miner to restart, then flash <b>www.bin</b> from the same build.</div>
+        <div *ngIf="flashStep === 'reload'" style="margin-top:8px; color:#7dff9a;">Web files sent. <button nbButton status="success" size="tiny" (click)="reloadNow()">Reload now</button> then press Ctrl+F5 if the old page shows.</div>
+        <small style="display:block; margin-top:6px; opacity:.8;">Flashing without a backup, or with a www.bin of the wrong size, asks you to confirm.</small>
+      </div>
       <!-- Manual File Upload -->
       <div class="update-section">
         <h6>{{ 'UPDATE.MANUAL_FIRMWARE_UPDATE' | translate }}</h6>

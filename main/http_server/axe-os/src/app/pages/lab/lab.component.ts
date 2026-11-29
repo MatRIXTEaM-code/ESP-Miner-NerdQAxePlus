@@ -413,6 +413,19 @@ export class LabComponent implements OnInit, OnDestroy {
   public get lifeCost(): number { return (this.lifeKwh / this.wallFactor) * this.price; }
 
   // ── tariff: cost per day when the price changes through the day ──
+  /** Cheap-rate hours of common fixed-band tariffs. Only the hours are filled in: enter the rate from your own bill. */
+  public readonly tariffPresets: { name: string; start: string; end: string }[] = [
+    { name: 'E.ON Next Drive (12am to 6am)', start: '00:00', end: '06:00' },
+    { name: 'E.ON Next Pumped (10pm to 6am)', start: '22:00', end: '06:00' },
+    { name: 'Economy 7 style (12:30am to 7:30am)', start: '00:30', end: '07:30' },
+    { name: 'Octopus Go style (12:30am to 5:30am)', start: '00:30', end: '05:30' },
+  ];
+  public pickTariffPreset(ev: Event): void {
+    const i = Number((ev.target as HTMLSelectElement).value);
+    const p = this.tariffPresets[i];
+    if (p) { this.tariff.start = p.start; this.tariff.end = p.end; this.tariff.on = true; this.saveTariff(); }
+    (ev.target as HTMLSelectElement).value = '-1';
+  }
   public saveTariff(): void { try { localStorage.setItem('cfTariff', JSON.stringify(this.tariff)); } catch { /* ignore */ } }
   private inWin(min: number, start: number, end: number): boolean {
     return start === end ? true : start < end ? (min >= start && min < end) : (min >= start || min < end);

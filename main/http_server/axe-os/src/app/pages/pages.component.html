@@ -27,6 +27,13 @@
             <a class="cf-health__tabs" *ngIf="(health.hwErr$ | async) as h" [hidden]="!(h >= 1)" routerLink="/pages/lab" title="Errors made inside the ASIC chips; try a little more voltage or less frequency">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> ASIC ERRORS {{ h | number:'1.1-1' }}%
             </a>
+            <span class="cf-health__profile" *ngIf="(prefs.prefs$ | async)?.profileBar && profileList.length">
+                <select aria-label="Saved profile" [value]="profileIdx" (focus)="loadProfiles()" (change)="profileIdx = +$any($event.target).value">
+                    <option value="-1">Profile...</option>
+                    <option *ngFor="let p of profileList; let i = index" [value]="i">{{ p.name }} ({{ p.freq }} MHz)</option>
+                </select>
+                <button type="button" class="cf-health__btn" [disabled]="profileIdx < 0 || profileBusy || lab.running" (click)="applyProfileNow()" title="Apply the chosen profile to the miner">Apply</button>
+            </span>
             <button type="button" class="cf-health__btn" (click)="health.toggleNotify()" [class.on]="health.notifyOn$ | async"
                     title="Browser notification if the miner stops responding">
                 <nb-icon icon="bell-outline"></nb-icon> {{ (health.notifyOn$ | async) ? 'Alerts on' : 'Notify me' }}

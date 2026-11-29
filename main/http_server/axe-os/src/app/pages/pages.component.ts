@@ -6,6 +6,7 @@ import { NbMenuItem, NbThemeService } from '@nebular/theme';
 import { catchError, filter } from 'rxjs/operators';
 import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
+import { NbToastrService } from '@nebular/theme';
 import { CfHealthService } from '../services/cf-health.service';
 import { CfLabService } from '../services/cf-lab.service';
 import { CfPrefsService } from '../services/cf-prefs.service';
@@ -54,7 +55,34 @@ import { fmtDiff } from '../utils/format-diff';
         public health: CfHealthService,
         public lab: CfLabService,
         public prefs: CfPrefsService,
+        private toastr: NbToastrService,
     ) {}
+
+    /** One-tap profile switcher (profiles are the ones saved in the Lab, kept in this browser). */
+    profileList: { name: string; freq: number; volt: number }[] = [];
+    profileIdx = -1;
+    profileBusy = false;
+    loadProfiles(): void {
+        try {
+            const p = JSON.parse(localStorage.getItem('cfProfiles') || '[]');
+            this.profileList = Array.isArray(p) ? p.filter((x: any) => x && x.name && x.freq > 0 && x.volt > 0).slice(0, 12) : [];
+        } catch { this.profileList = []; }
+        if (this.profileIdx >= this.profileList.length) { this.profileIdx = -1; }
+    }
+    async applyProfileNow(): Promise<void> {
+        const p = this.profileList[this.profileIdx];
+        if (!p || this.profileBusy || this.lab.running) { return; }
+        if (!window.confirm(`Switch the miner to "${p.name}" (${p.freq} MHz, ${p.volt} mV)? Watch hashrate and rejected shares for a few minutes afterwards.`)) { return; }
+        this.profileBusy = true;
+        try {
+            if (!(await this.lab.ensureAuth())) { this.profileBusy = false; return; }
+            await this.lab.applySetting(p.freq, p.volt);
+            this.toastr.success(`${p.name} applied: ${p.freq} MHz / ${p.volt} mV.`, 'Profile');
+        } catch {
+            this.toastr.danger('Could not change settings. If one-time passwords are on, log in first on the Security page.', 'Profile');
+        }
+        this.profileBusy = false;
+    }
 
     /** New-best-share banner. */
     celebrate: { text: string } | null = null;
@@ -73,6 +101,7 @@ import { fmtDiff } from '../utils/format-diff';
         });
         this.updateHero();
         this.health.start();
+        this.loadProfiles();
         this.bestSub = this.health.best$.subscribe(b => {
             if (!this.prefs.value.celebrate) { return; }
             this.celebrate = { text: fmtDiff(b.value) };

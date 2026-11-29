@@ -205,6 +205,25 @@ export class SettingsComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ── flash assistant: backup first, sane file, right order ──
+  public backupDone = false;
+  public flashStep: '' | 'www' | 'reload' = '';
+  private readonly WWW_SIZE = 3145728;   // the web partition image is always exactly 3 MB
+  private preFlashOk(kind: 'fw' | 'www', file: File): boolean {
+    if (kind === 'www' && file.size !== this.WWW_SIZE) {
+      if (!window.confirm(`This www.bin is ${file.size} bytes, but a real one is exactly ${this.WWW_SIZE}. It is probably the wrong or a damaged file. Flash it anyway?`)) { return false; }
+    }
+    if (kind === 'fw' && (file.size < 1000000 || file.size > 4194304)) {
+      if (!window.confirm(`This firmware file is ${(file.size / 1048576).toFixed(2)} MB, which is outside the normal 1 to 4 MB. It is probably the wrong file. Flash it anyway?`)) { return false; }
+    }
+    if (!this.backupDone) {
+      if (!window.confirm('You have not downloaded a backup in this session. Settings can be lost if a flash goes wrong. Press Cancel, then use "Download backup", unless you really want to flash without one.')) { return false; }
+    }
+    return true;
+  }
+  public async downloadBackupFirst(): Promise<void> { await this.exportBackup(); this.backupDone = true; }
+  public reloadNow(): void { window.location.reload(); }
+
   public askRestart = askBeforeRestart();
   public onAskRestart(v: boolean): void { this.askRestart = v; setAskBeforeRestart(v); }
   // ── settings backup: miner settings (no passwords) plus this browser's Lab data ──
@@ -346,6 +365,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     }
 
     const file = this.selectedFirmwareFile;
+    if (!this.preFlashOk('fw', file)) { return; }
 
     this.otpAuth.ensureOtp$(
       "",
@@ -366,6 +386,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
           } else if (event?.type === HttpEventType.Response) {
             this.firmwareUpdateProgress = 100;
             this.toastrService.success(this.translate.instant('TOAST.FIRMWARE_UPDATED'), this.translate.instant('TOAST.SUCCESS'));
+            this.flashStep = 'www';
           }
         },
         error: (err) => {
@@ -402,6 +423,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       return;
     }
     const file = this.selectedWebsiteFile;
+    if (!this.preFlashOk('www', file)) { return; }
 
     this.otpAuth.ensureOtp$(
       "",
@@ -423,6 +445,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
           } else if (event.type === HttpEventType.Response) {
             this.websiteUpdateProgress = 100;
             this.toastrService.success(this.translate.instant('TOAST.WEBSITE_UPDATED'), this.translate.instant('TOAST.SUCCESS'));
+            this.flashStep = 'reload';
             setTimeout(() => window.location.reload(), 1000);
           }
         },

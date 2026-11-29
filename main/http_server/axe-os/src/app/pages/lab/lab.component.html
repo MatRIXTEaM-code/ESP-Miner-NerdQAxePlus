@@ -271,9 +271,10 @@
 
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Tariff</span><span class="lab-tag">this browser</span></header>
-    <p class="lab-help">For a cheap-rate overnight or time-of-use tariff. Your normal price per kWh is the one set above; add the cheap rate and its hours here. The figures below combine it with your eco window to show what a real day costs.</p>
+    <p class="lab-help">For a cheap-rate overnight or time-of-use tariff. Your normal price per kWh is the one set above; add the cheap rate and its hours here. The figures below combine it with your eco window to show what a real day costs. A flat-rate tariff needs none of this. Tariffs with more than one cheap band (such as E.ON Next Smart Saver) are not covered yet.</p>
     <label class="lab-check-line"><input type="checkbox" [(ngModel)]="tariff.on" (ngModelChange)="saveTariff()" /> I have a cheaper rate at set hours</label>
     <div class="lab-form" *ngIf="tariff.on">
+      <label>Quick fill the hours <select (change)="pickTariffPreset($event)"><option value="-1">Choose a tariff...</option><option *ngFor="let t of tariffPresets; let i = index" [value]="i">{{ t.name }}</option></select></label>
       <label>Cheap rate ({{ currency }}/kWh) <input type="number" min="0" step="0.01" [(ngModel)]="tariff.offPrice" (ngModelChange)="saveTariff()" /></label>
       <label>From <input type="time" [(ngModel)]="tariff.start" (ngModelChange)="saveTariff()" /></label>
       <label>Until <input type="time" [(ngModel)]="tariff.end" (ngModelChange)="saveTariff()" /></label>

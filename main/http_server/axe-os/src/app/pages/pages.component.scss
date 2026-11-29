@@ -47,3 +47,7 @@
 
 .cf-problems { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(239,68,68,.55); background: rgba(239,68,68,.12); color: #ffb4b4; font-size: .9rem; }
 .cf-problems div + div { margin-top: 4px; }
+
+.cf-health__profile { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; }
+.cf-health__profile select { background: transparent; color: inherit; border: 1px solid rgba(128,128,128,.5); padding: 2px 6px; font: inherit; font-size: .8rem; max-width: 170px; }
+.cf-health__profile select option { color: #111; }
