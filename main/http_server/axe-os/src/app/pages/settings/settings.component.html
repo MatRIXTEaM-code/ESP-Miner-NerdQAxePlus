@@ -44,7 +44,7 @@ Web-UI: {{ currentWebVersion }}<br/>
 <nb-card>
   <nb-card-header>Backup and restore</nb-card-header>
   <nb-card-body>
-    <p style="margin-bottom:8px;">Save your tuning, pools, fans, schedules and Lab profiles to a file before flashing something new, and put them back in one step afterwards. <b>Download a backup before every flash.</b> Passwords are not stored in the file, so after restoring you must type your Wi-Fi and pool passwords again.</p>
+    <p style="margin-bottom:8px;">Save your tuning, pools, fans, schedules and Lab profiles to a file before flashing something new, and put them back in one step afterwards. <b>Download a backup before every flash.</b> The file holds tuning, pools (without passwords), fans, schedules, display, alerts (without the webhook address), InfluxDB (without the token) and this browser's Lab data. Secrets are never saved: Wi-Fi password, pool passwords, webhook address, InfluxDB token and the one-time-code secret. Note those down separately and enter them again after a restore.</p>
     <button nbButton status="primary" size="small" [disabled]="backupBusy" (click)="exportBackup()">Download backup</button>
     <button nbButton status="basic" size="small" style="margin-left:8px;" [disabled]="backupBusy" (click)="restoreInput.click()">Restore from file…</button>
     <input #restoreInput type="file" accept="application/json,.json" style="display:none" (change)="restoreBackup($event)">

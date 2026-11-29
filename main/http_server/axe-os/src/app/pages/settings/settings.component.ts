@@ -212,8 +212,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
     'pools', 'fans', 'invertFanPolarity', 'pidUseMax', 'hostname', 'mempoolCustom', 'mempoolUrl', 'flipScreen', 'invertScreen',
     'autoScreenOff', 'schedEnabled', 'schedStart', 'schedEnd', 'timezone', 'ecoWinEnabled', 'ecoWinStart', 'ecoWinEnd',
     'ecoWinFreq', 'ecoWinVolt', 'screenOffSec', 'quietEnabled', 'quietStart', 'quietEnd', 'quietMax',
+    'displayProfile', 'ecoFrequency', 'ecoCoreVoltage', 'ethKeepWifi',
   ];
-  private static readonly BACKUP_LS = ['cfProfiles', 'cfPrice', 'cfCur', 'cfTariff', 'cfHeatPrice', 'cfPsuRated', 'cfPsuWall', 'cfPsuEff', 'cfInputMaxA', 'cfAskRestart'];
+  private static readonly BACKUP_ALERT_KEYS = ['watchdogEnable', 'blockFoundEnable', 'bestDiffEnable', 'coinbaseVerifyEnable', 'healthEnable', 'heartbeatHours', 'format', 'showBlockFoundScreen'];
+  private static readonly BACKUP_INFLUX_KEYS = ['enabled', 'url', 'port', 'bucket', 'org', 'prefix'];
+  private static readonly BACKUP_LS = ['cfProfiles', 'cfPrice', 'cfCur', 'cfTariff', 'cfHeatPrice', 'cfPsuRated', 'cfPsuWall', 'cfPsuEff', 'cfInputMaxA', 'cfAskRestart', 'cfPrefs', 'cfNotify', 'cfLabResults', 'cfStanding', 'cfSwarmView'];
   public backupBusy = false;
 
   public async exportBackup(): Promise<void> {
@@ -222,16 +225,21 @@ export class SettingsComponent implements OnInit, OnDestroy {
       const st: any = await firstValueFrom(this.systemService.getSettingsV2());
       const settings: any = {};
       for (const k of SettingsComponent.BACKUP_KEYS) { if (st[k] !== undefined) { settings[k] = st[k]; } }
+      const alerts: any = {};
+      try { const a: any = await firstValueFrom(this.systemService.getAlertInfo()); for (const k of SettingsComponent.BACKUP_ALERT_KEYS) { if (a[k] !== undefined) { alerts[k] = a[k]; } } } catch { /* optional */ }
+      const influx: any = {};
+      try { const i: any = await firstValueFrom(this.systemService.getInfluxInfo()); for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (i[k] !== undefined) { influx[k] = i[k]; } } } catch { /* optional */ }
       const browser: any = {};
       for (const k of SettingsComponent.BACKUP_LS) { try { const v = localStorage.getItem(k); if (v !== null) { browser[k] = v; } } catch { /* ignore */ } }
-      const doc = { kind: 'nerdqaxe-settings-backup', version: 1, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, browser };
+      const doc = { kind: 'nerdqaxe-settings-backup', version: 2, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, alerts, influx, browser,
+        reference: { ssid: st.ssid, note: 'Not stored for security, enter again after restoring: Wi-Fi password, pool passwords, alert webhook address, InfluxDB token, one-time-code (OTP) secret.' } };
       const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `nerdqaxe-backup-${st.hostname || 'miner'}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
-      this.toastrService.success('Backup downloaded. It holds no passwords: Wi-Fi, pool passwords and webhook addresses are not included.', 'Backup');
+      this.toastrService.success('Backup downloaded. It holds all settings except secrets: Wi-Fi and pool passwords, the alert webhook address, the InfluxDB token and the one-time-code secret. Keep those somewhere safe yourself.', 'Backup');
     } catch {
       this.toastrService.danger('Could not read the settings from the miner.', 'Backup failed');
     } finally { this.backupBusy = false; }
@@ -252,6 +260,16 @@ export class SettingsComponent implements OnInit, OnDestroy {
       for (const k of SettingsComponent.BACKUP_KEYS) { if (doc.settings[k] !== undefined) { update[k] = doc.settings[k]; } }
       if (Array.isArray(update.fans)) { update.fans = update.fans.map((f: any) => { const { label, ...rest } = f; return rest; }); }
       await firstValueFrom(this.systemService.updateSettingsV2('', update));
+      if (doc.alerts && typeof doc.alerts === 'object') {
+        const au: any = {};
+        for (const k of SettingsComponent.BACKUP_ALERT_KEYS) { if (doc.alerts[k] !== undefined) { au[k] = doc.alerts[k]; } }
+        if (Object.keys(au).length) { try { await firstValueFrom(this.systemService.updateAlertInfo('', au)); } catch { /* keep going */ } }
+      }
+      if (doc.influx && typeof doc.influx === 'object') {
+        const iu: any = {};
+        for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (doc.influx[k] !== undefined) { iu[k] = doc.influx[k]; } }
+        if (Object.keys(iu).length) { try { await firstValueFrom(this.systemService.updateInflux('', iu)); } catch { /* keep going */ } }
+      }
       for (const k of SettingsComponent.BACKUP_LS) {
         const v = doc.browser?.[k];
         if (typeof v === 'string') { try { localStorage.setItem(k, v); } catch { /* ignore */ } }
