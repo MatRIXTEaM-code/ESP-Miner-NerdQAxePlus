@@ -1,4 +1,5 @@
 import { sha256Hex } from '../../utils/sha256';
+import { askBeforeRestart, setAskBeforeRestart } from '../../utils/confirm';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -194,6 +195,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
       this.hashFile(this.selectedFirmwareFile, 'fw');
     }
   }
+
+  public askRestart = askBeforeRestart();
+  public onAskRestart(v: boolean): void { this.askRestart = v; setAskBeforeRestart(v); }
 
   public fileInfo: { fw: string; www: string } = { fw: '', www: '' };
 

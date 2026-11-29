@@ -13,6 +13,15 @@ Web-UI: {{ currentWebVersion }}<br/>
   </nb-card-body>
 </nb-card>
 
+<!-- Restart confirmation (this browser only) -->
+<nb-card>
+  <nb-card-header>Restart confirmation</nb-card-header>
+  <nb-card-body>
+    <nb-checkbox [checked]="askRestart" (checkedChange)="onAskRestart($event)">Ask me to confirm before restarting the miner</nb-checkbox>
+    <small style="display:block; margin-top:6px; opacity:0.8;">Stored in this browser only. Restart still needs your authenticator code when that is on.</small>
+  </nb-card-body>
+</nb-card>
+
 <!-- Language Settings Card -->
 <nb-card>
   <nb-card-header>{{ 'LANGUAGE.TITLE' | translate }}</nb-card-header>

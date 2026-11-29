@@ -23,6 +23,10 @@ export class CfHealthService {
   /** How many % worse than the Lab's own measurement the miner is now (0 = fine or no reference). */
   public readonly drift$ = new BehaviorSubject<number>(0);
   private driftCount = 0;
+  /** Minutes without a new accepted share while the miner is drawing power (0 = fine). Counted while this page is open. */
+  public readonly stall$ = new BehaviorSubject<number>(0);
+  private lastShares = -1;
+  private lastShareAt = Date.now();
 
   private lastOk = Date.now();
   private lastFail = 0;
@@ -66,7 +70,24 @@ export class CfHealthService {
       const hw = v + e > 0 ? (e / (v + e)) * 100 : 0;
       if (Math.abs(hw - this.hwErr$.value) > 0.05) { this.hwErr$.next(hw); }
       this.checkDrift(d);
+      this.checkStall(d);
     } catch { /* ignore */ }
+  }
+
+  /** Flatline: power is being drawn but no new share has been accepted for 8+ minutes. */
+  private checkStall(d: any): void {
+    const shares = Number(d?.performance?.sharesAccepted);
+    const watts = Number(d?.power?.watts) || 0;
+    const now = Date.now();
+    if (!Number.isFinite(shares) || watts < 20 || shares !== this.lastShares) {
+      this.lastShares = Number.isFinite(shares) ? shares : -1;
+      this.lastShareAt = now;
+      if (this.stall$.value) { this.stall$.next(0); }
+      return;
+    }
+    const min = Math.floor((now - this.lastShareAt) / 60000);
+    const out = min >= 8 ? min : 0;
+    if (out !== this.stall$.value) { this.stall$.next(out); }
   }
 
   /** Compare live J/TH (1 h average) with the Lab's best matching measurement. Needs ~1 h of uptime and 30 bad polls in a row. */

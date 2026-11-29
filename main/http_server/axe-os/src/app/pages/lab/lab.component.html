@@ -152,7 +152,7 @@
   <!-- results -->
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Results log</span>
-      <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">Clear log</button></header>
+      <button type="button" class="lab-link" *ngIf="results.length" (click)="exportCsv()">Download CSV</button> <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">Clear log</button></header>
     <div class="lab-idle" *ngIf="!results.length">Nothing logged yet. Every measurement is kept in this browser.</div>
     <div class="lab-table" *ngIf="results.length">
       <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>HW err</span><span>Result</span><span></span></div>

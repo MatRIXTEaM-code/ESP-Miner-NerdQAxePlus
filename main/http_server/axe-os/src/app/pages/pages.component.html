@@ -18,6 +18,9 @@
             <a class="cf-health__tabs cf-health__bad" *ngIf="(health.vin$ | async) as v" [hidden]="!(v > 0 && v < 11.6)" routerLink="/pages/lab" title="A weak power supply or thin cable causes drops and crashes">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> LOW INPUT {{ v | number:'1.2-2' }} V
             </a>
+            <a class="cf-health__tabs cf-health__bad" *ngIf="(health.stall$ | async) as st" routerLink="/pages/system" title="The miner is drawing power but no share has been accepted for a while. The stall watchdog restarts it after 20 minutes">
+              NO SHARES {{ st }} MIN
+            </a>
             <a class="cf-health__tabs cf-health__bad" *ngIf="(health.drift$ | async) as dr" [hidden]="!(dr > 4)" routerLink="/pages/lab" title="J/TH is worse than your Lab measurement at these settings. Check dust, fans and heatsink contact">
               EFFICIENCY DOWN {{ dr | number:'1.0-0' }}%
             </a>

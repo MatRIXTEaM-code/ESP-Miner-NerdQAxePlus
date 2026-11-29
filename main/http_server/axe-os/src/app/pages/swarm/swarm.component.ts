@@ -1,3 +1,4 @@
+import { confirmRestart } from '../../utils/confirm';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormControl } from '@angular/forms';
@@ -287,7 +288,7 @@ export class SwarmComponent implements OnInit, OnDestroy {
   }
 
   public restart(axe: any) {
-    if (!window.confirm(`Restart ${axe.hostname || axe.IP}? Mining stops for about a minute.`)) { return; }
+    if (!confirmRestart(axe.hostname || axe.IP)) { return; }
     this.systemService.restart(`http://${axe.IP}`).pipe(
       catchError(error => {
         this.toastrService.danger(`Failed to restart device at ${axe.IP}`, 'Error');

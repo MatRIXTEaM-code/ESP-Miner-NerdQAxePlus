@@ -1,3 +1,4 @@
+import { confirmRestart } from '../../utils/confirm';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Input, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -96,7 +97,7 @@ export class InfluxdbComponent implements OnInit {
   }
 
   public restart() {
-    if (!window.confirm('Restart the miner now? Mining stops for about a minute.')) { return; }
+    if (!confirmRestart()) { return; }
     this.otpAuth.ensureOtp$(
       this.uri,
       this.translate.instant('SECURITY.OTP_TITLE'),

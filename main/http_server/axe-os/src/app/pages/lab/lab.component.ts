@@ -241,6 +241,17 @@ export class LabComponent implements OnInit, OnDestroy {
   }
 
   public clear(): void { this.lab.clearResults(); }
+  /** Download every logged measurement as a CSV file (opens in Excel). */
+  public exportCsv(): void {
+    const head = ['time', 'freq_mhz', 'volt_mv', 'watts', 'ths', 'j_per_th', 'asic_c', 'vr_c', 'shares', 'reject_pct', 'hw_error_pct', 'verdict'];
+    const rows = this.results.map(r => [new Date(r.ts).toISOString(), r.freq, r.volt, r.watts, r.ths, r.jth, r.asicTemp, r.vrTemp, r.shares, r.rejPct, r.hwErrPct ?? '', r.verdict]);
+    const csv = [head, ...rows].map(row => row.join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'nerdqaxe-lab-results.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   // ── profiles ──
   private m2t(m: number): string { return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
