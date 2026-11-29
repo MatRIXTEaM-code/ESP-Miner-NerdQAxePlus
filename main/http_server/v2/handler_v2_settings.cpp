@@ -172,6 +172,7 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
     doc["ecoWinVolt"]    = Config::getEcoWinVolt();
     doc["ecoWinActive"]  = Config::isEcoWinActive() ? 1 : 0;
     doc["screenOffSec"]  = Config::getScreenOffSec();
+    doc["ethKeepWifi"]   = Config::isEthKeepWifi();
     doc["quietEnabled"]  = Config::isQuietEnabled() ? 1 : 0;
     doc["quietStart"]    = Config::getQuietStart();
     doc["quietEnd"]      = Config::getQuietEnd();
@@ -306,6 +307,9 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     if (doc["screenOffSec"].is<uint16_t>()) {
         uint16_t t = doc["screenOffSec"].as<uint16_t>();
         if (t >= 10 && t <= 3600) Config::setScreenOffSec(t);
+    }
+    if (doc["ethKeepWifi"].is<bool>()) {
+        Config::setEthKeepWifi(doc["ethKeepWifi"].as<bool>());
     }
     if (doc["timezone"].is<const char*>()) {
         const char *tz = doc["timezone"].as<const char*>();

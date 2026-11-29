@@ -44,6 +44,10 @@
                         </button>
                     </div>
                 </div>
+                <div class="form-row">
+                    <nb-checkbox formControlName="ethKeepWifi">Keep Wi-Fi connected as a backup while Ethernet is plugged in</nb-checkbox>
+                    <small style="display:block; opacity:0.75; margin-top:4px;">Only for boards with an Ethernet module (W5500); other boards ignore it. By default the miner switches Wi-Fi off while the cable works and back on if it drops. Turn this on to keep both connected so a cable fault never takes the miner offline. Takes effect the next time Ethernet connects. Not tested on every board.</small>
+                </div>
             </nb-card-body>
         </nb-card>
         <nb-card id="cfg-pool">

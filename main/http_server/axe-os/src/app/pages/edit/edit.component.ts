@@ -321,6 +321,7 @@ export class EditComponent implements OnInit {
           schedStart: [this.minutesToTime(info.schedStart ?? 480)],
           schedEnd: [this.minutesToTime(info.schedEnd ?? 1080)],
           timezone: [info.timezone || 'CET-1CEST,M3.5.0,M10.5.0/3'],
+          ethKeepWifi: [!!info.ethKeepWifi],
           customMempoolEnabled: [!!info.mempoolCustom],
           mempoolUrl: [info.mempoolUrl || 'https://mempool.space'],
           timeFormat: [this.localStorageService.getItem('timeFormat') || '24h'],
@@ -612,6 +613,7 @@ export class EditComponent implements OnInit {
       schedStart: this.timeToMinutes(f.schedStart),
       schedEnd: this.timeToMinutes(f.schedEnd),
       timezone: f.timezone,
+      ethKeepWifi: !!f.ethKeepWifi,
       // CAN
       canMaster: !!f.canMaster,
     };

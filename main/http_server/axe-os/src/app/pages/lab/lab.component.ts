@@ -59,7 +59,7 @@ export class LabComponent implements OnInit, OnDestroy {
     if (e.epoch > 0) { return new Date(e.epoch * 1000).toLocaleString(); }
     return 'up ' + Math.floor(e.uptime / 60) + ' min into that run';
   }
-  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : '\u26A0'; }
+  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : t === 'network' ? '\u21C4' : '\u26A0'; }
 
   ngOnInit(): void {
     this.loadEvents();

@@ -87,6 +87,7 @@ export interface ISettingsV2 {
     schedStart: number;
     schedEnd: number;
     timezone: string;
+    ethKeepWifi?: boolean;
 
     // Eco window + screen timeout
     ecoWinEnabled?: number;

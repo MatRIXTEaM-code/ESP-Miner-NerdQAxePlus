@@ -5,6 +5,8 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
+#include "events.h"
+#include "nvs_config.h"
 
 #include "lwip/dns.h"
 #include "lwip/ip_addr.h"
@@ -194,9 +196,10 @@ void NetworkManager::onEthGotIp()
     }
 
     shutdownApOnce();
+    events_add("network", "Ethernet connected");
 
-    // ETH has an IP -> shut down WiFi STA (no longer needed)
-    if (!m_wifiDisabledBecauseEth) {
+    // ETH has an IP -> shut down WiFi STA (no longer needed), unless the user keeps it as a backup
+    if (!m_wifiDisabledBecauseEth && !Config::isEthKeepWifi()) {
         ESP_LOGI(TAG_NET, "ETH has IP -> stopping WiFi");
         esp_wifi_disconnect();
         esp_wifi_stop();
@@ -211,6 +214,7 @@ void NetworkManager::onEthGotIp()
 void NetworkManager::onEthLinkDown()
 {
     m_ethHasIp = false;
+    events_add("network", "Ethernet link down, using Wi-Fi");
     if (m_eg) {
         xEventGroupClearBits(m_eg, NET_ETH_IP);
     }
