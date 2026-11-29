@@ -27,9 +27,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
   public deviceModel: string = "";
   public devToolsOpen: boolean = false;
 
+  // Manual upload is always shown: the update endpoints are protected by the OTP check on the device.
   get isDangerZone(): boolean {
-    const level = Number(localStorage.getItem('support-level') ?? 0);
-    return level >= 1;
+    return true;
   }
   public eASICModel = eASICModel;
   public asicModel!: eASICModel;
