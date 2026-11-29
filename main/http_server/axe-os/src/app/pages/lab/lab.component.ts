@@ -49,6 +49,36 @@ export class LabComponent implements OnInit, OnDestroy {
   public fmtDiff = fmtDiff;
   public events: { epoch: number; uptime: number; type: string; text: string }[] = [];
   public eventsFailed = false;
+  // ── long-term daily log kept on the miner (up to 90 days) ──
+  public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; today?: boolean }[] = [];
+  public dailyFailed = false;
+  public loadDaily(): void {
+    this.system.getDaily().subscribe({
+      next: d => { this.daily = d.filter(x => x && x.n >= 5); this.dailyFailed = false; },
+      error: () => { this.dailyFailed = true; }
+    });
+  }
+  public dayDate(key: number): string {
+    const y = 1900 + Math.floor(key / 1000), doy = key % 1000;
+    return new Date(y, 0, 1 + doy).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+  /** SVG polyline points for one metric, scaled into a 300 x 60 box. */
+  public spark(metric: 'hr' | 'jth' | 'wh' | 't'): string {
+    const v = this.daily.map(x => Number(x[metric]) || 0);
+    if (v.length < 2) { return ''; }
+    const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
+    return v.map((y, i) => `${(i / (v.length - 1)) * 300},${58 - ((y - lo) / span) * 54}`).join(' ');
+  }
+  /** Compare the latest 7 full days with the first 7 days on record. Needs at least 14 days. */
+  public get dailyTrend(): { jthPct: number; hrPct: number } | null {
+    const full = this.daily.filter(x => !x.today);
+    if (full.length < 14) { return null; }
+    const avg = (a: typeof full, k: 'jth' | 'hr') => a.reduce((s, x) => s + x[k], 0) / a.length;
+    const first = full.slice(0, 7), last = full.slice(-7);
+    const j0 = avg(first, 'jth'), h0 = avg(first, 'hr');
+    return { jthPct: j0 > 0 ? (avg(last, 'jth') / j0 - 1) * 100 : 0, hrPct: h0 > 0 ? (avg(last, 'hr') / h0 - 1) * 100 : 0 };
+  }
+  public get dailyKwh(): number { return this.daily.reduce((s, x) => s + x.wh, 0) / 1000; }
   public loadEvents(): void {
     this.system.getEvents().subscribe({
       next: e => { this.events = [...e].reverse(); this.eventsFailed = false; },
@@ -63,6 +93,7 @@ export class LabComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadEvents();
+    this.loadDaily();
     this.subs.push(this.lab.state$.subscribe(s => this.state = s));
     this.subs.push(this.lab.results$.subscribe(r => this.results = r));
     this.subs.push(this.lab.pending$.subscribe(p => this.pending = p));

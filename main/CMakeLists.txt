@@ -83,6 +83,7 @@ SRCS
     "./tasks/alert_monitor_task.cpp"
     "./tasks/lifetime_task.cpp"
     "./events.cpp"
+    "./daily_log.cpp"
     "./tasks/mqtt_task.cpp"
     "./http_server/handler_mqtt.cpp"
     "./http_server/v2/handler_v2_events.cpp"

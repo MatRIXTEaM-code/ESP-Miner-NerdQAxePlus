@@ -2,6 +2,8 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "events.h"
+#include "daily_log.h"
+#include "history.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -69,6 +71,12 @@ void lifetime_task(void *pvParameters)
         float w = POWER_MANAGEMENT_MODULE.isShutdown() ? 0.0f : POWER_MANAGEMENT_MODULE.getPower();
         if (w > 0.0f && w < 1000.0f) {
             s_sessionMwh += (double) w * dt / 3.6;   // W x s -> mWh
+        }
+        {
+            History *hist = SYSTEM_MODULE.getHistory();
+            bool sd = POWER_MANAGEMENT_MODULE.isShutdown();
+            daily_log_tick(sd ? 0.0 : (double) POWER_MANAGEMENT_MODULE.getPower(), (hist && !sd) ? hist->getCurrentHashrate1m() : 0.0,
+                           (double) POWER_MANAGEMENT_MODULE.getChipTempMax(), dt, STRATUM_MANAGER ? STRATUM_MANAGER->getSharesAccepted() : 0);
         }
         if (STRATUM_MANAGER) {
             double b = (double) STRATUM_MANAGER->getBestDiff();

@@ -35,6 +35,7 @@
 #include "alert_monitor_task.h"
 #include "lifetime_task.h"
 #include "events.h"
+#include "daily_log.h"
 #include "tasks/mqtt_task.h"
 #include "safe_mode.h"
 #include "esp_attr.h"
@@ -290,6 +291,7 @@ extern "C" void app_main(void)
     crash_guard_init();
     if (!g_safe_mode) {
         events_init();
+        daily_log_init();
     }
 
     // shows and saves last reset reason

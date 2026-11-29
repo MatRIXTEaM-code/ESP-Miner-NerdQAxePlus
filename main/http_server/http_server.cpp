@@ -226,6 +226,14 @@ esp_err_t start_rest_server(void * pvParameters)
         .uri = "/api/v2/events", .method = HTTP_GET, .handler = GET_V2_events, .user_ctx = rest_context};
     httpd_register_uri_handler(http_server, &v2_events_get_uri);
 
+    httpd_uri_t v2_daily_get_uri = {
+        .uri = "/api/v2/daily", .method = HTTP_GET, .handler = GET_V2_daily, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &v2_daily_get_uri);
+
+    httpd_uri_t v2_daily_options_uri = {
+        .uri = "/api/v2/daily", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
+    httpd_register_uri_handler(http_server, &v2_daily_options_uri);
+
     httpd_uri_t v2_events_options_uri = {
         .uri = "/api/v2/events", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
     httpd_register_uri_handler(http_server, &v2_events_options_uri);
