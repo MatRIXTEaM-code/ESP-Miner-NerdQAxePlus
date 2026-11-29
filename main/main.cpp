@@ -32,6 +32,7 @@
 #include "http_server.h"
 #include "influx_task.h"
 #include "schedule_task.h"
+#include "alert_monitor_task.h"
 #include "diagnostics.h"
 #include "macros.h"
 #include "main.h"
@@ -425,6 +426,7 @@ extern "C" void app_main(void)
             xTaskCreatePSRAM(ASIC_result_task, "asic result", 8192, NULL, 15, NULL);
             xTaskCreatePSRAM(influx_task, "influx", 8192, NULL, 1, NULL);
             xTaskCreatePSRAM(schedule_task, "schedule", 4096, NULL, 1, NULL);
+            xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 4096, NULL, 1, NULL);
             xTaskCreatePSRAM(APIs_FETCHER.taskWrapper, "apis ticker", 8192, (void *) &APIs_FETCHER, 5, NULL);
             xTaskCreatePSRAM(wifi_monitor_task, "wifi monitor", 4096, NULL, 1, NULL);
             // only with CAN hardware: on the NerdQAxe family the CAN pins are shared

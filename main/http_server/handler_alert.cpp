@@ -37,6 +37,7 @@ esp_err_t GET_alert_info(httpd_req_t *req)
     doc["blockFoundEnable"] = Config::isDiscordBlockFoundAlertEnabled() ? 1 : 0;
     doc["bestDiffEnable"] = Config::isDiscordBestDiffAlertEnabled() ? 1 : 0;
     doc["coinbaseVerifyEnable"] = Config::isDiscordCoinbaseVerifyAlertEnabled() ? 1 : 0;
+    doc["healthEnable"] = Config::isHealthAlertEnabled() ? 1 : 0;
     doc["showBlockFoundScreen"] = Config::isShowBlockFoundEnabled() ? 1 : 0;
 
     esp_err_t ret = sendJsonResponse(req, doc);
@@ -88,6 +89,9 @@ esp_err_t POST_update_alert(httpd_req_t *req)
     }
     if (doc["coinbaseVerifyEnable"].is<bool>()) {
         Config::setDiscordCoinbaseVerifyAlertEnabled(doc["coinbaseVerifyEnable"].as<bool>());
+    }
+    if (doc["healthEnable"].is<bool>()) {
+        Config::setHealthAlertEnabled(doc["healthEnable"].as<bool>());
     }
     if (doc["showBlockFoundScreen"].is<bool>()) {
         Config::setShowBlockFoundEnabled(doc["showBlockFoundScreen"].as<bool>());

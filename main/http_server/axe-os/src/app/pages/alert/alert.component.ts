@@ -36,7 +36,7 @@ export class AlertComponent implements OnInit {
     this.isCopyForge = themeService.currentTheme === 'copyforge';
     this.themeService.onThemeChange().subscribe(t => { this.isCopyForge = t.name === 'copyforge'; });
   }
-  public get activeCount(): number { const v = this.form?.value || {}; return [v.watchdogEnable, v.blockFoundEnable, v.bestDiffEnable, v.coinbaseVerifyEnable].filter(Boolean).length; }
+  public get activeCount(): number { const v = this.form?.value || {}; return [v.watchdogEnable, v.blockFoundEnable, v.bestDiffEnable, v.coinbaseVerifyEnable, v.healthEnable].filter(Boolean).length; }
 
   ngOnInit(): void {
     this.systemService.getAlertInfo(this.uri)
@@ -49,6 +49,7 @@ export class AlertComponent implements OnInit {
           blockFoundEnable: [data?.blockFoundEnable === 1],
           bestDiffEnable: [data?.bestDiffEnable === 1],
           coinbaseVerifyEnable: [data?.coinbaseVerifyEnable === 1],
+          healthEnable: [data?.healthEnable === 1],
           showBlockFoundScreen: [data?.showBlockFoundScreen === 1],
 
           webhookUrl: [data?.hasWebhook ? 'WEBHOOK' : '', [
@@ -66,6 +67,7 @@ export class AlertComponent implements OnInit {
       blockFoundEnable: !!form.blockFoundEnable,
       bestDiffEnable: !!form.bestDiffEnable,
       coinbaseVerifyEnable: !!form.coinbaseVerifyEnable,
+      healthEnable: !!form.healthEnable,
     };
     if (form.webhookUrl !== 'WEBHOOK') {
       payload.webhookUrl = form.webhookUrl || '';

@@ -71,6 +71,7 @@
 #define NVS_CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE "alrt_disc_bf_en"
 #define NVS_CONFIG_ALERT_DISCORD_BEST_DIFF "alrt_disc_bd_en"
 #define NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY "alrt_disc_cb_en"
+#define NVS_CONFIG_ALERT_HEALTH_ENABLE "alrt_hlth_en"   // hashrate-drop and over-temperature alerts
 
 #define NVS_CONFIG_SHOW_BLOCK_FOUND_ENABLE "block_found_en"
 
@@ -357,6 +358,8 @@ namespace Config {
     inline bool isDiscordWatchdogAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_WATCHDOG_ENABLE, CONFIG_ALERT_DISCORD_WATCHDOG_ENABLE_VALUE) != 0; }
     inline bool isDiscordBlockFoundAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE, CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE_VALUE) != 0; }
     inline bool isDiscordBestDiffAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_BEST_DIFF, CONFIG_ALERT_DISCORD_BEST_DIFF_ENABLE_VALUE) != 0; }
+    inline bool isHealthAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, 0) != 0; }
+    inline void setHealthAlertEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, value ? 1 : 0); }
     inline bool isDiscordCoinbaseVerifyAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY, 0) != 0; }
     inline bool isStratumKeepaliveEnabled() { return cfgGetU16(NVS_CONFIG_STRATUM_KEEPALIVE, CONFIG_STRATUM_KEEPALIVE_ENABLE_VALUE) != 0; }
     inline bool isStratumEnonceSubscribe() { return cfgGetU16(NVS_CONFIG_STRATUM_ENONCE_SUB, CONFIG_STRATUM_ENONCE_SUBSCRIBE_VALUE) != 0; }

@@ -4,5 +4,6 @@ export interface IAlertSettings {
   blockFoundEnable: boolean;
   bestDiffEnable: boolean;
   coinbaseVerifyEnable: boolean;
+  healthEnable?: boolean;
   showBlockFoundScreen: boolean;
 }

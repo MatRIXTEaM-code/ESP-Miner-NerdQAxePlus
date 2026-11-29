@@ -32,6 +32,9 @@
           <div class="cfp-topic" [class.on]="form.value.coinbaseVerifyEnable"><div class="cfp-topic__ic"></div><div>
             <div class="cfp-topic__t">{{ 'DISCORD.COINBASE_VERIFY_FAILED' | translate }}</div><div class="cfp-topic__d">{{ 'DISCORD.COINBASE_VERIFY_FAILED_DESC' | translate }}</div>
             <nb-toggle formControlName="coinbaseVerifyEnable" status="primary"></nb-toggle></div></div>
+          <div class="cfp-topic" [class.on]="form.value.healthEnable"><div class="cfp-topic__ic"></div><div>
+            <div class="cfp-topic__t">Hashrate drop and heat</div><div class="cfp-topic__d">Tells you if the 10 minute hashrate falls below 60% of the 1 hour average, or the ASIC reaches 70 &deg;C. At most once an hour each.</div>
+            <nb-toggle formControlName="healthEnable" status="primary"></nb-toggle></div></div>
         </div>
         <div class="cfp-preview" *ngIf="isCopyForge"><b>NerdQAxe++</b> &middot; BOT<br>Miner watchdog alert: your miner needs attention.<small>Example only: alerts like this arrive in your Discord channel.</small></div>
         <ng-template #plainTopics>
@@ -40,6 +43,13 @@
           <nb-checkbox formControlName="watchdogEnable" class="cb-line">
             <span class="cb-title">{{ 'DISCORD.MINER_WATCHDOG' | translate }}</span>
             <span class="cb-desc">— {{ 'DISCORD.MINER_WATCHDOG_DESC' | translate }}</span>
+          </nb-checkbox>
+        </div>
+
+        <div class="form-row">
+          <nb-checkbox formControlName="healthEnable" class="cb-line">
+            <span class="cb-title">Hashrate drop and heat</span>
+            <span class="cb-desc">— alert if the 10 minute hashrate falls below 60% of the 1 hour average, or the ASIC reaches 70 °C</span>
           </nb-checkbox>
         </div>
 

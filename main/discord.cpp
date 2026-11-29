@@ -56,6 +56,7 @@ void Alerter::loadConfig()
     m_blockFoundAlertEnabled = Config::isDiscordBlockFoundAlertEnabled();
     m_bestDiffAlertEnabled = Config::isDiscordBestDiffAlertEnabled();
     m_coinbaseVerifyAlertEnabled = Config::isDiscordCoinbaseVerifyAlertEnabled();
+    m_healthAlertEnabled = Config::isHealthAlertEnabled();
 }
 
 DiscordAlerter::DiscordAlerter() : Alerter()
@@ -146,6 +147,16 @@ bool DiscordAlerter::sendWatchdogAlert()
     }
 
     return enqueueMessage("Device rebooted by the watchdog because no share was answered for a long time!");
+}
+
+bool DiscordAlerter::sendHealthAlert(const char *text)
+{
+    if (!m_healthAlertEnabled || !text) {
+        return false;
+    }
+    char base[192];
+    snprintf(base, sizeof(base) - 1, ":warning: %s", text);
+    return enqueueMessage(base);
 }
 
 bool DiscordAlerter::sendBlockFoundAlert(double diff, double networkDiff)

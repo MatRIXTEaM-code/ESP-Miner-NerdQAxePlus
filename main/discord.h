@@ -22,6 +22,7 @@ class Alerter {
     bool m_blockFoundAlertEnabled = false;
     bool m_bestDiffAlertEnabled = false;
     bool m_coinbaseVerifyAlertEnabled = false;
+    bool m_healthAlertEnabled = false;
 
     virtual bool init();
 
@@ -33,6 +34,7 @@ class Alerter {
     virtual void loadConfig();
     virtual bool sendTestMessage() = 0;
     virtual bool sendWatchdogAlert() = 0;
+    virtual bool sendHealthAlert(const char *text) = 0;
     virtual bool sendBlockFoundAlert(double diff, double networkDiff) = 0;
     virtual bool sendBestDifficultyAlert(double diff, double networkDiff) = 0;
     virtual bool sendCoinbaseVerifyFailed(int pool, const coinbase_result_t *cb, int mode) = 0;
@@ -54,6 +56,7 @@ class DiscordAlerter : public Alerter {
     virtual void start();
     virtual bool sendTestMessage();
     virtual bool sendWatchdogAlert();
+    virtual bool sendHealthAlert(const char *text);
     virtual bool sendBlockFoundAlert(double diff, double networkDiff);
     virtual bool sendBestDifficultyAlert(double diff, double networkDiff);
     virtual bool sendCoinbaseVerifyFailed(int pool, const coinbase_result_t *cb, int mode);
