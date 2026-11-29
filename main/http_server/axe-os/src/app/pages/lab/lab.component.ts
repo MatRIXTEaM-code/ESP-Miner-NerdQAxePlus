@@ -131,6 +131,13 @@ export class LabComponent implements OnInit, OnDestroy {
     const a = Number(this.dash?.performance.sharesAccepted) || 0, r = Number(this.dash?.performance.sharesRejected) || 0;
     return a + r > 0 ? (r / (a + r)) * 100 : 0;
   }
+  /** Delivered 1 m hashrate vs theoretical (frequency x small cores x chips / 1000, GH/s). 0 = unknown. */
+  public get healthPct(): number {
+    const p = this.dash?.performance;
+    const theo = p ? (Number(p.frequency) * Number(p.smallCoreCount) * Number(p.asicCount)) / 1000 : 0;
+    const have = Number(p?.hashRate1m) || 0;
+    return theo > 0 && have > 0 ? Math.min(120, (have / theo) * 100) : 0;
+  }
   public get hwErr(): number | undefined { return hwErrPctOf(this.dash); }
   public setHeatPrice(v: any): void { const n = Number(v); this.heatPrice = n > 0 ? n : 0; try { localStorage.setItem('cfHeatPrice', String(this.heatPrice)); } catch { /* ignore */ } }
   /** All the electricity a miner draws ends up as heat in the room. */
