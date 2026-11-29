@@ -340,6 +340,36 @@ export class LabComponent implements OnInit, OnDestroy {
   public applyProfile(p: { freq: number; volt: number }): Promise<void> { return this.apply({ freq: p.freq, volt: p.volt } as LabResult); }
   public isActiveProfile(p: { freq: number; volt: number }): boolean { return !!this.start && p.freq === this.start.frequency && p.volt === this.start.coreVoltage; }
 
+  // ── lottery odds (solo mining) and lifetime totals ──
+  public get netDiff(): number {
+    const h = this.dash?.coinbase?.blockHeaders?.find(x => Number(x.networkDifficulty) > 0)?.networkDifficulty;
+    const p = this.dash?.stratum?.pools?.find(x => Number(x.networkDifficulty) > 0)?.networkDifficulty;
+    return Number(h ?? p) || 0;
+  }
+  private get lambdaPerSec(): number {
+    const gh = Number(this.dash?.performance.hashRate10m) || Number(this.dash?.performance.hashRate1m) || 0;
+    return this.netDiff > 0 && gh > 0 ? (gh * 1e9) / (this.netDiff * 4294967296) : 0;
+  }
+  private oneIn(seconds: number): string {
+    const l = this.lambdaPerSec;
+    if (l <= 0) { return '-'; }
+    const p = -Math.expm1(-l * seconds);
+    const n = 1 / p;
+    return n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : Math.round(n).toLocaleString('en-GB');
+  }
+  public get oddsDay(): string { return this.oneIn(86400); }
+  public get oddsYear(): string { return this.oneIn(365 * 86400); }
+  public get yearsToBlock(): string {
+    const l = this.lambdaPerSec;
+    if (l <= 0) { return '-'; }
+    const y = 1 / l / (365 * 86400);
+    return y >= 100 ? Math.round(y).toLocaleString('en-GB') : y.toFixed(1);
+  }
+  public get bestVsNetwork(): number { return this.netDiff > 0 ? ((Number(this.dash?.performance.bestDiff) || 0) / this.netDiff) * 100 : 0; }
+  public get lifeDays(): number { return (Number(this.dash?.system.lifetimeUptime) || 0) / 86400; }
+  public get lifeKwh(): number { return (Number(this.dash?.system.lifetimeEnergyWh) || 0) / 1000; }
+  public get lifeCost(): number { return (this.lifeKwh / this.wallFactor) * this.price; }
+
   // ── tariff: cost per day when the price changes through the day ──
   public saveTariff(): void { try { localStorage.setItem('cfTariff', JSON.stringify(this.tariff)); } catch { /* ignore */ } }
   private inWin(min: number, start: number, end: number): boolean {

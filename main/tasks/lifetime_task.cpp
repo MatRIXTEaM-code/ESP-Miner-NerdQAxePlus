@@ -1,0 +1,58 @@
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "global_state.h"
+#include "lifetime_task.h"
+#include "nvs_config.h"
+
+static const char *TAG = "lifetime";
+
+#define LIFE_KEY_UPTIME "life_uptime_s"
+#define LIFE_KEY_SHARES "life_shares"
+#define LIFE_KEY_MWH    "life_mwh"
+
+#define LIFE_TICK_MS      60000
+#define LIFE_SAVE_EVERY   30     // ticks (30 min)
+
+static uint64_t s_baseUptime = 0, s_baseShares = 0, s_baseMwh = 0;
+static volatile double s_sessionMwh = 0.0;
+static volatile uint64_t s_sessionUptime = 0;
+
+uint64_t lifetime_uptime_s() { return s_baseUptime + s_sessionUptime; }
+uint64_t lifetime_shares() { return s_baseShares + (STRATUM_MANAGER ? STRATUM_MANAGER->getSharesAccepted() : 0); }
+double   lifetime_energy_wh() { return (double) s_baseMwh / 1000.0 + s_sessionMwh / 1000.0; }
+
+static void save()
+{
+    Config::cfgSetU64(LIFE_KEY_UPTIME, lifetime_uptime_s());
+    Config::cfgSetU64(LIFE_KEY_SHARES, lifetime_shares());
+    Config::cfgSetU64(LIFE_KEY_MWH, (uint64_t) (lifetime_energy_wh() * 1000.0));
+}
+
+void lifetime_task(void *pvParameters)
+{
+    s_baseUptime = Config::cfgGetU64(LIFE_KEY_UPTIME, 0);
+    s_baseShares = Config::cfgGetU64(LIFE_KEY_SHARES, 0);
+    s_baseMwh    = Config::cfgGetU64(LIFE_KEY_MWH, 0);
+    ESP_LOGI(TAG, "lifetime so far: %llu s, %llu shares, %.1f Wh", (unsigned long long) s_baseUptime, (unsigned long long) s_baseShares, (double) s_baseMwh / 1000.0);
+
+    int64_t last = esp_timer_get_time();
+    int ticks = 0;
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(LIFE_TICK_MS));
+        int64_t now = esp_timer_get_time();
+        double dt = (double) (now - last) / 1e6;
+        last = now;
+        s_sessionUptime = (uint64_t) (now / 1000000);
+        float w = POWER_MANAGEMENT_MODULE.isShutdown() ? 0.0f : POWER_MANAGEMENT_MODULE.getPower();
+        if (w > 0.0f && w < 1000.0f) {
+            s_sessionMwh += (double) w * dt / 3.6;   // W x s -> mWh
+        }
+        if (++ticks >= LIFE_SAVE_EVERY) {
+            ticks = 0;
+            save();
+        }
+    }
+}

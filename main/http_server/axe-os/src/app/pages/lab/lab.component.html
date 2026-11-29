@@ -222,6 +222,24 @@
   </div>
 
   <section class="lab-panel">
+    <header class="lab-panel__head"><span>Odds and lifetime</span><span class="lab-tag">solo mining</span></header>
+    <p class="lab-help" *ngIf="netDiff > 0">Mining alone is a lottery. At your current hashrate the chance of finding a whole block is tiny, and every share you send is still a ticket. This is the honest arithmetic.</p>
+    <div class="lab-tiles" *ngIf="netDiff > 0">
+      <div class="lab-tile"><span>Chance per day</span><b>1 in {{ oddsDay }}</b></div>
+      <div class="lab-tile"><span>Chance per year</span><b>1 in {{ oddsYear }}</b></div>
+      <div class="lab-tile"><span>Average wait</span><b>{{ yearsToBlock }}<i> years</i></b></div>
+      <div class="lab-tile" title="Your best share ever as a percentage of what a block needs."><span>Best share vs block</span><b>{{ bestVsNetwork | number:'1.4-4' }}<i> %</i></b></div>
+    </div>
+    <div class="lab-tiles" *ngIf="(dash?.system?.lifetimeUptime || 0) > 0">
+      <div class="lab-tile"><span>Total running time</span><b>{{ lifeDays | number:'1.1-1' }}<i> days</i></b></div>
+      <div class="lab-tile"><span>Shares accepted, ever</span><b>{{ (dash?.system?.lifetimeShares || 0) | number:'1.0-0' }}</b></div>
+      <div class="lab-tile"><span>Energy used, ever</span><b>{{ lifeKwh | number:'1.1-1' }}<i> kWh</i></b></div>
+      <div class="lab-tile"><span>Electricity cost, ever</span><b>{{ currency }}{{ lifeCost | number:'1.2-2' }}</b></div>
+    </div>
+    <div class="lab-note" *ngIf="!((dash?.system?.lifetimeUptime || 0) > 0)">Lifetime totals start counting from this firmware and appear after the first 30 minutes.</div>
+  </section>
+
+  <section class="lab-panel">
     <header class="lab-panel__head"><span>Tariff</span><span class="lab-tag">this browser</span></header>
     <p class="lab-help">For a cheap-rate overnight or time-of-use tariff. Your normal price per kWh is the one set above; add the cheap rate and its hours here. The figures below combine it with your eco window to show what a real day costs.</p>
     <label class="lab-check-line"><input type="checkbox" [(ngModel)]="tariff.on" (ngModelChange)="saveTariff()" /> I have a cheaper rate at set hours</label>

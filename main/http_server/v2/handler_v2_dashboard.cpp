@@ -7,6 +7,7 @@
 #include "ArduinoJson.h"
 #include "psram_allocator.h"
 #include "global_state.h"
+#include "tasks/lifetime_task.h"
 #include "nvs_config.h"
 #include "http_cors.h"
 #include "http_utils.h"
@@ -69,6 +70,9 @@ esp_err_t GET_V2_dashboard(httpd_req_t *req)
     {
         JsonObject sys = doc["system"].to<JsonObject>();
         sys["uptime"]       = (esp_timer_get_time() - SYSTEM_MODULE.getStartTime()) / 1000000;
+        sys["lifetimeUptime"] = lifetime_uptime_s();
+        sys["lifetimeShares"] = lifetime_shares();
+        sys["lifetimeEnergyWh"] = lifetime_energy_wh();
         sys["shutdown"]     = shutdown;
         sys["boardError"]   = (int) SYSTEM_MODULE.getBoardError();
         sys["overheatTemp"] = Config::getOverheatTemp();

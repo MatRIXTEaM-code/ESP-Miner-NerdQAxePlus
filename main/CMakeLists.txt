@@ -81,6 +81,7 @@ SRCS
     "./tasks/influx_task.cpp"
     "./tasks/schedule_task.cpp"
     "./tasks/alert_monitor_task.cpp"
+    "./tasks/lifetime_task.cpp"
     "./tasks/ping_task.cpp"
     "./tasks/power_management_task.cpp"
     "./tasks/hashrate_monitor_task.cpp"

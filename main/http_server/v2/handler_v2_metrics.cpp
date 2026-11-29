@@ -8,6 +8,7 @@
 #include "esp_timer.h"
 
 #include "global_state.h"
+#include "tasks/lifetime_task.h"
 #include "nvs_config.h"
 #include "http_cors.h"
 #include "http_utils.h"
@@ -66,7 +67,6 @@ static double chip_error_percent(Board *, bool shutdown, int i)
     double ok = HASHRATE_MONITOR.getChipHashrate(i), bad = HASHRATE_MONITOR.getChipErrorRate(i);
     return (ok + bad) > 0 ? bad / (ok + bad) * 100.0 : 0.0;
 }
-static double chip_temperature(Board *board, bool, int i) { return board->getChipTemp(i); }
 
 esp_err_t GET_V2_metrics(httpd_req_t *req)
 {
@@ -105,6 +105,9 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
     gauge(buf, cap, &len, "nerdqaxe_asic_temperature_celsius", "Hottest ASIC temperature", POWER_MANAGEMENT_MODULE.getChipTempMax());
     gauge(buf, cap, &len, "nerdqaxe_vr_temperature_celsius", "Voltage regulator temperature", POWER_MANAGEMENT_MODULE.getVRTemp());
     gauge(buf, cap, &len, "nerdqaxe_fan0_rpm", "Fan 0 speed", POWER_MANAGEMENT_MODULE.getFanRPM(0));
+    gauge(buf, cap, &len, "nerdqaxe_lifetime_uptime_seconds", "Total running time across reboots", (double) lifetime_uptime_s());
+    gauge(buf, cap, &len, "nerdqaxe_lifetime_energy_wh", "Total energy used across reboots, Wh", lifetime_energy_wh());
+    gauge(buf, cap, &len, "nerdqaxe_lifetime_shares_accepted", "Total accepted shares across reboots", (double) lifetime_shares());
     gauge(buf, cap, &len, "nerdqaxe_shares_accepted", "Shares accepted since boot", (double) STRATUM_MANAGER->getSharesAccepted());
     gauge(buf, cap, &len, "nerdqaxe_shares_rejected", "Shares rejected since boot", (double) STRATUM_MANAGER->getSharesRejected());
     gauge(buf, cap, &len, "nerdqaxe_best_difficulty", "Best share difficulty ever", (double) STRATUM_MANAGER->getBestDiff());
@@ -116,7 +119,6 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
         chip_gauge(buf, cap, &len, "nerdqaxe_chip_hashrate_ghs", "Valid hashrate per ASIC chip, GH/s", chips, chip_hashrate, board, shutdown);
         chip_gauge(buf, cap, &len, "nerdqaxe_chip_error_hashrate_ghs", "Hardware-error hashrate per ASIC chip, GH/s", chips, chip_error_hashrate, board, shutdown);
         chip_gauge(buf, cap, &len, "nerdqaxe_chip_error_percent", "Hardware errors as a percentage of all work per ASIC chip", chips, chip_error_percent, board, shutdown);
-        chip_gauge(buf, cap, &len, "nerdqaxe_chip_temperature_celsius", "Temperature per ASIC chip", chips, chip_temperature, board, shutdown);
     }
 
     httpd_resp_set_type(req, "text/plain; version=0.0.4");

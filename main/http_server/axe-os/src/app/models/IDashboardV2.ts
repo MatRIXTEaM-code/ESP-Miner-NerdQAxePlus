@@ -2,6 +2,9 @@ import { IHistory } from './IHistory';
 
 export interface IDashboardV2System {
     uptime: number;
+    lifetimeUptime?: number;
+    lifetimeShares?: number;
+    lifetimeEnergyWh?: number;
     shutdown: boolean;
     boardError: number;
     overheatTemp: number;
