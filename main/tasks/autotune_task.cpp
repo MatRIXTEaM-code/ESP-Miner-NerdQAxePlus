@@ -42,7 +42,6 @@ static uint16_t next_lower_freq(uint16_t f)
     return best;
 }
 
-static void note(const char *fmt, int a, int b) __attribute__((format(printf, 1, 3)));
 static void note(const char *fmt, int a, int b)
 {
     char t[64];
