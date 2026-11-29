@@ -35,6 +35,9 @@
 #include "alert_monitor_task.h"
 #include "lifetime_task.h"
 #include "events.h"
+#include "safe_mode.h"
+#include "esp_attr.h"
+#include "esp_timer.h"
 #include "diagnostics.h"
 #include "macros.h"
 #include "main.h"
@@ -238,6 +241,42 @@ void monitor_all_task_watermarks() {
 #endif
 
 
+bool g_safe_mode = false;
+// survives a software/panic reset, but not a power cycle (then the magic is wrong)
+static RTC_NOINIT_ATTR uint32_t s_crashMagic;
+static RTC_NOINIT_ATTR uint32_t s_crashStreak;
+#define CRASH_MAGIC 0xC0FFEE11u
+
+static void crash_streak_clear(void *)
+{
+    if (!g_safe_mode) {
+        s_crashStreak = 0;
+    }
+}
+
+static void crash_guard_init()
+{
+    esp_reset_reason_t r = esp_reset_reason();
+    if (s_crashMagic != CRASH_MAGIC) {
+        s_crashMagic = CRASH_MAGIC;
+        s_crashStreak = 0;
+    }
+    bool crashed = (r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT);
+    s_crashStreak = crashed ? s_crashStreak + 1 : (r == ESP_RST_POWERON ? 0 : s_crashStreak);
+    g_safe_mode = s_crashStreak >= 3;
+    if (g_safe_mode) {
+        ESP_LOGE(TAG, "SAFE MODE: %u crashes in a row, optional features are off until a power cycle", (unsigned) s_crashStreak);
+    }
+    // a boot that stays up for 3 minutes counts as healthy
+    static esp_timer_handle_t t;
+    esp_timer_create_args_t a = {};
+    a.callback = crash_streak_clear;
+    a.name = "crash_clear";
+    if (esp_timer_create(&a, &t) == ESP_OK) {
+        esp_timer_start_once(t, 180ULL * 1000000ULL);
+    }
+}
+
 extern "C" void app_main(void)
 {
     initWatchdog();
@@ -247,7 +286,10 @@ extern "C" void app_main(void)
 
     ESP_LOGI(TAG, "Welcome to the Nerd*Axe - hack the planet!");
     ESP_ERROR_CHECK(nvs_flash_init());
-    events_init();
+    crash_guard_init();
+    if (!g_safe_mode) {
+        events_init();
+    }
 
     // shows and saves last reset reason
     esp_reset_reason_t reason = SYSTEM_MODULE.showLastResetReason();
@@ -429,8 +471,10 @@ extern "C" void app_main(void)
             xTaskCreatePSRAM(ASIC_result_task, "asic result", 8192, NULL, 15, NULL);
             xTaskCreatePSRAM(influx_task, "influx", 8192, NULL, 1, NULL);
             xTaskCreatePSRAM(schedule_task, "schedule", 4096, NULL, 1, NULL);
-            xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 4096, NULL, 1, NULL);
-            xTaskCreatePSRAM(lifetime_task, "lifetime", 4096, NULL, 1, NULL);
+            if (!g_safe_mode) {
+                xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 4096, NULL, 1, NULL);
+                xTaskCreatePSRAM(lifetime_task, "lifetime", 4096, NULL, 1, NULL);
+            }
             xTaskCreatePSRAM(APIs_FETCHER.taskWrapper, "apis ticker", 8192, (void *) &APIs_FETCHER, 5, NULL);
             xTaskCreatePSRAM(wifi_monitor_task, "wifi monitor", 4096, NULL, 1, NULL);
             // only with CAN hardware: on the NerdQAxe family the CAN pins are shared

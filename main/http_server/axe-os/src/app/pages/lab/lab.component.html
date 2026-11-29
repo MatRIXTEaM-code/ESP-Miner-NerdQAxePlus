@@ -259,6 +259,7 @@
 
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Events</span><span class="lab-tag">kept on the miner</span></header>
+    <div class="lab-note" *ngIf="dash?.system?.safeMode" style="color:#ff6b6b;">Safe mode: the miner crashed several times in a row after starting, so the event log, lifetime counters and health alerts are switched off. Mining and this page work normally. Unplug the power for a few seconds to leave safe mode.</div>
     <p class="lab-help">Restarts (with the reason), new best shares and health alerts, newest first. This survives reboots, so you can see what happened while you were away.</p>
     <ul class="lab-events" *ngIf="events.length">
       <li *ngFor="let e of events"><span class="lab-events__icon">{{ eventIcon(e.type) }}</span><span class="lab-events__text">{{ e.text }}</span><span class="lab-events__when">{{ eventWhen(e) }}</span></li>

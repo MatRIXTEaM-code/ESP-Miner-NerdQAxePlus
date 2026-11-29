@@ -9,6 +9,7 @@
 #include "global_state.h"
 #include "tasks/lifetime_task.h"
 #include "nvs_config.h"
+#include "safe_mode.h"
 #include "http_cors.h"
 #include "http_utils.h"
 #include "ping_task.h"
@@ -69,6 +70,7 @@ esp_err_t GET_V2_dashboard(httpd_req_t *req)
     // --- system ---
     {
         JsonObject sys = doc["system"].to<JsonObject>();
+        sys["safeMode"]     = g_safe_mode;
         sys["uptime"]       = (esp_timer_get_time() - SYSTEM_MODULE.getStartTime()) / 1000000;
         sys["lifetimeUptime"] = lifetime_uptime_s();
         sys["lifetimeShares"] = lifetime_shares();

@@ -2,6 +2,7 @@ import { IHistory } from './IHistory';
 
 export interface IDashboardV2System {
     uptime: number;
+    safeMode?: boolean;
     lifetimeUptime?: number;
     lifetimeShares?: number;
     lifetimeEnergyWh?: number;
