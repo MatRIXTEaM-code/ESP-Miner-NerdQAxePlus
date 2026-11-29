@@ -331,7 +331,7 @@ export class LabComponent implements OnInit, OnDestroy {
         const med = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
         const worst = Math.max(0, ...rates);
         if (rates.length > 1 && worst > 1 && worst > med * 3) {
-          out.push({ title: `Chip ${rates.indexOf(worst) + 1} errors ${worst.toFixed(1)}%`, text: 'One chip is far worse than the others. That points to that chip (its cooling or paste), not the settings.', tone: 'warn' });
+          out.push({ title: `Chip ${rates.indexOf(worst) + 1} errors ${worst.toFixed(1)}%`, text: 'One chip is worse than the others. If it stays that way at every voltage it is a slightly weaker chip, or has poorer cooling or paste, and no setting will fix it. Only act if it keeps getting worse.', tone: 'warn' });
         }
       }
       if (this.asic > 0) {
