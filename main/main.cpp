@@ -410,7 +410,7 @@ extern "C" void app_main(void)
             sntp.start();
 
             // we only use alerting if we are in a normal operating mode
-            if (reason == ESP_RST_TASK_WDT) {
+            if (reason == ESP_RST_TASK_WDT || (reason == ESP_RST_SW && diag_last_restart_cause() == DIAG_CAUSE_STALL)) {
                 discordAlerter.sendWatchdogAlert();
             }
 

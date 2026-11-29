@@ -145,7 +145,7 @@ bool DiscordAlerter::sendWatchdogAlert()
         return false;
     }
 
-    return enqueueMessage("Device rebooted because there was no share for more than 1h!");
+    return enqueueMessage("Device rebooted by the watchdog because no share was answered for a long time!");
 }
 
 bool DiscordAlerter::sendBlockFoundAlert(double diff, double networkDiff)

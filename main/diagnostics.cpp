@@ -54,6 +54,11 @@ void diag_boot(esp_reset_reason_t reason)
     s_rtc.uptime_s = 0;
 }
 
+uint8_t diag_last_restart_cause()
+{
+    return s_rtc.history.count ? s_rtc.history.entries[s_rtc.history.count - 1].cause : 0;
+}
+
 void diag_note_restart(uint8_t cause)
 {
     s_rtc.pending_cause = cause;

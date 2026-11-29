@@ -37,6 +37,9 @@ void diag_note_restart(uint8_t cause);
 // call once early at boot, after the reset reason is known
 void diag_boot(esp_reset_reason_t reason);
 
+// cause tag of the restart that led to this boot (DIAG_CAUSE_*), 0 if none/unknown
+uint8_t diag_last_restart_cause();
+
 // start the 10 s housekeeping task (persists uptime across soft resets,
 // tracks the peak number of open web-server sockets)
 void diag_start();
