@@ -72,6 +72,7 @@
 #define NVS_CONFIG_ALERT_DISCORD_BEST_DIFF "alrt_disc_bd_en"
 #define NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY "alrt_disc_cb_en"
 #define NVS_CONFIG_ALERT_HEALTH_ENABLE "alrt_hlth_en"   // hashrate-drop and over-temperature alerts
+#define NVS_CONFIG_ALERT_HEARTBEAT_HOURS "alrt_hb_hours"
 
 #define NVS_CONFIG_SHOW_BLOCK_FOUND_ENABLE "block_found_en"
 
@@ -361,6 +362,8 @@ namespace Config {
     inline bool isHealthAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, 0) != 0; }
     inline void setHealthAlertEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_HEALTH_ENABLE, value ? 1 : 0); }
     inline bool isDiscordCoinbaseVerifyAlertEnabled() { return cfgGetU16(NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY, 0) != 0; }
+    // mining heartbeat interval in hours, 0 = disabled
+    inline uint16_t getAlertHeartbeatHours() { return cfgGetU16(NVS_CONFIG_ALERT_HEARTBEAT_HOURS, 0); }
     inline bool isStratumKeepaliveEnabled() { return cfgGetU16(NVS_CONFIG_STRATUM_KEEPALIVE, CONFIG_STRATUM_KEEPALIVE_ENABLE_VALUE) != 0; }
     inline bool isStratumEnonceSubscribe() { return cfgGetU16(NVS_CONFIG_STRATUM_ENONCE_SUB, CONFIG_STRATUM_ENONCE_SUBSCRIBE_VALUE) != 0; }
     inline bool isStratumFallbackEnonceSubscribe() { return cfgGetU16(NVS_CONFIG_STRATUM_FALLBACK_ENONCE_SUB, CONFIG_STRATUM_FALLBACK_ENONCE_SUBSCRIBE_VALUE) != 0; }
@@ -400,6 +403,7 @@ namespace Config {
     inline void setDiscordAlertBlockFoundEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_DISCORD_BLOCK_FOUND_ENABLE, value ? 1 : 0); }
     inline void setDiscordAlertBestDiffEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_DISCORD_BEST_DIFF, value ? 1 : 0); }
     inline void setDiscordCoinbaseVerifyAlertEnabled(bool value) { cfgSetU16(NVS_CONFIG_ALERT_DISCORD_COINBASE_VERIFY, value ? 1 : 0); }
+    inline void setAlertHeartbeatHours(uint16_t value) { cfgSetU16(NVS_CONFIG_ALERT_HEARTBEAT_HOURS, value); }
     inline void setStratumKeepaliveEnabled(bool value) { cfgSetU16(NVS_CONFIG_STRATUM_KEEPALIVE, value ? 1 : 0); }
     inline void setStratumEnonceSubscribe(bool value) { cfgSetU16(NVS_CONFIG_STRATUM_ENONCE_SUB, value ? 1 : 0); }
     inline void setStratumFallbackEnonceSubscribe(bool value) { cfgSetU16(NVS_CONFIG_STRATUM_FALLBACK_ENONCE_SUB, value ? 1 : 0); }
