@@ -2,6 +2,8 @@ import { sha256Hex } from '../../utils/sha256';
 import { askBeforeRestart, setAskBeforeRestart } from '../../utils/confirm';
 import { getInputMaxA, setInputMaxA } from '../../utils/input-max';
 import { CfLabService } from '../../services/cf-lab.service';
+import { CfPrefsService, CfPrefs } from '../../services/cf-prefs.service';
+import { CfHealthService } from '../../services/cf-health.service';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, OnInit, OnDestroy } from '@angular/core';
@@ -87,6 +89,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private otpAuth: OtpAuthService,
     private cfLab: CfLabService,
+    public cfPrefs: CfPrefsService,
+    public cfHealth: CfHealthService,
   ) {
     this.info$ = this.systemService.getSettingsV2().pipe(
       shareReplay({ refCount: true, bufferSize: 1 })
@@ -258,6 +262,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     } finally { this.backupBusy = false; }
   }
 
+  public setPref(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, (ev.target as HTMLInputElement).checked as never); }
   public inputMaxA = getInputMaxA();
   public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }
 

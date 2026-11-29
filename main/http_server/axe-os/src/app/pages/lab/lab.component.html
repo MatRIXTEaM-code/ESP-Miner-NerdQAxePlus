@@ -230,6 +230,24 @@
       <div class="lab-tile"><span>Average wait</span><b>{{ yearsToBlock }}<i> years</i></b></div>
       <div class="lab-tile" title="Your best share ever as a percentage of what a block needs."><span>Best share vs block</span><b>{{ bestVsNetwork | number:'1.4-4' }}<i> %</i></b></div>
     </div>
+    <div class="lab-jackpot" *ngIf="netDiff > 0 && bestDiffNow > 0" title="Log scale from the pool's share difficulty up to the difficulty of a whole block">
+      <div class="lab-jackpot__label"><span>Your best share: <b>{{ fmtDiff(bestDiffNow) }}</b></span><span>A block needs: <b>{{ fmtDiff(netDiff) }}</b></span></div>
+      <div class="lab-jackpot__bar"><div class="lab-jackpot__fill" [style.width.%]="jackpotPct"></div><span class="lab-jackpot__mark" [style.left.%]="jackpotPct"></span></div>
+    </div>
+    <ng-container *ngIf="(prefs.prefs$ | async)?.market; else marketOff">
+      <div class="lab-tiles" *ngIf="btcPrice > 0 || (market.retarget$ | async)">
+        <div class="lab-tile" *ngIf="btcPrice > 0" title="Average expected return per day: your chance of a block each day times the block reward, at today's price. It is an average over a very long time, not what you will see in practice."><span>Expected return per day</span><b>{{ fiat.symbol }}{{ expectedReturnDay | number:'1.4-4' }}</b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0"><span>Electricity per day</span><b>{{ currency }}{{ costDay | number:'1.2-2' }}</b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0" title="Expected return as a percentage of what the electricity costs"><span>Return vs cost</span><b>{{ returnVsCostPct | number:'1.4-4' }}<i> %</i></b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0"><span>Bitcoin price</span><b>{{ fiat.symbol }}{{ btcPrice | number:'1.0-0' }}</b></div>
+        <ng-container *ngIf="market.retarget$ | async as rt">
+          <div class="lab-tile"><span>Next difficulty change</span><b>{{ rt.difficultyChange > 0 ? '+' : '' }}{{ rt.difficultyChange | number:'1.1-1' }}<i> %</i></b></div>
+          <div class="lab-tile"><span>Retarget in</span><b>{{ retargetText(rt.remainingTime) }}</b></div>
+        </ng-container>
+      </div>
+      <div class="lab-note" *ngIf="market.failed$ | async">Could not reach the market data service from this browser.</div>
+    </ng-container>
+    <ng-template #marketOff><div class="lab-note">Price, expected return and the difficulty countdown are off. Turn them on under Settings &rarr; Display and notifications.</div></ng-template>
     <div class="lab-tiles" *ngIf="(dash?.system?.lifetimeUptime || 0) > 0">
       <div class="lab-tile"><span>Total running time</span><b>{{ lifeDays | number:'1.1-1' }}<i> days</i></b></div>
       <div class="lab-tile"><span>Shares accepted, ever</span><b>{{ (dash?.system?.lifetimeShares || 0) | number:'1.0-0' }}</b></div>
@@ -237,6 +255,17 @@
       <div class="lab-tile"><span>Electricity cost, ever</span><b>{{ currency }}{{ lifeCost | number:'1.2-2' }}</b></div>
     </div>
     <div class="lab-note" *ngIf="!((dash?.system?.lifetimeUptime || 0) > 0)">Lifetime totals start counting from this firmware and appear after the first 30 minutes.</div>
+  </section>
+
+  <section class="lab-panel">
+    <header class="lab-panel__head"><span>Events</span><span class="lab-tag">kept on the miner</span></header>
+    <p class="lab-help">Restarts (with the reason), new best shares and health alerts, newest first. This survives reboots, so you can see what happened while you were away.</p>
+    <ul class="lab-events" *ngIf="events.length">
+      <li *ngFor="let e of events"><span class="lab-events__icon">{{ eventIcon(e.type) }}</span><span class="lab-events__text">{{ e.text }}</span><span class="lab-events__when">{{ eventWhen(e) }}</span></li>
+    </ul>
+    <div class="lab-note" *ngIf="!events.length && !eventsFailed">Nothing logged yet.</div>
+    <div class="lab-note" *ngIf="eventsFailed">The event log needs the matching firmware.</div>
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadEvents()">Refresh</button></div>
   </section>
 
   <section class="lab-panel">

@@ -1,4 +1,7 @@
+#include <stdio.h>
 #include "esp_log.h"
+#include "esp_system.h"
+#include "events.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -38,6 +41,23 @@ void lifetime_task(void *pvParameters)
     s_baseMwh    = Config::cfgGetU64(LIFE_KEY_MWH, 0);
     ESP_LOGI(TAG, "lifetime so far: %llu s, %llu shares, %.1f Wh", (unsigned long long) s_baseUptime, (unsigned long long) s_baseShares, (double) s_baseMwh / 1000.0);
 
+    {
+        const char *why = "unknown";
+        switch (esp_reset_reason()) {
+            case ESP_RST_POWERON: why = "power on"; break;
+            case ESP_RST_SW: why = "software restart"; break;
+            case ESP_RST_PANIC: why = "crash (panic)"; break;
+            case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: why = "watchdog"; break;
+            case ESP_RST_BROWNOUT: why = "brownout"; break;
+            case ESP_RST_EXT: why = "external reset"; break;
+            default: break;
+        }
+        char t[64];
+        snprintf(t, sizeof(t), "Started (%s)", why);
+        events_add("boot", t);
+    }
+    double lastBest = -1.0;
+
     int64_t last = esp_timer_get_time();
     int ticks = 0;
     while (true) {
@@ -49,6 +69,15 @@ void lifetime_task(void *pvParameters)
         float w = POWER_MANAGEMENT_MODULE.isShutdown() ? 0.0f : POWER_MANAGEMENT_MODULE.getPower();
         if (w > 0.0f && w < 1000.0f) {
             s_sessionMwh += (double) w * dt / 3.6;   // W x s -> mWh
+        }
+        if (STRATUM_MANAGER) {
+            double b = (double) STRATUM_MANAGER->getBestDiff();
+            if (lastBest >= 0.0 && b > lastBest) {
+                char t[64];
+                snprintf(t, sizeof(t), "New best share: %.4g", b);
+                events_add("best", t);
+            }
+            lastBest = b;
         }
         if (++ticks >= LIFE_SAVE_EVERY) {
             ticks = 0;

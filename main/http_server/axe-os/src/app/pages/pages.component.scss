@@ -30,3 +30,17 @@
 .cf-health__btn:hover, .cf-health__btn.on { background:rgba(34,211,238,0.14); color:#fff; }
 .cf-health__id { color:#7fd8e8; text-transform:none; letter-spacing:0.04em; } .cf-health__id b { color:#fff; margin-right:0.3rem; }
 .cf-health__bad { color:#ef4444; }
+
+/* New best share banner */
+.cf-celebrate {
+  position: fixed; top: 76px; right: 20px; z-index: 2000; display: flex; gap: 12px; align-items: center;
+  padding: 12px 18px; border: 1px solid var(--cf-accent, #26d4ff); border-radius: 4px; cursor: pointer;
+  background: rgba(8, 20, 28, 0.94); color: #e8f7ff; box-shadow: 0 0 22px rgba(38, 212, 255, 0.45);
+  animation: cf-celebrate-in 0.5s ease-out, cf-celebrate-glow 2s ease-in-out infinite alternate;
+  &__spark { font-size: 1.8rem; color: #ffd54a; text-shadow: 0 0 10px rgba(255, 213, 74, 0.8); }
+  span { opacity: 0.85; font-size: 0.85rem; }
+}
+@keyframes cf-celebrate-in { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cf-celebrate-glow { from { box-shadow: 0 0 10px rgba(38, 212, 255, 0.3); } to { box-shadow: 0 0 26px rgba(255, 213, 74, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .cf-celebrate { animation: none; } }
+.cf-health.cf-nochips .cf-health__bad { display: none; }

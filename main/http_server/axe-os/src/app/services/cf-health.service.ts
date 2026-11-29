@@ -1,5 +1,7 @@
 import { Injectable, NgZone } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
+import { CfPrefsService } from './cf-prefs.service';
+import { fmtDiff } from '../utils/format-diff';
 
 export type CfLinkState = 'live' | 'stale' | 'offline';
 
@@ -35,7 +37,12 @@ export class CfHealthService {
   private bc?: BroadcastChannel;
   private started = false;
 
-  constructor(private zone: NgZone) {
+  /** Fires when the miner's all-time best share improves (never on the first poll after the page opens). */
+  public readonly best$ = new Subject<{ value: number; at: number }>();
+  private lastBest = -1;
+  private lastStallNote = 0;
+
+  constructor(private zone: NgZone, private prefs: CfPrefsService) {
     try { this.notifyOn$.next(localStorage.getItem('cfNotify') === '1' && 'Notification' in window && Notification.permission === 'granted'); } catch { /* ignore */ }
   }
 
@@ -71,6 +78,39 @@ export class CfHealthService {
       if (Math.abs(hw - this.hwErr$.value) > 0.05) { this.hwErr$.next(hw); }
       this.checkDrift(d);
       this.checkStall(d);
+      this.checkBest(d);
+    } catch { /* ignore */ }
+  }
+
+  private checkBest(d: any): void {
+    const b = Number(d?.performance?.bestDiff);
+    if (!Number.isFinite(b) || b <= 0) { return; }
+    if (this.lastBest < 0) { this.lastBest = b; return; }
+    if (b <= this.lastBest) { return; }
+    this.lastBest = b;
+    const p = this.prefs.value;
+    this.zone.run(() => this.best$.next({ value: b, at: Date.now() }));
+    if (p.sound) { this.chime(); }
+    if (this.notifyOn$.value && p.notifyBest) {
+      try { new Notification('New best share', { body: `${fmtDiff(b)} difficulty: your highest yet.` }); } catch { /* ignore */ }
+    }
+  }
+
+  private chime(): void {
+    try {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!Ctx) { return; }
+      const ctx = new Ctx();
+      [660, 880, 1175].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.12 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.12 + 0.3);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime + i * 0.12); o.stop(ctx.currentTime + i * 0.12 + 0.32);
+      });
+      setTimeout(() => { try { ctx.close(); } catch { /* ignore */ } }, 1500);
     } catch { /* ignore */ }
   }
 
@@ -87,7 +127,13 @@ export class CfHealthService {
     }
     const min = Math.floor((now - this.lastShareAt) / 60000);
     const out = min >= 8 ? min : 0;
-    if (out !== this.stall$.value) { this.stall$.next(out); }
+    if (out !== this.stall$.value) {
+      this.stall$.next(out);
+      if (out > 0 && this.notifyOn$.value && this.prefs.value.notifyProblems && now - this.lastStallNote > 3600000) {
+        this.lastStallNote = now;
+        try { new Notification('NerdQAxe++', { body: `No share accepted for ${out} minutes.` }); } catch { /* ignore */ }
+      }
+    }
   }
 
   /** Compare live J/TH (1 h average) with the Lab's best matching measurement. Needs ~1 h of uptime and 30 bad polls in a row. */

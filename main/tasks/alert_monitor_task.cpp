@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "esp_log.h"
+#include "events.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -47,6 +48,7 @@ void alert_monitor_task(void *pvParameters)
             if (h1 > 0.0 && h10 < h1 * 0.6 && (lastDrop == 0 || now - lastDrop > MON_COOLDOWN_S)) {
                 snprintf(text, sizeof(text), "Hashrate dropped: 10 min average %.2f TH/s, 1 h average %.2f TH/s", h10 / 1000.0, h1 / 1000.0);
                 ESP_LOGW(TAG, "%s", text);
+                events_add("alert", text);
                 discordAlerter.sendHealthAlert(text);
                 lastDrop = now;
             }
@@ -56,7 +58,8 @@ void alert_monitor_task(void *pvParameters)
         if (t >= MON_HOT_ASIC_C && (lastHot == 0 || now - lastHot > MON_COOLDOWN_S)) {
             snprintf(text, sizeof(text), "ASIC temperature is %.1f C", t);
             ESP_LOGW(TAG, "%s", text);
-            discordAlerter.sendHealthAlert(text);
+            events_add("alert", text);
+                discordAlerter.sendHealthAlert(text);
             lastHot = now;
         }
 
@@ -64,7 +67,8 @@ void alert_monitor_task(void *pvParameters)
         if (vr >= MON_HOT_VR_C && (lastVr == 0 || now - lastVr > MON_COOLDOWN_S)) {
             snprintf(text, sizeof(text), "Voltage regulator temperature is %.1f C", vr);
             ESP_LOGW(TAG, "%s", text);
-            discordAlerter.sendHealthAlert(text);
+            events_add("alert", text);
+                discordAlerter.sendHealthAlert(text);
             lastVr = now;
         }
 
@@ -85,7 +89,8 @@ void alert_monitor_task(void *pvParameters)
                 if (chipStreak[i] >= MON_CHIP_NEED && (lastChip[i] == 0 || now - lastChip[i] > MON_CHIP_COOLDOWN_S)) {
                     snprintf(text, sizeof(text), "ASIC chip #%d has made %.1f%% hardware errors for over 30 minutes (the other chips average %.1f%%). Check its heatsink contact and paste.", i + 1, pct[i], others);
                     ESP_LOGW(TAG, "%s", text);
-                    discordAlerter.sendHealthAlert(text);
+                    events_add("alert", text);
+                discordAlerter.sendHealthAlert(text);
                     lastChip[i] = now;
                 }
             }

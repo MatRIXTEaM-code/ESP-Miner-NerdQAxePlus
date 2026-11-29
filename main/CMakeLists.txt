@@ -82,6 +82,8 @@ SRCS
     "./tasks/schedule_task.cpp"
     "./tasks/alert_monitor_task.cpp"
     "./tasks/lifetime_task.cpp"
+    "./events.cpp"
+    "./http_server/v2/handler_v2_events.cpp"
     "./tasks/ping_task.cpp"
     "./tasks/power_management_task.cpp"
     "./tasks/hashrate_monitor_task.cpp"

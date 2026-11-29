@@ -1,7 +1,7 @@
 <ngx-one-column-layout>
     <nb-menu [items]="menu"></nb-menu>
     <div class="cf-hero-wrap" *ngIf="isCopyForge">
-        <div class="cf-health" [ngClass]="health.state$ | async">
+        <div class="cf-health" [ngClass]="health.state$ | async" [class.cf-nochips]="!(prefs.prefs$ | async)?.chips">
             <span class="cf-health__dot"></span>
             <span class="cf-health__state">{{ (health.state$ | async) === 'live' ? 'LIVE' : (health.state$ | async) === 'stale' ? 'STALE' : 'OFFLINE' }}</span>
             <span class="cf-health__id" *ngIf="minerName || minerPool"><b>{{ minerName }}</b> {{ minerHost }}<ng-container *ngIf="minerPool"> &rarr; {{ minerPool }}</ng-container></span>
@@ -40,6 +40,10 @@
             </div>
             <span class="cf-hero__bar" aria-hidden="true"></span>
         </div>
+    </div>
+    <div class="cf-celebrate" *ngIf="celebrate" role="status" (click)="celebrate = null">
+        <span class="cf-celebrate__spark" aria-hidden="true">&#9733;</span>
+        <div><b>New best share</b><br><span>{{ celebrate.text }} difficulty, your highest yet</span></div>
     </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>

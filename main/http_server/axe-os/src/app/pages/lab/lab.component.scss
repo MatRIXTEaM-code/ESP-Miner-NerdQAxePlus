@@ -105,3 +105,15 @@
 .lab-check-line { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; font-size: 0.8rem; }
 .lab-span { grid-column: 1 / -1; }
 .lab-tile--in input { width: 100%; background: #0e1c27; color: #fff; border: 1px solid #1f4150; padding: 0.25rem 0.4rem; font: inherit; }
+
+.lab-jackpot { margin: 0.8rem 0; }
+.lab-jackpot__label { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.85; margin-bottom: 4px; }
+.lab-jackpot__bar { position: relative; height: 10px; border: 1px solid rgba(38, 212, 255, 0.5); background: rgba(38, 212, 255, 0.08); }
+.lab-jackpot__fill { height: 100%; background: linear-gradient(90deg, rgba(38, 212, 255, 0.35), rgba(255, 213, 74, 0.85)); }
+.lab-jackpot__mark { position: absolute; top: -4px; width: 2px; height: 16px; background: #ffd54a; box-shadow: 0 0 8px #ffd54a; transform: translateX(-1px); }
+
+.lab-events { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.lab-events li { display: flex; gap: .6rem; align-items: baseline; padding: .35rem 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+.lab-events__icon { width: 1.2rem; text-align: center; opacity: .8; }
+.lab-events__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-events__when { font-size: .75rem; opacity: .65; white-space: nowrap; }

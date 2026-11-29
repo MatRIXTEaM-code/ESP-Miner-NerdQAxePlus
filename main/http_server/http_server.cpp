@@ -16,6 +16,7 @@
 #include "handler_influx.h"
 #include "handler_can_swarm.h"
 #include "v2/handler_v2_dashboard.h"
+#include "v2/handler_v2_events.h"
 #include "v2/handler_v2_settings.h"
 #include "v2/handler_v2_identify.h"
 #include "v2/handler_v2_system.h"
@@ -148,7 +149,7 @@ esp_err_t start_rest_server(void * pvParameters)
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn = httpd_uri_match_wildcard;
-    config.max_uri_handlers = 56;
+    config.max_uri_handlers = 60;
     config.lru_purge_enable = true;
     config.max_open_sockets = 10;
     config.stack_size = 12288;
@@ -219,6 +220,14 @@ esp_err_t start_rest_server(void * pvParameters)
     httpd_uri_t v2_dashboard_options_uri = {
         .uri = "/api/v2/dashboard", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
     httpd_register_uri_handler(http_server, &v2_dashboard_options_uri);
+
+    httpd_uri_t v2_events_get_uri = {
+        .uri = "/api/v2/events", .method = HTTP_GET, .handler = GET_V2_events, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &v2_events_get_uri);
+
+    httpd_uri_t v2_events_options_uri = {
+        .uri = "/api/v2/events", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
+    httpd_register_uri_handler(http_server, &v2_events_options_uri);
 
     httpd_uri_t v2_power_post = {
         .uri = "/api/v2/power", .method = HTTP_POST, .handler = POST_V2_power, .user_ctx = rest_context};

@@ -212,6 +212,10 @@ export class SystemService {
     return this.httpClient.get<IDashboardV2>('/api/v2/dashboard', { params });
   }
 
+  public getEvents(): Observable<{ epoch: number; uptime: number; type: string; text: string }[]> {
+    return this.httpClient.get<{ epoch: number; uptime: number; type: string; text: string }[]>('/api/v2/events');
+  }
+
   public getAsicInfo(uri: string = ''): Observable<AsicInfo> {
     return this.httpClient.get<AsicInfo>(`${uri}/api/system/asic`);
   }

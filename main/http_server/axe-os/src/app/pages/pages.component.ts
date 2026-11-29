@@ -8,6 +8,8 @@ import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
 import { CfHealthService } from '../services/cf-health.service';
 import { CfLabService } from '../services/cf-lab.service';
+import { CfPrefsService } from '../services/cf-prefs.service';
+import { fmtDiff } from '../utils/format-diff';
 
 @Component({
     selector: 'ngx-pages',
@@ -51,7 +53,13 @@ import { CfLabService } from '../services/cf-lab.service';
         private themeService: NbThemeService,
         public health: CfHealthService,
         public lab: CfLabService,
+        public prefs: CfPrefsService,
     ) {}
+
+    /** New-best-share banner. */
+    celebrate: { text: string } | null = null;
+    private celebrateTimer?: any;
+    private bestSub?: Subscription;
 
     ngOnInit(): void {
         // Build the menu synchronously first so nb-menu initialises with real
@@ -65,6 +73,12 @@ import { CfLabService } from '../services/cf-lab.service';
         });
         this.updateHero();
         this.health.start();
+        this.bestSub = this.health.best$.subscribe(b => {
+            if (!this.prefs.value.celebrate) { return; }
+            this.celebrate = { text: fmtDiff(b.value) };
+            clearTimeout(this.celebrateTimer);
+            this.celebrateTimer = setTimeout(() => { this.celebrate = null; }, 9000);
+        });
 
         this.http.get<IIdentifyV2>('/api/v2/identify').pipe(
             catchError(() => of(null))
@@ -97,6 +111,8 @@ import { CfLabService } from '../services/cf-lab.service';
         this.langSub?.unsubscribe();
         this.routerSub?.unsubscribe();
         this.themeSub?.unsubscribe();
+        this.bestSub?.unsubscribe();
+        clearTimeout(this.celebrateTimer);
     }
 
     private updateHero(): void {

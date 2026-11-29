@@ -4,6 +4,9 @@ import { Subscription, firstValueFrom, timer } from 'rxjs';
 import { SystemService } from '../../services/system.service';
 import { hwErrPctOf, CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
 import { IDashboardV2 } from '../../models/IDashboardV2';
+import { CfMarketService } from '../../services/cf-market.service';
+import { CfPrefsService } from '../../services/cf-prefs.service';
+import { fmtDiff } from '../../utils/format-diff';
 
 @Component({
   selector: 'app-lab',
@@ -42,9 +45,24 @@ export class LabComponent implements OnInit, OnDestroy {
 
   private subs: Subscription[] = [];
 
-  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService) {}
+  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService) {}
+  public fmtDiff = fmtDiff;
+  public events: { epoch: number; uptime: number; type: string; text: string }[] = [];
+  public eventsFailed = false;
+  public loadEvents(): void {
+    this.system.getEvents().subscribe({
+      next: e => { this.events = [...e].reverse(); this.eventsFailed = false; },
+      error: () => { this.eventsFailed = true; }
+    });
+  }
+  public eventWhen(e: { epoch: number; uptime: number }): string {
+    if (e.epoch > 0) { return new Date(e.epoch * 1000).toLocaleString(); }
+    return 'up ' + Math.floor(e.uptime / 60) + ' min into that run';
+  }
+  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : '\u26A0'; }
 
   ngOnInit(): void {
+    this.loadEvents();
     this.subs.push(this.lab.state$.subscribe(s => this.state = s));
     this.subs.push(this.lab.results$.subscribe(r => this.results = r));
     this.subs.push(this.lab.pending$.subscribe(p => this.pending = p));
@@ -366,6 +384,30 @@ export class LabComponent implements OnInit, OnDestroy {
     return y >= 100 ? Math.round(y).toLocaleString('en-GB') : y.toFixed(1);
   }
   public get bestVsNetwork(): number { return this.netDiff > 0 ? ((Number(this.dash?.performance.bestDiff) || 0) / this.netDiff) * 100 : 0; }
+  /** 0-100: where your best share sits between the pool's share difficulty and a whole block (log scale). */
+  public get jackpotPct(): number {
+    const best = Number(this.dash?.performance.bestDiff) || 0;
+    const pd = Number(this.dash?.stratum?.pools?.find(x => (x as any).connected)?.poolDifficulty) || 1000;
+    if (best <= 0 || this.netDiff <= pd) { return 0; }
+    return Math.max(0, Math.min(100, ((Math.log10(best) - Math.log10(pd)) / (Math.log10(this.netDiff) - Math.log10(pd))) * 100));
+  }
+  public get bestDiffNow(): number { return Number(this.dash?.performance.bestDiff) || 0; }
+  public get fiat(): { code: string; symbol: string } {
+    const c = String(this.currency || '');
+    return c.includes('$') ? { code: 'USD', symbol: '$' } : c.includes('€') ? { code: 'EUR', symbol: '€' } : { code: 'GBP', symbol: '£' };
+  }
+  public get btcPrice(): number { return Number(this.market.prices$.value?.[this.fiat.code]) || 0; }
+  public get rewardBtc(): number {
+    const sats = Number(this.dash?.coinbase?.blockHeaders?.find(x => Number(x.coinbaseValueTotalSatoshis) > 0)?.coinbaseValueTotalSatoshis) || 312500000;
+    return sats / 1e8;
+  }
+  /** Expected (average) return per day = chance per day x block reward. */
+  public get expectedReturnDay(): number { return this.lambdaPerSec * 86400 * this.rewardBtc * this.btcPrice; }
+  public get returnVsCostPct(): number { return this.costDay > 0 ? (this.expectedReturnDay / this.costDay) * 100 : 0; }
+  public retargetText(ms: number): string {
+    const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000);
+    return d > 0 ? `${d} d ${h} h` : `${h} h`;
+  }
   public get lifeDays(): number { return (Number(this.dash?.system.lifetimeUptime) || 0) / 86400; }
   public get lifeKwh(): number { return (Number(this.dash?.system.lifetimeEnergyWh) || 0) / 1000; }
   public get lifeCost(): number { return (this.lifeKwh / this.wallFactor) * this.price; }
