@@ -7,6 +7,7 @@ import { catchError, filter } from 'rxjs/operators';
 import { of, Subscription } from 'rxjs';
 import { IIdentifyV2 } from '../models/IIdentifyV2';
 import { NbToastrService } from '@nebular/theme';
+import { SystemService } from '../services/system.service';
 import { CfHealthService } from '../services/cf-health.service';
 import { CfLabService } from '../services/cf-lab.service';
 import { CfPrefsService } from '../services/cf-prefs.service';
@@ -56,6 +57,7 @@ import { fmtDiff } from '../utils/format-diff';
         public lab: CfLabService,
         public prefs: CfPrefsService,
         private toastr: NbToastrService,
+        private sys: SystemService,
     ) {}
 
     /** One-tap profile switcher (profiles are the ones saved in the Lab, kept in this browser). */
@@ -101,6 +103,8 @@ import { fmtDiff } from '../utils/format-diff';
         });
         this.updateHero();
         this.health.start();
+        this.pullDaily();
+        this.dailyTimer = setInterval(() => this.pullDaily(), 3 * 3600 * 1000);
         this.loadProfiles();
         this.bestSub = this.health.best$.subscribe(b => {
             if (!this.prefs.value.celebrate) { return; }
@@ -142,6 +146,13 @@ import { fmtDiff } from '../utils/format-diff';
         this.themeSub?.unsubscribe();
         this.bestSub?.unsubscribe();
         clearTimeout(this.celebrateTimer);
+        clearInterval(this.dailyTimer);
+    }
+
+    private dailyTimer?: any;
+    /** The miner's daily log feeds the maintenance-due check; fetched now and every 3 hours. */
+    private pullDaily(): void {
+        this.sys.getDaily().subscribe({ next: d => this.health.setDaily(d as any), error: () => { /* older firmware */ } });
     }
 
     private updateHero(): void {

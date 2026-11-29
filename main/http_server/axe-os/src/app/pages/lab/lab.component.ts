@@ -49,6 +49,62 @@ export class LabComponent implements OnInit, OnDestroy {
   public fmtDiff = fmtDiff;
   public events: { epoch: number; uptime: number; type: string; text: string }[] = [];
   public eventsFailed = false;
+  // ── solo odds and mining control, from the live dashboard ──
+  public live: { ghs: number; netDiff: number; shutdown: boolean } | null = null;
+  public pauseBusy = false;
+  public capW = 0;
+  public autoTune = false;
+  public guardBusy = false;
+  public loadGuards(): void {
+    this.system.getSettingsV2().subscribe({ next: st => { this.capW = Number((st as any).powerCapW) || 0; this.autoTune = !!(st as any).autoTune; }, error: () => { /* older firmware */ } });
+  }
+  public async saveGuards(): Promise<void> {
+    const cap = Math.round(Number(this.capW) || 0);
+    if (cap !== 0 && (cap < 15 || cap > 300)) { this.toastr.warning('Power cap must be 0 (off) or between 15 and 300 W.', 'Check the value'); return; }
+    this.guardBusy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { return; }
+      await firstValueFrom(this.system.updateSettingsV2('', { powerCapW: cap, autoTune: this.autoTune }));
+      this.toastr.success(cap ? `Power cap ${cap} W, auto-tune ${this.autoTune ? 'on' : 'off'}.` : `No power cap, auto-tune ${this.autoTune ? 'on' : 'off'}.`, 'Saved');
+    } catch { this.toastr.danger('The miner did not accept the settings (needs the matching firmware).', 'Failed'); }
+    finally { this.guardBusy = false; }
+  }
+  public loadLive(): void {
+    this.system.getDashboardV2WithSpan().subscribe({
+      next: d => {
+        const pools: any[] = (d as any)?.stratum?.pools || [];
+        const nd = Number((pools.find(p => p?.active) || pools[0])?.networkDifficulty) || pools.map(p => Number(p?.networkDifficulty) || 0).find(x => x > 0) || 0;
+        this.live = { ghs: Number((d as any)?.performance?.hashRate10m) || 0, netDiff: nd, shutdown: !!(d as any)?.system?.shutdown };
+      },
+      error: () => { /* keep the last values */ }
+    });
+  }
+  /** Chance of at least one block over the given days: 1 - exp(-hashes / (difficulty * 2^32)). */
+  public oddsOver(days: number): number {
+    if (!this.live || this.live.netDiff <= 0 || this.live.ghs <= 0) { return 0; }
+    return -Math.expm1(-(this.live.ghs * 1e9 * 86400 * days) / (this.live.netDiff * 4294967296));
+  }
+  public fmtOdds(p: number): string {
+    if (p <= 0) { return 'n/a'; }
+    const one = 1 / p;
+    return p >= 0.01 ? `${(p * 100).toFixed(1)}%` : `1 in ${one >= 1e6 ? (one / 1e6).toFixed(1) + ' million' : Math.round(one).toLocaleString()}`;
+  }
+  public get expectedYears(): number {
+    if (!this.live || this.live.netDiff <= 0 || this.live.ghs <= 0) { return 0; }
+    return (this.live.netDiff * 4294967296) / (this.live.ghs * 1e9) / 86400 / 365.25;
+  }
+  public async pauseResume(): Promise<void> {
+    if (!this.live || this.pauseBusy) { return; }
+    const pausing = !this.live.shutdown;
+    if (!confirm(pausing ? 'Pause mining? The ASICs switch off until you press Resume.' : 'Resume mining? The miner restarts (about a minute).')) { return; }
+    this.pauseBusy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { return; }
+      await firstValueFrom(pausing ? this.system.shutdown('') : this.system.restart(''));
+      this.toastr.success(pausing ? 'Mining paused.' : 'Restarting, mining resumes shortly.', pausing ? 'Paused' : 'Resuming');
+    } catch { this.toastr.danger('The miner did not accept the request.', 'Failed'); }
+    finally { this.pauseBusy = false; setTimeout(() => this.loadLive(), 4000); }
+  }
   // ── long-term daily log kept on the miner (up to 90 days) ──
   public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; today?: boolean }[] = [];
   public dailyFailed = false;
@@ -89,11 +145,13 @@ export class LabComponent implements OnInit, OnDestroy {
     if (e.epoch > 0) { return new Date(e.epoch * 1000).toLocaleString(); }
     return 'up ' + Math.floor(e.uptime / 60) + ' min into that run';
   }
-  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : t === 'network' ? '\u21C4' : '\u26A0'; }
+  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : t === 'network' ? '\u21C4' : t === 'setting' ? '\u2699' : '\u26A0'; }
 
   ngOnInit(): void {
     this.loadEvents();
     this.loadDaily();
+    this.loadLive();
+    this.loadGuards();
     this.subs.push(this.lab.state$.subscribe(s => this.state = s));
     this.subs.push(this.lab.results$.subscribe(r => this.results = r));
     this.subs.push(this.lab.pending$.subscribe(p => this.pending = p));

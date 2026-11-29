@@ -1,3 +1,5 @@
+#include "events.h"
+#include "esp_timer.h"
 #include "handler_v2_settings.h"
 
 #include <math.h>
@@ -165,6 +167,8 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
     doc["schedEnabled"] = Config::isScheduleEnabled() ? 1 : 0;
     doc["schedStart"]   = Config::getScheduleStart();
     doc["schedEnd"]     = Config::getScheduleEnd();
+    doc["powerCapW"]     = Config::getPowerCap();
+    doc["autoTune"]      = Config::isAutoTune() ? 1 : 0;
     doc["ecoWinEnabled"] = Config::isEcoWinEnabled() ? 1 : 0;
     doc["ecoWinStart"]   = Config::getEcoWinStart();
     doc["ecoWinEnd"]     = Config::getEcoWinEnd();
@@ -243,6 +247,8 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     }
 
     // --- ASIC settings ---
+    // remember what was running so the events log can say "600 MHz / 1130 mV -> 575 MHz / 1100 mV"
+    const uint16_t prevFreq = Config::getAsicFrequency(0), prevVolt = Config::getAsicVoltage(0);
     if (doc["coreVoltage"].is<uint16_t>()) {
         uint16_t v = doc["coreVoltage"].as<uint16_t>();
         if (v > 0) Config::setAsicVoltage(v);
@@ -250,6 +256,23 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     if (doc["frequency"].is<uint16_t>()) {
         uint16_t f = doc["frequency"].as<uint16_t>();
         if (f > 0) Config::setAsicFrequency(f);
+    }
+    {
+        // a sweep makes many changes: within 15 minutes keep the first "from" and show the latest "to"
+        static uint16_t s_fromF = 0, s_fromV = 0;
+        static int64_t s_lastUs = 0;
+        uint16_t nf = Config::getAsicFrequency(0), nv = Config::getAsicVoltage(0);
+        if ((nf != prevFreq || nv != prevVolt) && prevFreq > 0 && prevVolt > 0) {
+            int64_t nowUs = esp_timer_get_time();
+            if (s_fromF == 0 || nowUs - s_lastUs > 15LL * 60 * 1000000) { s_fromF = prevFreq; s_fromV = prevVolt; }
+            s_lastUs = nowUs;
+            if (nf == s_fromF && nv == s_fromV) { s_fromF = 0; }   // back where it started: nothing to report
+            else {
+                char t[64];
+                snprintf(t, sizeof(t), "Settings: %u MHz / %u mV -> %u MHz / %u mV", s_fromF, s_fromV, nf, nv);
+                events_add("setting", t);
+            }
+        }
     }
     if (doc["jobInterval"].is<uint16_t>()) {
         uint16_t ji = doc["jobInterval"].as<uint16_t>();
@@ -273,6 +296,13 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
         Config::setScheduleEnd(doc["schedEnd"].as<uint16_t>());
     }
     // --- eco window ---
+    if (doc["powerCapW"].is<uint16_t>()) {
+        uint16_t pc = doc["powerCapW"].as<uint16_t>();
+        if (pc == 0 || (pc >= 15 && pc <= 300)) Config::setPowerCap(pc);
+    }
+    if (doc["autoTune"].is<bool>()) {
+        Config::setAutoTune(doc["autoTune"].as<bool>());
+    }
     if (doc["ecoWinEnabled"].is<bool>()) {
         Config::setEcoWinEnabled(doc["ecoWinEnabled"].as<bool>());
     }

@@ -33,6 +33,11 @@ export class CfHealthService {
   /** Plain-language problems found in the dashboard data the UI already polls (no extra requests). */
   public readonly problems$ = new BehaviorSubject<string[]>([]);
   private fanSeen = new Set<number>();
+  /** 0-100 overall health and the plain-language reasons it is below 100. */
+  public readonly score$ = new BehaviorSubject<{ score: number; why: string[] }>({ score: 100, why: [] });
+  private maintenance = '';
+  private chipNote = '';
+  private lastD: any = null;
   private lowSince = 0;
 
   private lastOk = Date.now();
@@ -84,6 +89,7 @@ export class CfHealthService {
       this.checkDrift(d);
       this.checkStall(d);
       this.checkBest(d);
+      this.lastD = d;
       this.checkProblems(d);
     } catch { /* ignore */ }
   }
@@ -114,8 +120,68 @@ export class CfHealthService {
       if (rpm > 0) { this.fanSeen.add(i); }
       else if (this.fanSeen.has(i) && (Number(f?.speed) || 0) > 20) { out.push(`Fan ${i + 1} has stopped turning.`); }
     });
+    // one chip far worse than its siblings: seating, paste or local cooling, not the settings
+    this.chipNote = '';
+    const chips: { hashRate: number; errorHashRate: number }[] = d?.performance?.chips || [];
+    if (up > 600 && chips.length >= 3) {
+      const pct = chips.map(c => { const t = (Number(c.hashRate) || 0) + (Number(c.errorHashRate) || 0); return t > 0 ? (Number(c.errorHashRate) || 0) / t * 100 : 0; });
+      let worst = 0; pct.forEach((v, i) => { if (v > pct[worst]) { worst = i; } });
+      const others = pct.filter((_, i) => i !== worst).sort((a, b) => a - b);
+      const med = others[Math.floor(others.length / 2)];
+      if (pct[worst] >= 1.5 && pct[worst] > Math.max(0.3, med) * 3) {
+        this.chipNote = `Chip #${worst + 1} has ${pct[worst].toFixed(1)}% hardware errors, the others about ${med.toFixed(1)}%. Re-seat its heatsink or re-paste it.`;
+        out.push(this.chipNote);
+      }
+    }
+    if (this.maintenance) { out.push(this.maintenance); }
+    this.updateScore(d, out, up);
     const prev = this.problems$.value;
     if (out.length !== prev.length || out.some((x, i) => x !== prev[i])) { this.zone.run(() => this.problems$.next(out)); }
+  }
+
+  /** Health score: starts at 100, each finding takes points off and says why. */
+  private updateScore(d: any, problems: string[], up: number): void {
+    let sc = 100; const why: string[] = [];
+    const sub = (n: number, t: string) => { sc -= n; why.push(`-${n} ${t}`); };
+    if (d?.system?.shutdown) { this.zone.run(() => this.score$.next({ score: 0, why: ['Miner is shut down'] })); return; }
+    if (d?.system?.safeMode) { sub(15, 'running in safe mode after repeated crashes'); }
+    const pools = d?.stratum?.pools || [];
+    const sel = pools.find((p: any) => p?.active) || pools[0];
+    if (up > 90 && sel && sel.connected === false) { sub(30, 'pool not connected'); }
+    const rej = Number(d?.performance?.sharesRejected) || 0, acc = Number(d?.performance?.sharesAccepted) || 0;
+    if (acc + rej >= 50) { const r = rej / (acc + rej) * 100; if (r > 1) { sub(Math.min(20, Math.round(r * 4)), `${r.toFixed(1)}% of shares rejected`); } }
+    const chips: { hashRate: number; errorHashRate: number }[] = d?.performance?.chips || [];
+    let e = 0, t = 0; chips.forEach(c => { e += Number(c.errorHashRate) || 0; t += (Number(c.hashRate) || 0) + (Number(c.errorHashRate) || 0); });
+    if (t > 0 && up > 600) { const pct = e / t * 100; if (pct > 3) { sub(25, `${pct.toFixed(1)}% hardware errors`); } else if (pct > 1) { sub(10, `${pct.toFixed(1)}% hardware errors`); } }
+    const at = Number(d?.thermal?.asicTemp) || 0;
+    if (at >= 70) { sub(25, `ASIC at ${at.toFixed(0)} °C`); } else if (at >= 65) { sub(10, `ASIC at ${at.toFixed(0)} °C`); }
+    if (this.lowSince && Date.now() - this.lowSince > 600000) { sub(15, 'hashrate well below what the settings should give'); }
+    if (problems.some(x => /Fan \d+ has stopped/.test(x))) { sub(20, 'a fan has stopped'); }
+    if (this.chipNote) { sub(8, 'one chip is an outlier'); }
+    if (this.maintenance) { sub(10, 'maintenance looks due'); }
+    sc = Math.max(0, Math.min(100, sc));
+    const prev = this.score$.value;
+    if (prev.score !== sc || prev.why.join('|') !== why.join('|')) { this.zone.run(() => this.score$.next({ score: sc, why })); }
+  }
+
+  /** Called with the miner's daily log. Flags slow decline at similar settings (dust, drying paste, tiring fan). */
+  public setDaily(days: { d: number; hr: number; jth: number; w: number; t: number; n: number; today?: boolean }[]): void {
+    this.maintenance = '';
+    const full = (days || []).filter(x => x && !x.today && x.n >= 30);
+    if (full.length >= 12) {
+      const avg = (a: typeof full, k: 'jth' | 'hr' | 'w' | 't') => a.reduce((s, x) => s + (Number(x[k]) || 0), 0) / a.length;
+      const recent = full.slice(-3), base = full.slice(-17, -8);
+      if (base.length >= 5) {
+        const sameW = Math.abs(avg(recent, 'w') / (avg(base, 'w') || 1) - 1) < 0.08;
+        const sameH = Math.abs(avg(recent, 'hr') / (avg(base, 'hr') || 1) - 1) < 0.08;
+        const jthUp = (avg(recent, 'jth') / (avg(base, 'jth') || 1) - 1) * 100;
+        const tUp = avg(recent, 't') - avg(base, 't');
+        if (sameW && sameH && (jthUp >= 4 || tUp >= 4)) {
+          this.maintenance = `Over the last two weeks the miner got ${jthUp >= 4 ? jthUp.toFixed(0) + '% less efficient' : tUp.toFixed(0) + ' °C hotter'} at similar settings. Dust or dry paste is likely: clean the heatsink and fans.`;
+        }
+      }
+    }
+    if (this.lastD) { this.checkProblems(this.lastD); }
   }
 
   private checkBest(d: any): void {

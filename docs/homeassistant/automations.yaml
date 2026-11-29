@@ -1,0 +1,21 @@
+- alias: Miner hashrate dropped
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.merpolrpu1_hashrate_10m
+      below: 3500          # set to about 75% of your normal hashrate
+      for: "00:15:00"
+  action:
+    - service: notify.notify
+      data:
+        message: "Miner hashrate has been low for 15 minutes."
+
+- alias: Miner hot
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.merpolrpu1_asic_temperature
+      above: 68
+      for: "00:05:00"
+  action:
+    - service: notify.notify
+      data:
+        message: "Miner ASIC temperature is above 68 C."

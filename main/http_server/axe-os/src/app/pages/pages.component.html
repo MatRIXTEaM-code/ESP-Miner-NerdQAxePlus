@@ -27,6 +27,9 @@
             <a class="cf-health__tabs" *ngIf="(health.hwErr$ | async) as h" [hidden]="!(h >= 1)" routerLink="/pages/lab" title="Errors made inside the ASIC chips; try a little more voltage or less frequency">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> ASIC ERRORS {{ h | number:'1.1-1' }}%
             </a>
+            <span class="cf-health__tabs" *ngIf="health.score$ | async as hs" [class.cf-health__bad]="hs.score < 70" [attr.title]="hs.why.length ? hs.why.join('\n') : 'No problems found'">
+                HEALTH {{ hs.score }}
+            </span>
             <span class="cf-health__profile" *ngIf="(prefs.prefs$ | async)?.profileBar && profileList.length">
                 <select aria-label="Saved profile" [value]="profileIdx" (focus)="loadProfiles()" (change)="profileIdx = +$any($event.target).value">
                     <option value="-1">Profile...</option>

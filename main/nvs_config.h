@@ -99,6 +99,8 @@
 
 // Eco window (cheap/expensive tariff bands): inside [start,end) run at the eco frequency/voltage,
 // outside restore the normal values. The normal values are parked in ecw_nf/ecw_nv while active.
+#define NVS_CONFIG_POWER_CAP     "pcap_w"       // watts, 0 = off
+#define NVS_CONFIG_AUTOTUNE      "atune_en"
 #define NVS_CONFIG_ECOWIN_ENABLE "ecw_en"
 #define NVS_CONFIG_ECOWIN_START  "ecw_start"    // minutes since local midnight
 #define NVS_CONFIG_ECOWIN_END    "ecw_end"
@@ -191,6 +193,10 @@ namespace Config {
     inline void setScheduleStart(uint16_t v) { cfgSetU16(NVS_CONFIG_SCHED_START, v); }
     inline void setScheduleEnd(uint16_t v) { cfgSetU16(NVS_CONFIG_SCHED_END, v); }
 
+    inline uint16_t getPowerCap() { return cfgGetU16(NVS_CONFIG_POWER_CAP, 0); }
+    inline void setPowerCap(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP, v); }
+    inline bool isAutoTune() { return cfgGetU16(NVS_CONFIG_AUTOTUNE, 0) != 0; }
+    inline void setAutoTune(bool v) { cfgSetU16(NVS_CONFIG_AUTOTUNE, v ? 1 : 0); }
     inline bool isEcoWinEnabled() { return cfgGetU16(NVS_CONFIG_ECOWIN_ENABLE, 0) != 0; }
     inline void setEcoWinEnabled(bool v) { cfgSetU16(NVS_CONFIG_ECOWIN_ENABLE, v ? 1 : 0); }
     inline uint16_t getEcoWinStart() { return cfgGetU16(NVS_CONFIG_ECOWIN_START, 16 * 60); }

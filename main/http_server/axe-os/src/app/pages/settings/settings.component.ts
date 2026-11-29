@@ -232,7 +232,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     'pools', 'fans', 'invertFanPolarity', 'pidUseMax', 'hostname', 'mempoolCustom', 'mempoolUrl', 'flipScreen', 'invertScreen',
     'autoScreenOff', 'schedEnabled', 'schedStart', 'schedEnd', 'timezone', 'ecoWinEnabled', 'ecoWinStart', 'ecoWinEnd',
     'ecoWinFreq', 'ecoWinVolt', 'screenOffSec', 'quietEnabled', 'quietStart', 'quietEnd', 'quietMax',
-    'displayProfile', 'ecoFrequency', 'ecoCoreVoltage', 'ethKeepWifi',
+    'displayProfile', 'ecoFrequency', 'ecoCoreVoltage', 'ethKeepWifi', 'powerCapW', 'autoTune',
   ];
   private static readonly BACKUP_ALERT_KEYS = ['watchdogEnable', 'blockFoundEnable', 'bestDiffEnable', 'coinbaseVerifyEnable', 'healthEnable', 'heartbeatHours', 'format', 'showBlockFoundScreen'];
   private static readonly BACKUP_INFLUX_KEYS = ['enabled', 'url', 'port', 'bucket', 'org', 'prefix'];

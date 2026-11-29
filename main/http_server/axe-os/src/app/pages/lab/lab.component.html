@@ -258,6 +258,29 @@
   </section>
 
   <section class="lab-panel">
+    <header class="lab-panel__head"><span>Mining control and solo odds</span><span class="lab-tag" *ngIf="live">{{ live.shutdown ? 'paused' : 'mining' }}</span></header>
+    <p class="lab-help">Pause switches the ASICs off (the miner stays online); Resume restarts the miner. Odds are plain maths from your 10-minute hashrate and the network difficulty reported by your pool. It is a lottery: the odds do not improve with time already spent.</p>
+    <ng-container *ngIf="live && live.netDiff > 0 && live.ghs > 0; else oddsNone">
+      <div class="lab-tiles">
+        <div class="lab-tile"><span>Per day</span><b>{{ fmtOdds(oddsOver(1)) }}</b></div>
+        <div class="lab-tile"><span>Per year</span><b>{{ fmtOdds(oddsOver(365)) }}</b></div>
+        <div class="lab-tile"><span>Expected wait</span><b>{{ expectedYears | number:'1.0-0' }}<i> years</i></b></div>
+      </div>
+    </ng-container>
+    <ng-template #oddsNone><div class="lab-note">Odds need a running miner and a pool that reports the network difficulty.</div></ng-template>
+    <div class="lab-btnrow">
+      <button class="lab-btn" [disabled]="!live || pauseBusy || lab.running" (click)="pauseResume()">{{ live?.shutdown ? 'Resume mining' : 'Pause mining' }}</button>
+      <button class="lab-btn lab-btn--ghost" (click)="loadLive()">Refresh</button>
+    </div>
+    <p class="lab-help"><b>Power cap:</b> if board power stays above this many watts, the miner steps its frequency down to the next lower supported value. It never raises it again by itself. 0 = off.<br><b>Auto-tune:</b> after 30 minutes of running, lowers the core voltage 10 mV at a time (never more than 100 mV under the board default), watching each step for 10 minutes. If errors or rejects rise it goes back to the last stable value and stops. It only lowers voltage, so it cannot add heat. Changes show in the Events list.</p>
+    <div class="lab-btnrow">
+      <label>Power cap (W) <input type="number" min="0" max="300" [(ngModel)]="capW" style="width:5rem"></label>
+      <label><input type="checkbox" [(ngModel)]="autoTune"> Auto-tune voltage</label>
+      <button class="lab-btn" [disabled]="guardBusy || lab.running" (click)="saveGuards()">Save</button>
+    </div>
+  </section>
+
+  <section class="lab-panel">
     <header class="lab-panel__head"><span>Long-term trend</span><span class="lab-tag">kept on the miner</span></header>
     <p class="lab-help">One line per day for up to 90 days, so slow changes show up: dust, drying paste, a tiring fan. Efficiency creeping up (worse) over weeks usually means cleaning or re-pasting is due.</p>
     <ng-container *ngIf="daily.length >= 2; else dailyNone">

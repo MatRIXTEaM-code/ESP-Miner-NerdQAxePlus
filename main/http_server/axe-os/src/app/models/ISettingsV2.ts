@@ -49,6 +49,8 @@ export interface ISettingsV2 {
     defaultCoreVoltage: number;
     defaultVrFrequency: number;
     ecoFrequency?: number;
+    powerCapW?: number;
+    autoTune?: number;
     ecoCoreVoltage?: number;
     frequencyOptions: number[];
     voltageOptions: number[];

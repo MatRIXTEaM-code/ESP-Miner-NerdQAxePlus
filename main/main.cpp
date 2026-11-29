@@ -32,6 +32,7 @@
 #include "http_server.h"
 #include "influx_task.h"
 #include "schedule_task.h"
+#include "tasks/autotune_task.h"
 #include "alert_monitor_task.h"
 #include "lifetime_task.h"
 #include "events.h"
@@ -474,6 +475,7 @@ extern "C" void app_main(void)
             xTaskCreatePSRAM(ASIC_result_task, "asic result", 8192, NULL, 15, NULL);
             xTaskCreatePSRAM(influx_task, "influx", 8192, NULL, 1, NULL);
             xTaskCreatePSRAM(schedule_task, "schedule", 4096, NULL, 1, NULL);
+            if (!g_safe_mode) { xTaskCreatePSRAM(autotune_task, "autotune", 4096, NULL, 1, NULL); }
             if (!g_safe_mode) {
                 xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 4096, NULL, 1, NULL);
                 xTaskCreatePSRAM(lifetime_task, "lifetime", 4096, NULL, 1, NULL);

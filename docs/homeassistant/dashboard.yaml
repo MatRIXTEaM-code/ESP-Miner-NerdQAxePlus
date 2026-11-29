@@ -1,0 +1,44 @@
+title: Miner
+path: miner
+cards:
+  - type: gauge
+    name: Hashrate (10 min)
+    entity: sensor.merpolrpu1_hashrate_10m
+    unit: GH/s
+    min: 0
+    max: 6000
+  - type: horizontal-stack
+    cards:
+      - type: sensor
+        entity: sensor.merpolrpu1_power
+        graph: line
+      - type: sensor
+        entity: sensor.merpolrpu1_efficiency
+        graph: line
+  - type: horizontal-stack
+    cards:
+      - type: sensor
+        entity: sensor.merpolrpu1_asic_temperature
+        graph: line
+      - type: sensor
+        entity: sensor.merpolrpu1_regulator_temperature
+        graph: line
+  - type: history-graph
+    title: Last 24 hours
+    hours_to_show: 24
+    entities:
+      - sensor.merpolrpu1_hashrate_1m
+      - sensor.merpolrpu1_power
+      - sensor.merpolrpu1_asic_temperature
+  - type: entities
+    title: Details
+    entities:
+      - sensor.merpolrpu1_frequency
+      - sensor.merpolrpu1_core_voltage
+      - sensor.merpolrpu1_input_voltage
+      - sensor.merpolrpu1_fan_1_speed
+      - sensor.merpolrpu1_shares_accepted
+      - sensor.merpolrpu1_shares_rejected
+      - sensor.merpolrpu1_best_difficulty
+      - sensor.merpolrpu1_wi_fi_signal
+      - sensor.merpolrpu1_energy_used_ever
