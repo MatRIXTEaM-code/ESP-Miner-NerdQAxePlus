@@ -9,11 +9,12 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "nvs.h"
+#include "nvs_flash.h"
 #include "esp_heap_caps.h"
 
 static const char *TAG = "events";
 
-#define EV_MAX 20
+#define EV_MAX 16
 #define EV_TEXT 64
 
 struct ev_t {
@@ -53,6 +54,13 @@ static void flush_task(void *)
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         vTaskDelay(pdMS_TO_TICKS(3000));   // coalesce bursts
         ulTaskNotifyTake(pdTRUE, 0);
+
+        // never let the log crowd the shared settings storage: only write while plenty is free
+        nvs_stats_t st = {};
+        if (nvs_get_stats(NULL, &st) != ESP_OK || st.free_entries < 250) {
+            ESP_LOGW(TAG, "settings storage nearly full (%u free), event log kept in RAM only", (unsigned) st.free_entries);
+            continue;
+        }
 
         ev_t *copy = (ev_t *) heap_caps_malloc(sizeof(s_ev), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
         if (!copy) continue;
