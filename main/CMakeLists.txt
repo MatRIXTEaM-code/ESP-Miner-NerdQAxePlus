@@ -59,6 +59,7 @@ SRCS
     "./http_server/v2/handler_v2_identify.cpp"
     "./http_server/v2/handler_v2_system.cpp"
     "./http_server/v2/handler_v2_metrics.cpp"
+    "./http_server/v2/handler_v2_power.cpp"
     "./self_test/self_test.cpp"
     "./stratum/stratum_api.cpp"
     "./stratum/stratum_transport.cpp"

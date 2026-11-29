@@ -296,6 +296,23 @@ void PowerManagementTask::task()
         m_chipTempMax = intChipTempMax ? intChipTempMax : tmp1075Max;
 #endif
 
+        // Glitch filter: a chip temperature cannot jump by more than 40 C within one poll (1 s).
+        // Ignore such a spike for up to two polls in a row; if it persists it is treated as real,
+        // so a genuine overheat is delayed by 2 s at most.
+        {
+            static float s_lastGoodChipTemp = 0.0f;
+            static int s_chipTempGlitches = 0;
+            float cur = m_chipTempMax;
+            if (s_lastGoodChipTemp > 0.0f && cur > s_lastGoodChipTemp + 40.0f && s_chipTempGlitches < 2) {
+                ESP_LOGW(TAG, "ignoring chip temp spike %.1f C (last good %.1f C)", cur, s_lastGoodChipTemp);
+                s_chipTempGlitches++;
+                m_chipTempMax = s_lastGoodChipTemp;
+            } else {
+                s_chipTempGlitches = 0;
+                s_lastGoodChipTemp = cur;
+            }
+        }
+
         influx_task_set_temperature(m_chipTempMax, m_vrTemp);
 
         // Run fan controller (reads RPM, drives fans, updates overheat flags)
