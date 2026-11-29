@@ -20,6 +20,9 @@ export class CfHealthService {
   /** Latest input voltage (V) and ASIC hardware-error share (%), taken from the UI's own dashboard polls. */
   public readonly vin$ = new BehaviorSubject<number>(0);
   public readonly hwErr$ = new BehaviorSubject<number>(0);
+  /** How many % worse than the Lab's own measurement the miner is now (0 = fine or no reference). */
+  public readonly drift$ = new BehaviorSubject<number>(0);
+  private driftCount = 0;
 
   private lastOk = Date.now();
   private lastFail = 0;
@@ -62,7 +65,26 @@ export class CfHealthService {
       for (const c of d?.performance?.chips || []) { v += Number(c.hashRate) || 0; e += Number(c.errorHashRate) || 0; }
       const hw = v + e > 0 ? (e / (v + e)) * 100 : 0;
       if (Math.abs(hw - this.hwErr$.value) > 0.05) { this.hwErr$.next(hw); }
+      this.checkDrift(d);
     } catch { /* ignore */ }
+  }
+
+  /** Compare live J/TH (1 h average) with the Lab's best matching measurement. Needs ~1 h of uptime and 30 bad polls in a row. */
+  private checkDrift(d: any): void {
+    const watts = Number(d?.power?.watts) || 0, th = (Number(d?.performance?.hashRate1h) || 0) / 1000;
+    const freq = Number(d?.performance?.frequency) || 0, mv = (Number(d?.power?.coreVoltageActual) || 0) * 1000;
+    const up = Number(d?.system?.uptime) || 0;
+    let ref = 0;
+    try {
+      const rs: any[] = JSON.parse(localStorage.getItem('cfLabResults') || '[]');
+      const m = rs.filter(r => r && r.jth > 0 && r.freq === freq && Math.abs(r.volt - mv) <= 10 && r.lossPct < 3 && (r.rejPct || 0) < 1);
+      if (m.length) { ref = Math.min(...m.map(r => r.jth)); }
+    } catch { /* ignore */ }
+    if (!ref || !watts || th <= 0 || up < 3900) { this.driftCount = 0; if (this.drift$.value) { this.drift$.next(0); } return; }
+    const pct = (watts / th / ref - 1) * 100;
+    this.driftCount = pct > 4 ? this.driftCount + 1 : 0;
+    const out = this.driftCount >= 30 ? pct : 0;
+    if (Math.abs(out - this.drift$.value) > 0.5) { this.drift$.next(out); }
   }
 
   public toggleNotify(): void {

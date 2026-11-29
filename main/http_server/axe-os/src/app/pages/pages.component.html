@@ -18,6 +18,9 @@
             <a class="cf-health__tabs cf-health__bad" *ngIf="(health.vin$ | async) as v" [hidden]="!(v > 0 && v < 11.6)" routerLink="/pages/lab" title="A weak power supply or thin cable causes drops and crashes">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> LOW INPUT {{ v | number:'1.2-2' }} V
             </a>
+            <a class="cf-health__tabs cf-health__bad" *ngIf="(health.drift$ | async) as dr" [hidden]="!(dr > 4)" routerLink="/pages/lab" title="J/TH is worse than your Lab measurement at these settings. Check dust, fans and heatsink contact">
+              EFFICIENCY DOWN {{ dr | number:'1.0-0' }}%
+            </a>
             <a class="cf-health__tabs" *ngIf="(health.hwErr$ | async) as h" [hidden]="!(h >= 1)" routerLink="/pages/lab" title="Errors made inside the ASIC chips; try a little more voltage or less frequency">
                 <nb-icon icon="alert-triangle-outline"></nb-icon> ASIC ERRORS {{ h | number:'1.1-1' }}%
             </a>
