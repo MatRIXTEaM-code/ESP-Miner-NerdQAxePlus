@@ -44,3 +44,6 @@
 @keyframes cf-celebrate-glow { from { box-shadow: 0 0 10px rgba(38, 212, 255, 0.3); } to { box-shadow: 0 0 26px rgba(255, 213, 74, 0.55); } }
 @media (prefers-reduced-motion: reduce) { .cf-celebrate { animation: none; } }
 .cf-health.cf-nochips .cf-health__bad { display: none; }
+
+.cf-problems { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(239,68,68,.55); background: rgba(239,68,68,.12); color: #ffb4b4; font-size: .9rem; }
+.cf-problems div + div { margin-top: 4px; }

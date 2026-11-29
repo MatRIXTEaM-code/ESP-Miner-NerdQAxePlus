@@ -45,5 +45,8 @@
         <span class="cf-celebrate__spark" aria-hidden="true">&#9733;</span>
         <div><b>New best share</b><br><span>{{ celebrate.text }} difficulty, your highest yet</span></div>
     </div>
+    <div class="cf-problems" *ngIf="(prefs.prefs$ | async)?.problems && (health.problems$ | async) as pr" [hidden]="!pr.length" role="alert">
+        <div *ngFor="let m of pr"><span aria-hidden="true">&#9888;</span> {{ m }}</div>
+    </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>

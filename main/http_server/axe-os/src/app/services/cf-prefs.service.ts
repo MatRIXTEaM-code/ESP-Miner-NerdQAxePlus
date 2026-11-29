@@ -8,11 +8,12 @@ export interface CfPrefs {
   notifyBest: boolean;      // browser notification for a new best share (needs "Notify me" on)
   notifyProblems: boolean;  // browser notification when shares stop arriving (needs "Notify me" on)
   chips: boolean;           // warning chips in the top bar
+  problems: boolean;        // plain-language problem strip under the status bar
   market: boolean;          // fetch price and retarget data from mempool.space in this browser
 }
 
 const KEY = 'cfPrefs';
-const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, market: false };
+const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, problems: true, market: false };
 
 @Injectable({ providedIn: 'root' })
 export class CfPrefsService {

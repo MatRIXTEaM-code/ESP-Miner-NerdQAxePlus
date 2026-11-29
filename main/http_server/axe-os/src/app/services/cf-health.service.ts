@@ -30,6 +30,11 @@ export class CfHealthService {
   private lastShares = -1;
   private lastShareAt = Date.now();
 
+  /** Plain-language problems found in the dashboard data the UI already polls (no extra requests). */
+  public readonly problems$ = new BehaviorSubject<string[]>([]);
+  private fanSeen = new Set<number>();
+  private lowSince = 0;
+
   private lastOk = Date.now();
   private lastFail = 0;
   private readonly tabId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -79,7 +84,38 @@ export class CfHealthService {
       this.checkDrift(d);
       this.checkStall(d);
       this.checkBest(d);
+      this.checkProblems(d);
     } catch { /* ignore */ }
+  }
+
+  private checkProblems(d: any): void {
+    const out: string[] = [];
+    const up = Number(d?.system?.uptime) || 0;
+    const now = Date.now();
+    if (d?.system?.shutdown) { out.push('The miner has shut itself down. Check the System page for the reason.'); }
+    if (up > 90) {
+      const act = (d?.stratum?.pools || []).filter((p: any) => p && p.active !== false);
+      const sel = (d?.stratum?.pools || []).find((p: any) => p?.active) || act[0];
+      if (sel && sel.connected === false) { out.push(`Not connected to the pool (${sel.host}). Check the pool address and your internet.`); }
+      const rej = Number(d?.performance?.sharesRejected) || 0, acc = Number(d?.performance?.sharesAccepted) || 0;
+      if (acc + rej >= 50 && rej / (acc + rej) > 0.03) { out.push(`${(rej / (acc + rej) * 100).toFixed(1)}% of shares are being rejected.`); }
+      const exp = (Number(d?.performance?.frequency) || 0) * ((Number(d?.performance?.smallCoreCount) || 0) * (Number(d?.performance?.asicCount) || 0)) / 1000;
+      const h10 = Number(d?.performance?.hashRate10m) || 0;
+      if (exp > 0 && up > 900 && h10 < exp * 0.75) {
+        if (!this.lowSince) { this.lowSince = now; }
+        if (now - this.lowSince > 600000) { out.push(`Hashrate is ${(h10 / exp * 100).toFixed(0)}% of what these settings should give.`); }
+      } else { this.lowSince = 0; }
+    }
+    const at = Number(d?.thermal?.asicTemp) || 0, vr = Number(d?.thermal?.vrTemp) || 0;
+    if (at >= 70) { out.push(`ASIC is hot: ${at.toFixed(0)} °C.`); }
+    if (vr >= 75) { out.push(`Voltage regulator is hot: ${vr.toFixed(0)} °C.`); }
+    (d?.thermal?.fans || []).forEach((f: any, i: number) => {
+      const rpm = Number(f?.rpm) || 0;
+      if (rpm > 0) { this.fanSeen.add(i); }
+      else if (this.fanSeen.has(i) && (Number(f?.speed) || 0) > 20) { out.push(`Fan ${i + 1} has stopped turning.`); }
+    });
+    const prev = this.problems$.value;
+    if (out.length !== prev.length || out.some((x, i) => x !== prev[i])) { this.zone.run(() => this.problems$.next(out)); }
   }
 
   private checkBest(d: any): void {

@@ -31,6 +31,7 @@ Web-UI: {{ currentWebVersion }}<br/>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.celebrate" (change)="setPref('celebrate', $event)"> Show a banner when a new all-time best share arrives</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.sound" (change)="setPref('sound', $event)"> Play a short chime with it</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.chips" (change)="setPref('chips', $event)"> Show warning chips in the top bar (low input, no shares, efficiency down)</label>
+      <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.problems" (change)="setPref('problems', $event)"> Show a plain-language problem box on every page (pool lost, hot parts, fan stopped, hashrate low, many rejected shares)</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyBest" (change)="setPref('notifyBest', $event)"> Browser notification for a new best share</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyProblems" (change)="setPref('notifyProblems', $event)"> Browser notification when shares stop arriving</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.market" (change)="setPref('market', $event)"> Show Bitcoin price and difficulty-retarget data (this browser contacts your mempool address, mempool.space by default)</label>
