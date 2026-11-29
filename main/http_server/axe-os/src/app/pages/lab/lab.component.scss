@@ -63,6 +63,9 @@
 .lab-btn--warn { background: var(--lab-warn); border-color: var(--lab-warn); color: #1f1300; margin-top: 0; }
 .lab-btn:disabled { opacity: .45; cursor: not-allowed; }
 .lab-actions .lab-btn { margin-top: 0; }
+.lab-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.8rem; }
+.lab-btnrow .lab-btn { margin-top: 0; }
+.lab-btn--ghost { clip-path: none; }
 .lab-link { font: inherit; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; background: transparent; border: 1px solid var(--lab-line); color: var(--lab-cyan); padding: 0.15rem 0.5rem; cursor: pointer; }
 .lab-link:hover:not(:disabled) { background: rgba(34,211,238,.12); } .lab-link:disabled { opacity: .4; }
 
