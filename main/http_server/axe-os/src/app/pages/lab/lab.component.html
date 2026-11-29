@@ -209,6 +209,18 @@
     </section>
   </div>
 
+  <section class="lab-panel">
+    <header class="lab-panel__head"><span>Quiet hours</span><span class="lab-tag">runs on the miner</span></header>
+    <p class="lab-help">Limit the fan speed during set hours, such as overnight. The limit lifts by itself if the chip or regulator gets within 8 degrees of the overheat limit, so it cannot cook the board. A lower fan means a warmer chip, so watch the temperature the first night.</p>
+    <label class="lab-check-line"><input type="checkbox" [(ngModel)]="quiet.enabled" /> Limit the fans during these hours</label>
+    <div class="lab-form">
+      <label>From <input type="time" [(ngModel)]="quiet.start" /></label>
+      <label>Until <input type="time" [(ngModel)]="quiet.end" /></label>
+      <label>Fan limit (%) <input type="number" min="20" max="100" step="5" [(ngModel)]="quiet.max" /></label>
+    </div>
+    <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveQuiet()">Save quiet hours</button>
+  </section>
+
   <!-- tune-up checklist -->
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Tune-up checklist</span><span class="lab-tag">efficiency, cost and security</span></header>

@@ -96,4 +96,8 @@ export interface ISettingsV2 {
     ecoWinVolt?: number;
     ecoWinActive?: number;
     screenOffSec?: number;
+    quietEnabled?: number;
+    quietStart?: number;
+    quietEnd?: number;
+    quietMax?: number;
 }

@@ -84,6 +84,13 @@ void FanController::loadSettings()
     }
 }
 
+std::atomic<uint8_t> FanController::s_quietCap{0};
+
+void FanController::setQuietCap(uint8_t pct)
+{
+    s_quietCap.store(pct > 100 ? 100 : pct);
+}
+
 void FanController::update(float chipTempMax, float vrTemp)
 {
     // Overheat thresholds use original per-channel temps (ch0=chip, ch1=VR)
@@ -139,6 +146,15 @@ void FanController::update(float chipTempMax, float vrTemp)
             ESP_LOGE(TAG, "ch%d: unknown mode %d, defaulting to 100%%", ch, static_cast<int>(m_config[ch].mode));
             m_fanPerc[ch] = 100;
             break;
+        }
+
+        // Quiet hours cap, never when the part is close to its overheat limit
+        {
+            uint8_t cap = s_quietCap.load();
+            float release = m_config[ch].overheatTemp ? (float) m_config[ch].overheatTemp - 8.0f : 72.0f;
+            if (cap && m_fanPerc[ch] > cap && overheatInput[ch] < release) {
+                m_fanPerc[ch] = cap;
+            }
         }
 
         m_board->setFanSpeedCh(ch, static_cast<float>(m_fanPerc[ch]) / 100.0f);

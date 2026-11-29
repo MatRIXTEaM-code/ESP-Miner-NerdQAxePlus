@@ -172,6 +172,10 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
     doc["ecoWinVolt"]    = Config::getEcoWinVolt();
     doc["ecoWinActive"]  = Config::isEcoWinActive() ? 1 : 0;
     doc["screenOffSec"]  = Config::getScreenOffSec();
+    doc["quietEnabled"]  = Config::isQuietEnabled() ? 1 : 0;
+    doc["quietStart"]    = Config::getQuietStart();
+    doc["quietEnd"]      = Config::getQuietEnd();
+    doc["quietMax"]      = Config::getQuietMax();
     {
         char *tz = Config::getTimezone();   // non-const: ArduinoJson copies it
         doc["timezone"] = tz;
@@ -285,6 +289,19 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
         uint16_t v = doc["ecoWinVolt"].as<uint16_t>();
         Board* bd = SYSTEM_MODULE.getBoard();
         if (v == 0 || (v >= bd->getAbsMinAsicVoltageMillis() && v <= bd->getAbsMaxAsicVoltageMillis())) Config::setEcoWinVolt(v);
+    }
+    if (doc["quietEnabled"].is<bool>()) {
+        Config::setQuietEnabled(doc["quietEnabled"].as<bool>());
+    }
+    if (doc["quietStart"].is<uint16_t>() && doc["quietStart"].as<uint16_t>() < 1440) {
+        Config::setQuietStart(doc["quietStart"].as<uint16_t>());
+    }
+    if (doc["quietEnd"].is<uint16_t>() && doc["quietEnd"].as<uint16_t>() < 1440) {
+        Config::setQuietEnd(doc["quietEnd"].as<uint16_t>());
+    }
+    if (doc["quietMax"].is<uint16_t>()) {
+        uint16_t m = doc["quietMax"].as<uint16_t>();
+        if (m >= 20 && m <= 100) { Config::setQuietMax(m); }
     }
     if (doc["screenOffSec"].is<uint16_t>()) {
         uint16_t t = doc["screenOffSec"].as<uint16_t>();

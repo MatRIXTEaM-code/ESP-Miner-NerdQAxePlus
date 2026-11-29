@@ -36,6 +36,7 @@ export class LabComponent implements OnInit, OnDestroy {
   // saved profiles (kept in this browser) and the eco window (kept on the miner)
   public profiles: { name: string; freq: number; volt: number }[] = [];
   public newName = '';
+  public quiet = { enabled: false, start: '23:00', end: '07:00', max: 50 };
   public eco = { enabled: false, start: '16:00', end: '19:00', idx: -1, freq: 0, volt: 0, active: false };
 
   private subs: Subscription[] = [];
@@ -87,6 +88,7 @@ export class LabComponent implements OnInit, OnDestroy {
         idx: this.profiles.findIndex(p => p.freq === s.ecoWinFreq && p.volt === s.ecoWinVolt),
         freq: s.ecoWinFreq || 0, volt: s.ecoWinVolt || 0, active: !!s.ecoWinActive,
       };
+      this.quiet = { enabled: !!s.quietEnabled, start: this.m2t(s.quietStart ?? 1380), end: this.m2t(s.quietEnd ?? 420), max: s.quietMax || 50 };
       this.schedOn = !!s.schedEnabled;
       this.fanAuto = !Array.isArray(s.fans) || s.fans.every((f: any) => f.mode !== 0);
       if (!this.cfg.floorMv || this.cfg.floorMv > s.coreVoltage) { this.cfg.floorMv = Math.max(s.absMinCoreVoltage || 1005, s.coreVoltage - 60); }
@@ -259,6 +261,19 @@ export class LabComponent implements OnInit, OnDestroy {
 
   // ── eco window ──
   public pickEco(i: number): void { const p = this.profiles[i]; this.eco.idx = i; if (p) { this.eco.freq = p.freq; this.eco.volt = p.volt; } }
+  public async saveQuiet(): Promise<void> {
+    const max = Math.round(Number(this.quiet.max));
+    if (!(max >= 20 && max <= 100)) { this.toastr.warning('Fan limit must be between 20 and 100 %.', 'Quiet hours'); return; }
+    this.busy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
+      await firstValueFrom(this.system.updateSettingsV2('', {
+        quietEnabled: this.quiet.enabled, quietStart: this.t2m(this.quiet.start), quietEnd: this.t2m(this.quiet.end), quietMax: max,
+      }));
+      this.toastr.success(this.quiet.enabled ? 'Fans will be limited during those hours.' : 'Quiet hours are off.', 'Saved');
+    } catch { this.toastr.danger('Could not save quiet hours.', 'Failed'); }
+    this.busy = false;
+  }
   public async saveEco(): Promise<void> {
     if (this.eco.enabled && (!this.eco.freq || !this.eco.volt)) { this.toastr.warning('Pick a profile to use inside the window first.', 'Eco window'); return; }
     this.busy = true;

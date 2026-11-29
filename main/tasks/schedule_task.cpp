@@ -5,6 +5,7 @@
 #include "freertos/task.h"
 
 #include "diagnostics.h"
+#include "fan_controller.h"
 #include "global_state.h"
 #include "nvs_config.h"
 #include "schedule_task.h"
@@ -80,6 +81,18 @@ static void eco_window_step(int minute)
     }
 }
 
+static void quiet_fan_step(int minute)
+{
+    uint8_t cap = 0;
+    if (Config::isQuietEnabled()) {
+        uint16_t mx = Config::getQuietMax();
+        if (mx >= 20 && mx <= 100 && schedule_in_window(minute, Config::getQuietStart(), Config::getQuietEnd())) {
+            cap = (uint8_t) mx;
+        }
+    }
+    FanController::setQuietCap(cap);
+}
+
 void schedule_task(void *pvParameters)
 {
     // let the system settle (and NTP sync) before the first decision
@@ -100,6 +113,7 @@ void schedule_task(void *pvParameters)
         int minute = tm_info.tm_hour * 60 + tm_info.tm_min;
 
         eco_window_step(minute);
+        quiet_fan_step(minute);
 
         if (!Config::isScheduleEnabled()) {
             continue;

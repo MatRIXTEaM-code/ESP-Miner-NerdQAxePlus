@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <atomic>
 #include "boards/board.h"
 #include "pid/PID_v1_bc.h"
 
@@ -69,10 +70,14 @@ public:
     /** Configured overheat threshold in °C for the given channel (0 = disabled). */
     uint16_t getOverheatTemp(int ch) const;
 
+    /** Quiet hours: hold the fans to at most pct percent (0 = no cap). Lifted near the overheat limit. */
+    static void setQuietCap(uint8_t pct);
+
     /** Whether PID uses max(ASIC, VReg) temperature (single-fan boards). */
     bool isPidUseMax() const { return m_pidUseMax; }
 
 private:
+    static std::atomic<uint8_t> s_quietCap;
     Board* m_board        = nullptr;
     int    m_numChannels  = 0;
     int    m_sampleTimeMs = 2000;

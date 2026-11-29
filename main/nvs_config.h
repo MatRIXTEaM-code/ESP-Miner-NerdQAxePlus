@@ -96,6 +96,12 @@
 #define NVS_CONFIG_ECOWIN_ACTIVE "ecw_act"
 #define NVS_CONFIG_ECOWIN_NFREQ  "ecw_nf"
 #define NVS_CONFIG_ECOWIN_NVOLT  "ecw_nv"
+// Quiet hours: between start and end the fans are held to a maximum percentage. The cap is lifted
+// automatically when the chip/VR gets within 8 C of the overheat limit.
+#define NVS_CONFIG_QUIET_ENABLE "fq_en"
+#define NVS_CONFIG_QUIET_START  "fq_start"   // minutes since local midnight
+#define NVS_CONFIG_QUIET_END    "fq_end"
+#define NVS_CONFIG_QUIET_MAX    "fq_max"     // fan cap in percent
 #define NVS_CONFIG_SCREEN_OFF_SEC "scr_off_s"   // auto screen off delay in seconds
 
 // device global stats
@@ -189,6 +195,14 @@ namespace Config {
     inline uint16_t getEcoWinNormalFreq() { return cfgGetU16(NVS_CONFIG_ECOWIN_NFREQ, 0); }
     inline uint16_t getEcoWinNormalVolt() { return cfgGetU16(NVS_CONFIG_ECOWIN_NVOLT, 0); }
     inline void setEcoWinNormal(uint16_t f, uint16_t v) { cfgSetU16(NVS_CONFIG_ECOWIN_NFREQ, f); cfgSetU16(NVS_CONFIG_ECOWIN_NVOLT, v); }
+    inline bool isQuietEnabled() { return cfgGetU16(NVS_CONFIG_QUIET_ENABLE, 0) != 0; }
+    inline void setQuietEnabled(bool v) { cfgSetU16(NVS_CONFIG_QUIET_ENABLE, v ? 1 : 0); }
+    inline uint16_t getQuietStart() { return cfgGetU16(NVS_CONFIG_QUIET_START, 23 * 60); }
+    inline uint16_t getQuietEnd() { return cfgGetU16(NVS_CONFIG_QUIET_END, 7 * 60); }
+    inline uint16_t getQuietMax() { return cfgGetU16(NVS_CONFIG_QUIET_MAX, 50); }
+    inline void setQuietStart(uint16_t v) { cfgSetU16(NVS_CONFIG_QUIET_START, v); }
+    inline void setQuietEnd(uint16_t v) { cfgSetU16(NVS_CONFIG_QUIET_END, v); }
+    inline void setQuietMax(uint16_t v) { cfgSetU16(NVS_CONFIG_QUIET_MAX, v); }
     inline uint16_t getScreenOffSec() { return cfgGetU16(NVS_CONFIG_SCREEN_OFF_SEC, 30); }
     inline void setScreenOffSec(uint16_t v) { cfgSetU16(NVS_CONFIG_SCREEN_OFF_SEC, v); }
 
