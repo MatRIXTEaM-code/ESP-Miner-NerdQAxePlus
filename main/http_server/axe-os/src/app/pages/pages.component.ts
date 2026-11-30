@@ -104,6 +104,7 @@ import { fmtDiff } from '../utils/format-diff';
         this.updateHero();
         this.health.start();
         this.pullDaily();
+        this.sys.getSettingsV2().subscribe({ next: st => this.health.setTimezone(st.timezone), error: () => { /* keep quiet */ } });
         this.dailyTimer = setInterval(() => this.pullDaily(), 3 * 3600 * 1000);
         this.loadProfiles();
         this.bestSub = this.health.best$.subscribe(b => {

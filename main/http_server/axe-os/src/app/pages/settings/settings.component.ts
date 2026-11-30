@@ -261,6 +261,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       a.download = `nerdqaxe-backup-${st.hostname || 'miner'}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
+      try { localStorage.setItem('cfLastBackup', String(Date.now())); } catch { /* ignore */ }
       this.toastrService.success('Backup downloaded. It holds all settings except secrets: Wi-Fi and pool passwords, the alert webhook address, the InfluxDB token and the one-time-code secret. Keep those somewhere safe yourself.', 'Backup');
     } catch {
       this.toastrService.danger('Could not read the settings from the miner.', 'Backup failed');

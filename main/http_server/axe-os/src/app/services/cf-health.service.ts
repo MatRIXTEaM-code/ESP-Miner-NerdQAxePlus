@@ -38,6 +38,29 @@ export class CfHealthService {
   private maintenance = '';
   private chipNote = '';
   private lastD: any = null;
+  private tz = '';
+  public setTimezone(tz: string): void { this.tz = tz || ''; if (this.lastD) { this.checkProblems(this.lastD); } }
+
+  /** Timezone of the miner against this browser's standard (non-summer) offset. Returns a message or ''. */
+  private timezoneNote(): string {
+    const m = /^<?[A-Za-z0-9+-]{3,}>?([+-]?\d{1,2})(?::(\d{2}))?/.exec(this.tz);
+    if (!m) { return ''; }
+    const h = parseInt(m[1], 10), mm = m[2] ? parseInt(m[2], 10) : 0;
+    const devStd = -(Math.abs(h) * 60 + mm) * (m[1].startsWith('-') ? -1 : 1);
+    const y = new Date().getFullYear();
+    const brStd = Math.min(-new Date(y, 0, 1).getTimezoneOffset(), -new Date(y, 6, 1).getTimezoneOffset());
+    if (devStd === brStd) { return ''; }
+    const diff = (devStd - brStd) / 60;
+    return `The miner's timezone (${this.tz.split(',')[0]}) is ${Math.abs(diff)} h ${diff > 0 ? 'ahead of' : 'behind'} this browser's. Schedules, quiet hours and the daily log follow the miner's clock. Change it in Settings if that is not what you want.`;
+  }
+
+  private backupNote(): string {
+    let t = 0;
+    try { t = Number(localStorage.getItem('cfLastBackup')) || 0; } catch { /* ignore */ }
+    if (!t) { return 'No settings backup has been downloaded from this browser yet. Settings has a Download backup button.'; }
+    const days = Math.floor((Date.now() - t) / 86400000);
+    return days >= 30 ? `The last settings backup from this browser is ${days} days old.` : '';
+  }
   private lowSince = 0;
 
   private lastOk = Date.now();
@@ -134,6 +157,8 @@ export class CfHealthService {
       }
     }
     if (this.maintenance) { out.push(this.maintenance); }
+    const tzn = this.timezoneNote(); if (tzn) { out.push(tzn); }
+    const bkn = this.backupNote(); if (bkn) { out.push(bkn); }
     this.updateScore(d, out, up);
     const prev = this.problems$.value;
     if (out.length !== prev.length || out.some((x, i) => x !== prev[i])) { this.zone.run(() => this.problems$.next(out)); }
