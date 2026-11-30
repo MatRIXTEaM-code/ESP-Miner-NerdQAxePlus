@@ -23,6 +23,10 @@ Credits to the devs:
 - BitAxe devs on OSMU: @skot/ESP-Miner, @ben and @jhonny
 - NerdAxe dev @BitMaker
 
+## Support the project
+
+If this fork saves you power or time and you would like to say thanks, you can donate here: [paypal.me/DiscForgeUK](https://paypal.me/DiscForgeUK). It is entirely optional.
+
 ## Supported boards
 
 | Device | `BOARD` | ASIC |
