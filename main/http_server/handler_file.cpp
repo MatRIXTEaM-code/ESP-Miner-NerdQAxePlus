@@ -155,6 +155,11 @@ esp_err_t rest_common_get_handler(httpd_req_t *req)
         *qmark = '\0';  // terminate before '?'
     }
 
+    // never let a path climb out of the web folder
+    if (strstr(uri_clean, "..") != NULL) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Bad path");
+    }
+
     size_t uri_len = strlen(uri_clean);
 
     // Map "/foo/" -> "/foo/index.html"
@@ -180,6 +185,9 @@ esp_err_t rest_common_get_handler(httpd_req_t *req)
 
     // Security header: do not MIME-sniff
     httpd_resp_set_hdr(req, "X-Content-Type-Options", "nosniff");
+    // do not let another website show this page inside a frame (clickjacking), and do not leak the address
+    httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
+    httpd_resp_set_hdr(req, "Referrer-Policy", "no-referrer");
 
     // We serve precompressed assets -> append ".gz"
     if (strlen(filepath) + strlen(".gz") + 1 > filePathLength) {
