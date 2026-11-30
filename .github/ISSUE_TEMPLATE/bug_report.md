@@ -8,7 +8,9 @@ assignees: ''
 
 ---
 
-Note: Issues are not for customer support, configuration or discussion. For those topics please consult with your HW vendor or the OSMU Discord at: https://osmu.bitaxe.org
+Note: this is the CopyForge fork. Issues are for bugs in this firmware or web UI, not for general mining or hardware support.
+
+**Please paste the support info**: open the System page in the web UI, press the button that copies the support info, and paste the text below. It has the version, uptime, restart reasons and recent events. Wallet addresses are shortened and passwords are removed, but read it before posting.
 
 **Describe the bug**
 A clear and concise description of what the bug is.
