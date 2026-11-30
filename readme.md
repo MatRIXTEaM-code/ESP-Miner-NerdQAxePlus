@@ -60,7 +60,7 @@ You can also flash a factory binary from the releases together with a config fil
 
 ```bash
 # clone the repository and create your config from the example
-git clone --recursive https://github.com/shufps/ESP-Miner-NerdQAxePlus
+git clone --recursive https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus
 cd ESP-Miner-NerdQAxePlus
 cp config.cvs.example config.cvs
 # edit config.cvs (stratumurl, wifi, ...)
@@ -77,7 +77,7 @@ The firmware is built **with Docker only**. The image contains ESP-IDF 5.3.6, No
 
 ```bash
 # clone with submodules (or run `git submodule update --init --recursive` later)
-git clone --recursive https://github.com/shufps/ESP-Miner-NerdQAxePlus
+git clone --recursive https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus
 cd ESP-Miner-NerdQAxePlus
 
 # build the Docker image (only once)
@@ -167,8 +167,6 @@ Core dumps can contain credentials and other sensitive values present in task RA
 The web UI is the main monitor: live hashrate, power, temperatures and pool status on the dashboard, plus the Efficiency Lab with a live trace, chip check and a 90-day log kept on the miner itself (see the screenshots above).
 
 ![Dashboard](docs/images/ui/dashboard.png)
-
-For longer history, several miners in one view or your own alert rules, the firmware also supports InfluxDB, and the repository provides an installation with a Grafana dashboard that can be started with a few bash commands: [monitoring/](monitoring/)
 
 ## API
 
