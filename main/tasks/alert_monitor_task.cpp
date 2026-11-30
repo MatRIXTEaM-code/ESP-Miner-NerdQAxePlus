@@ -33,8 +33,8 @@ void alert_monitor_task(void *pvParameters)
     int chipStreak[MON_CHIP_MAX] = {0};
     int64_t lastChip[MON_CHIP_MAX] = {0};
     // pool tracking: a state must hold for two checks (60 s) before it is reported
-    bool poolState[2] = {false, false}, poolSeen[2] = {false, false}, poolPending[2] = {false, false};
-    int64_t poolDownSince[2] = {0, 0}, poolLastEvt[2] = {0, 0}, poolAlerted[2] = {0, 0};
+    int poolCnt = 0; bool poolFb = false, poolSeen = false, poolPending = false, poolInit = false;
+    int64_t poolDownSince = 0, poolLastEvt = 0, poolAlerted = 0;
     int64_t lastMaint = 0, lastMaintCheck = 0;
 
     while (true) {
@@ -49,26 +49,28 @@ void alert_monitor_task(void *pvParameters)
 
         // ---- pool connection changes go into the events list (always) and, if alerts are on, to Discord ----
         if (STRATUM_MANAGER && now > 120) {
-            for (int p = 0; p < 2; p++) {
-                bool c = STRATUM_MANAGER->isConnected(p);
-                if (c) { poolSeen[p] = true; }
-                if (c == poolState[p]) { poolPending[p] = false; }
-                else if (!poolPending[p]) { poolPending[p] = true; }          // first sighting: wait one more check
+            int cnt = STRATUM_MANAGER->getNumConnectedPools();
+            bool fb = STRATUM_MANAGER->isUsingFallback();
+            if (!poolInit) { poolInit = true; poolCnt = cnt; poolFb = fb; poolSeen = cnt > 0; }   // first look: just remember
+            if (cnt != poolCnt || fb != poolFb) {
+                if (!poolPending) { poolPending = true; }                  // first sighting: wait one more check (60 s)
                 else {
-                    poolState[p] = c; poolPending[p] = false;
-                    if (poolSeen[p] && (c || now - poolLastEvt[p] > 600)) {
-                        snprintf(text, sizeof(text), "Pool %d %s", p + 1, c ? "connected" : "disconnected");
-                        events_add("pool", text);
-                        poolLastEvt[p] = now;
+                    poolPending = false;
+                    if (cnt > 0) { poolSeen = true; }
+                    if (poolSeen) {
+                        if (cnt == 0 && now - poolLastEvt > 600) { events_add("pool", "No pool connected"); poolLastEvt = now; }
+                        else if (cnt > 0 && poolCnt == 0) { events_add("pool", "Pool connection restored"); }
+                        else if (cnt > 0 && fb != poolFb) { events_add("pool", fb ? "Switched to the backup pool" : "Back on the primary pool"); }
                     }
-                    poolDownSince[p] = c ? 0 : now;
+                    poolDownSince = cnt == 0 ? now : 0;
+                    poolCnt = cnt; poolFb = fb;
                 }
-                if (!c && poolSeen[p] && poolDownSince[p] && now - poolDownSince[p] > 600 && now - poolAlerted[p] > MON_COOLDOWN_S && Config::isHealthAlertEnabled()) {
-                    snprintf(text, sizeof(text), "Pool %d has been disconnected for over 10 minutes", p + 1);
-                    ESP_LOGW(TAG, "%s", text);
-                    discordAlerter.sendHealthAlert(text);
-                    poolAlerted[p] = now;
-                }
+            } else { poolPending = false; }
+            if (poolCnt == 0 && poolSeen && poolDownSince && now - poolDownSince > 600 && now - poolAlerted > MON_COOLDOWN_S && Config::isHealthAlertEnabled()) {
+                snprintf(text, sizeof(text), "No pool has been connected for over 10 minutes");
+                ESP_LOGW(TAG, "%s", text);
+                discordAlerter.sendHealthAlert(text);
+                poolAlerted = now;
             }
         }
 
