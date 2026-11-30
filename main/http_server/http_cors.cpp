@@ -1,4 +1,7 @@
 #include "http_cors.h"
+#include <string.h>
+#include <strings.h>
+#include <arpa/inet.h>
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "global_state.h"
@@ -92,12 +95,50 @@ static bool is_local(const char *host_wo_port)
     return strcmp(host_wo_port + len - suf_len, suffix) == 0;
 }
 
+// DNS-rebinding guard: a hostile web page can point its own domain at the miner's private address.
+// The browser then sends "Host: thatdomain.com". Only accept an IP literal, the miner's own name,
+// single-label names, localhost and the usual local-network suffixes. A public domain always has
+// a dot and a public suffix, so it is refused.
+static bool host_header_ok(httpd_req_t *req)
+{
+    char h[128];
+    esp_err_t e = httpd_req_get_hdr_value_str(req, "Host", h, sizeof(h));
+    if (e == ESP_ERR_NOT_FOUND) { return true; }   // HTTP/1.0 client without a Host header
+    if (e != ESP_OK) { return false; }
+
+    if (h[0] == '[') { return true; }              // IPv6 literal
+    char *colon = strchr(h, ':');
+    if (colon) { *colon = '\0'; }
+    size_t n = strlen(h);
+    while (n > 0 && h[n - 1] == '.') { h[--n] = '\0'; }   // trailing dot of a fully-qualified name
+    if (n == 0) { return false; }
+
+    // lower-case copy for suffix tests
+    for (size_t i = 0; i < n; i++) { if (h[i] >= 'A' && h[i] <= 'Z') { h[i] = (char) (h[i] + 32); } }
+
+    if (inet_addr(h) != INADDR_NONE) { return true; }                    // IPv4 literal
+    if (strchr(h, '.') == NULL) { return true; }                         // single label: miner, localhost, nas
+    const char *hostname = SYSTEM_MODULE.getHostname();
+    if (hostname && strcasecmp(h, hostname) == 0) { return true; }
+    static const char *const suffixes[] = {".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain"};
+    for (const char *suf : suffixes) {
+        size_t sl = strlen(suf);
+        if (n > sl && strcmp(h + n - sl, suf) == 0) { return true; }
+    }
+    return false;
+}
+
 esp_err_t is_network_allowed(httpd_req_t *req)
 {
     // AP mode: always allow
     if (SYSTEM_MODULE.getAPState()) {
         ESP_LOGI(CORS_TAG, "Device in AP mode. Allowing CORS.");
         return ESP_OK;
+    }
+
+    if (!host_header_ok(req)) {
+        ESP_LOGE(CORS_TAG, "denied: Host header is not a local name (possible DNS rebinding)");
+        return ESP_FAIL;
     }
 
     // Determine client's IPv4 address

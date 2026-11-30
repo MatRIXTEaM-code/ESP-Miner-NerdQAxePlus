@@ -20,6 +20,7 @@
 #include "psram_allocator.h"
 
 #define GITHUB_REPO "https://github.com/shufps/"
+#define GITHUB_REPO_FORK "https://github.com/MatRIXTEaM-code/"
 
 #define FW_START 0x10000
 #define FW_LEN_MB 4
@@ -506,7 +507,8 @@ static bool is_safe_github_url(const char *url)
         return false;
 
     // check url stats with allowed github repo url
-    if (strncasecmp(url, GITHUB_REPO, strlen(GITHUB_REPO)) != 0)
+    if (strncasecmp(url, GITHUB_REPO, strlen(GITHUB_REPO)) != 0 &&
+        strncasecmp(url, GITHUB_REPO_FORK, strlen(GITHUB_REPO_FORK)) != 0)
         return false;
 
     // Reject traversal and encoded traversal
