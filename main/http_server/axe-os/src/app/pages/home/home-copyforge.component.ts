@@ -42,7 +42,7 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
   public price = HomeCopyForgeComponent.readNum('cfPrice', 0.25);
   public currency = HomeCopyForgeComponent.readStr('cfCur', '£');
   /** Daily standing charge in pence (a fixed cost, paid whether or not the miner runs). */
-  public standingPence = HomeCopyForgeComponent.readNum('cfStanding', 65.01);
+  public standingPence = HomeCopyForgeComponent.readNum('cfStanding', 0);
   /** PSU efficiency in percent: wall power = board power / this. Estimate, not a measurement. */
   public psuEff = HomeCopyForgeComponent.readNum('cfPsuEff', 90);
   public setPsu(v: any): void { const n = Number(v); if (n >= 50 && n <= 100) { this.psuEff = n; try { localStorage.setItem('cfPsuEff', String(n)); } catch { /* ignore */ } } }

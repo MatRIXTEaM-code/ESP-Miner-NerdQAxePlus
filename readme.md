@@ -6,6 +6,23 @@
 
 Firmware for the NerdAxe and NerdQAxe family of Bitcoin miners (ESP32-S3, ESP-IDF 5.3). It started as a fork of the NerdAxe firmware, modified for the [NerdQAxe+](https://github.com/shufps/qaxe).
 
+## CopyForge fork
+
+This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus)) continues the web UI and firmware with a focus on safe, efficient home mining. It is not affiliated with upstream, and upstream's feature freeze notice below does not apply to it. Added here:
+
+- **CopyForge theme** and a **welcome card** for first-time users.
+- **Efficiency Lab:** voltage and frequency sweeps, eco window, power cap, opt-in auto-tune (undervolt only), solo odds, running cost, a 90-day log, live trace, chip check and a setup checklist.
+- **Reliability:** safe mode after repeated crashes, last-known-good settings, optional pool watchdog, optional thermal step-down, backup Wi-Fi network, bad-update rollback (experimental).
+- **Alerts:** Discord, ntfy and webhook alerts for hashrate drops, heat, pool loss and maintenance drift, plus an events list.
+- **Security:** private-network allowlist, DNS-rebinding guard, optional one-time-code login, rate limiting.
+
+<sub>Screenshots use demo data.</sub>
+
+![Dashboard](docs/images/ui/dashboard.png)
+![Efficiency Lab](docs/images/ui/efficiency-lab.png)
+![Setup checklist, power cap and chip check](docs/images/ui/lab-checks.png)
+![Settings](docs/images/ui/settings.png)
+
 > [!IMPORTANT]
 > **Feature freeze:** this firmware is no longer developed. Its successor is [**nerd-os-rs**](https://github.com/shufps/nerd-os-rs), the Rust rewrite, where all new features and fixes go. Only security fixes are still made here.
 >
