@@ -7,7 +7,9 @@
 #include "freertos/task.h"
 
 #include "alert_monitor_task.h"
+#include "daily_log.h"
 #include "discord.h"
+#include "stratum/stratum_manager.h"
 #include "global_state.h"
 #include "history.h"
 #include "nvs_config.h"
@@ -30,16 +32,60 @@ void alert_monitor_task(void *pvParameters)
     int64_t lastDrop = 0, lastHot = 0, lastVr = 0;
     int chipStreak[MON_CHIP_MAX] = {0};
     int64_t lastChip[MON_CHIP_MAX] = {0};
+    // pool tracking: a state must hold for two checks (60 s) before it is reported
+    bool poolState[2] = {false, false}, poolSeen[2] = {false, false}, poolPending[2] = {false, false};
+    int64_t poolDownSince[2] = {0, 0}, poolLastEvt[2] = {0, 0}, poolAlerted[2] = {0, 0};
+    int64_t lastMaint = 0, lastMaintCheck = 0;
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(MON_PERIOD_MS));
 
-        if (!Config::isHealthAlertEnabled() || POWER_MANAGEMENT_MODULE.isShutdown()) {
+        if (POWER_MANAGEMENT_MODULE.isShutdown()) {
             continue;
         }
 
         int64_t now = esp_timer_get_time() / 1000000;
         char text[224];
+
+        // ---- pool connection changes go into the events list (always) and, if alerts are on, to Discord ----
+        if (STRATUM_MANAGER && now > 120) {
+            for (int p = 0; p < 2; p++) {
+                bool c = STRATUM_MANAGER->isConnected(p);
+                if (c) { poolSeen[p] = true; }
+                if (c == poolState[p]) { poolPending[p] = false; }
+                else if (!poolPending[p]) { poolPending[p] = true; }          // first sighting: wait one more check
+                else {
+                    poolState[p] = c; poolPending[p] = false;
+                    if (poolSeen[p] && (c || now - poolLastEvt[p] > 600)) {
+                        snprintf(text, sizeof(text), "Pool %d %s", p + 1, c ? "connected" : "disconnected");
+                        events_add("pool", text);
+                        poolLastEvt[p] = now;
+                    }
+                    poolDownSince[p] = c ? 0 : now;
+                }
+                if (!c && poolSeen[p] && poolDownSince[p] && now - poolDownSince[p] > 600 && now - poolAlerted[p] > MON_COOLDOWN_S && Config::isHealthAlertEnabled()) {
+                    snprintf(text, sizeof(text), "Pool %d has been disconnected for over 10 minutes", p + 1);
+                    ESP_LOGW(TAG, "%s", text);
+                    discordAlerter.sendHealthAlert(text);
+                    poolAlerted[p] = now;
+                }
+            }
+        }
+
+        if (!Config::isHealthAlertEnabled()) {
+            continue;
+        }
+
+        // ---- slow decline from the 90-day log: checked hourly, reported at most once a week ----
+        if (now > MON_WARMUP_S && now - lastMaintCheck > 3600) {
+            lastMaintCheck = now;
+            if ((lastMaint == 0 || now - lastMaint > 604800) && daily_log_maintenance(text, sizeof(text))) {
+                ESP_LOGW(TAG, "%s", text);
+                events_add("alert", "Maintenance looks due: efficiency or temperature has drifted worse");
+                discordAlerter.sendHealthAlert(text);
+                lastMaint = now;
+            }
+        }
 
         if (now > MON_WARMUP_S) {
             History *history = SYSTEM_MODULE.getHistory();

@@ -477,7 +477,7 @@ extern "C" void app_main(void)
             xTaskCreatePSRAM(schedule_task, "schedule", 4096, NULL, 1, NULL);
             if (!g_safe_mode) { xTaskCreatePSRAM(autotune_task, "autotune", 4096, NULL, 1, NULL); }
             if (!g_safe_mode) {
-                xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 4096, NULL, 1, NULL);
+                xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 6144, NULL, 1, NULL);
                 xTaskCreatePSRAM(lifetime_task, "lifetime", 4096, NULL, 1, NULL);
                 xTaskCreatePSRAM(mqtt_task, "mqtt_pub", 6144, NULL, 1, NULL);
             }

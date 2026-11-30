@@ -134,6 +134,22 @@ export class LabComponent implements OnInit, OnDestroy {
     const j0 = avg(first, 'jth'), h0 = avg(first, 'hr');
     return { jthPct: j0 > 0 ? (avg(last, 'jth') / j0 - 1) * 100 : 0, hrPct: h0 > 0 ? (avg(last, 'hr') / h0 - 1) * 100 : 0 };
   }
+  /** Download the daily log as a spreadsheet file. Cost uses the normal price per kWh set on this page (flat rate). */
+  public downloadDailyCsv(): void {
+    const rows = ['date,avg_hashrate_GHs,efficiency_J_per_TH,avg_power_W,hottest_asic_C,energy_Wh,shares,minutes_sampled,cost_at_normal_price'];
+    for (const x of this.daily) {
+      const y = 1900 + Math.floor(x.d / 1000), doy = x.d % 1000;
+      const dt = new Date(y, 0, 1 + doy);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      rows.push([iso, x.hr, x.jth, x.w, x.t, x.wh, x.sh, x.n, (x.wh / 1000 * this.price).toFixed(3)].join(','));
+    }
+    try {
+      const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'miner-daily-log.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { this.toastr.danger('The browser blocked the download.', 'Failed'); }
+  }
   public get dailyKwh(): number { return this.daily.reduce((s, x) => s + x.wh, 0) / 1000; }
   public loadEvents(): void {
     this.system.getEvents().subscribe({
@@ -145,7 +161,7 @@ export class LabComponent implements OnInit, OnDestroy {
     if (e.epoch > 0) { return new Date(e.epoch * 1000).toLocaleString(); }
     return 'up ' + Math.floor(e.uptime / 60) + ' min into that run';
   }
-  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : t === 'network' ? '\u21C4' : t === 'setting' ? '\u2699' : '\u26A0'; }
+  public eventIcon(t: string): string { return t === 'boot' ? '\u21BB' : t === 'best' ? '\u2605' : t === 'network' ? '\u21C4' : t === 'setting' ? '\u2699' : t === 'pool' ? '\u26A1' : '\u26A0'; }
 
   ngOnInit(): void {
     this.loadEvents();

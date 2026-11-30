@@ -174,3 +174,29 @@ size_t daily_log_to_json(char *buf, size_t cap)
     buf[len] = 0;
     return len;
 }
+
+bool daily_log_maintenance(char *out, size_t cap)
+{
+    if (!s_ready || cap < 8) { return false; }
+    static dl_t d[DL_MAX];   // static: the caller has a small stack, and only one task calls this
+    uint32_t n = 0;
+    lock();
+    for (uint32_t i = 0; i < s_count; i++) { if (s_ring[i].n >= 30) { d[n++] = s_ring[i]; } }
+    unlock();
+    if (n < 12) { return false; }
+    uint32_t r0 = n - 3, b1 = n - 8, b0 = n >= 17 ? n - 17 : 0;     // recent [r0,n), base [b0,b1)
+    if (b1 - b0 < 5) { return false; }
+    double rj = 0, rw = 0, rh = 0, rt = 0, bj = 0, bw = 0, bh = 0, bt = 0;
+    for (uint32_t i = r0; i < n; i++) { rj += d[i].jth100; rw += d[i].w10; rh += d[i].hr; rt += d[i].t10; }
+    for (uint32_t i = b0; i < b1; i++) { bj += d[i].jth100; bw += d[i].w10; bh += d[i].hr; bt += d[i].t10; }
+    rj /= 3; rw /= 3; rh /= 3; rt /= 3;
+    double bn = (double) (b1 - b0);
+    bj /= bn; bw /= bn; bh /= bn; bt /= bn;
+    if (bw <= 0 || bh <= 0 || bj <= 0) { return false; }
+    bool sameW = rw / bw > 0.92 && rw / bw < 1.08, sameH = rh / bh > 0.92 && rh / bh < 1.08;
+    double jthUp = (rj / bj - 1.0) * 100.0, tUp = (rt - bt) / 10.0;
+    if (!sameW || !sameH || (jthUp < 4.0 && tUp < 4.0)) { return false; }
+    if (jthUp >= 4.0) { snprintf(out, cap, "Over the last two weeks the miner became %.0f%% less efficient at similar settings. Dust or dry paste is likely: clean the heatsink and fans.", jthUp); }
+    else { snprintf(out, cap, "Over the last two weeks the miner became %.0f C hotter at similar settings. Dust or dry paste is likely: clean the heatsink and fans.", tUp); }
+    return true;
+}
