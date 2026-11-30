@@ -153,8 +153,19 @@ void improv_task(void *pvParameters)
     ESP_LOGI(TAG, "Improv listening: uart %d, usb %d", s_uart_ok, s_usb_ok);
     if (!s_uart_ok && !s_usb_ok) { vTaskDelete(NULL); return; }
     static Parser pu, pj;
+    int64_t lastAnnounce = 0;
     for (;;) {
         uint8_t b;
+        // Opening the serial port resets the chip, so the page's first question is lost during boot.
+        // Announce the state every 2 s for the first 3 minutes so the page can pick us up.
+        int64_t up = esp_timer_get_time() / 1000000;
+        if (up < 180 && up - lastAnnounce >= 2 && authorized()) {
+            lastAnnounce = up;
+#ifdef IMPROV_HAS_USBJTAG
+            if (s_usb_ok) { s_tx = TX_USB; send_state(ST_AUTHORIZED); }
+#endif
+            if (s_uart_ok) { s_tx = TX_UART; send_state(ST_AUTHORIZED); }
+        }
         if (s_uart_ok && uart_read_bytes(PORT, &b, 1, pdMS_TO_TICKS(s_usb_ok ? 10 : 200)) == 1) { feed(pu, b, TX_UART); }
 #ifdef IMPROV_HAS_USBJTAG
         if (s_usb_ok && usb_serial_jtag_read_bytes(&b, 1, pdMS_TO_TICKS(s_uart_ok ? 10 : 200)) == 1) { feed(pj, b, TX_USB); }
