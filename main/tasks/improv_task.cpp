@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
+#include "soc/soc_caps.h"
 
 #include "diagnostics.h"
 #include "global_state.h"
@@ -13,11 +14,17 @@
 #include "network/connect.h"
 #include "nvs_config.h"
 
-#if defined(CONFIG_ESP_CONSOLE_UART) && (CONFIG_ESP_CONSOLE_UART_NUM >= 0)
 #include "driver/uart.h"
+#if SOC_USB_SERIAL_JTAG_SUPPORTED
+#include "driver/usb_serial_jtag.h"
+#define IMPROV_HAS_USBJTAG 1
+#endif
 
 static const char *TAG = "improv";
-static const uart_port_t PORT = (uart_port_t) CONFIG_ESP_CONSOLE_UART_NUM;
+static const uart_port_t PORT = UART_NUM_0;
+enum { TX_UART = 0, TX_USB = 1 };
+static int s_tx = TX_UART;       // where the last packet came from: answer there
+static bool s_uart_ok = false, s_usb_ok = false;
 
 enum { ST_AUTH_REQ = 0x01, ST_AUTHORIZED = 0x02, ST_PROVISIONING = 0x03, ST_PROVISIONED = 0x04 };
 enum { ER_NONE = 0x00, ER_INVALID_RPC = 0x01, ER_UNKNOWN_RPC = 0x02, ER_UNABLE = 0x03, ER_NOT_AUTH = 0x04 };
@@ -34,6 +41,9 @@ static void send_packet(uint8_t type, const uint8_t *data, size_t len)
     for (size_t i = 0; i < 9 + len; i++) { sum += out[i]; }
     out[9 + len] = sum;
     out[10 + len] = '\n';
+#ifdef IMPROV_HAS_USBJTAG
+    if (s_tx == TX_USB) { usb_serial_jtag_write_bytes(out, 11 + len, pdMS_TO_TICKS(50)); return; }
+#endif
     uart_write_bytes(PORT, (const char *) out, 11 + len);
 }
 
@@ -112,33 +122,42 @@ static void handle_rpc(const uint8_t *d, size_t len)
     }
 }
 
-void improv_task(void *pvParameters)
+struct Parser { uint8_t buf[160]; size_t n = 0; };
+
+static void feed(Parser &p, uint8_t b, int tx)
 {
-    if (uart_driver_install(PORT, 512, 0, 0, NULL, 0) != ESP_OK) {
-        ESP_LOGW(TAG, "uart driver not available, Improv off");
-        vTaskDelete(NULL);
-        return;
-    }
-    uint8_t buf[160];
-    size_t n = 0;
-    for (;;) {
-        uint8_t b;
-        if (uart_read_bytes(PORT, &b, 1, pdMS_TO_TICKS(200)) != 1) { continue; }
-        if (n >= sizeof(buf)) { n = 0; }
-        buf[n++] = b;
-        // keep only bytes that can still be the start of a packet
-        while (n > 0 && memcmp(buf, "IMPROV", n < 6 ? n : 6) != 0) { memmove(buf, buf + 1, --n); }
-        if (n < 10) { continue; }
-        size_t total = 10 + (size_t) buf[8];
-        if (total > sizeof(buf)) { n = 0; continue; }
-        if (n < total) { continue; }
-        uint8_t sum = 0;
-        for (size_t i = 0; i < total - 1; i++) { sum += buf[i]; }
-        if (buf[6] == 1 && sum == buf[total - 1] && buf[7] == PK_RPC) { handle_rpc(buf + 9, buf[8]); }
-        n = 0;
-    }
+    s_tx = tx;
+    if (p.n >= sizeof(p.buf)) { p.n = 0; }
+    p.buf[p.n++] = b;
+    // keep only bytes that can still be the start of a packet
+    while (p.n > 0 && memcmp(p.buf, "IMPROV", p.n < 6 ? p.n : 6) != 0) { memmove(p.buf, p.buf + 1, --p.n); }
+    if (p.n < 10) { return; }
+    size_t total = 10 + (size_t) p.buf[8];
+    if (total > sizeof(p.buf)) { p.n = 0; return; }
+    if (p.n < total) { return; }
+    uint8_t sum = 0;
+    for (size_t i = 0; i < total - 1; i++) { sum += p.buf[i]; }
+    if (p.buf[6] == 1 && sum == p.buf[total - 1] && p.buf[7] == PK_RPC) { handle_rpc(p.buf + 9, p.buf[8]); }
+    p.n = 0;
 }
 
-#else
-void improv_task(void *pvParameters) { vTaskDelete(NULL); }
+void improv_task(void *pvParameters)
+{
+    s_uart_ok = uart_driver_install(PORT, 512, 0, 0, NULL, 0) == ESP_OK;
+#ifdef IMPROV_HAS_USBJTAG
+    {
+        usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+        s_usb_ok = usb_serial_jtag_driver_install(&cfg) == ESP_OK;
+    }
 #endif
+    ESP_LOGI(TAG, "Improv listening: uart %d, usb %d", s_uart_ok, s_usb_ok);
+    if (!s_uart_ok && !s_usb_ok) { vTaskDelete(NULL); return; }
+    static Parser pu, pj;
+    for (;;) {
+        uint8_t b;
+        if (s_uart_ok && uart_read_bytes(PORT, &b, 1, pdMS_TO_TICKS(s_usb_ok ? 10 : 200)) == 1) { feed(pu, b, TX_UART); }
+#ifdef IMPROV_HAS_USBJTAG
+        if (s_usb_ok && usb_serial_jtag_read_bytes(&b, 1, pdMS_TO_TICKS(s_uart_ok ? 10 : 200)) == 1) { feed(pj, b, TX_USB); }
+#endif
+    }
+}
