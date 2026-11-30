@@ -297,6 +297,30 @@
     </div>
   </section>
 
+  <section class="lab-panel" *ngIf="trace.length >= 2">
+    <header class="lab-panel__head"><span>Live trace</span><span class="lab-tag">while this page is open</span></header>
+    <div class="lab-spark">
+      <small>Hashrate, power and ASIC temperature on one chart, each scaled to its own range (last {{ trace.length * 5 / 60 | number:'1.0-0' }} min)</small>
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Hashrate, power and temperature">
+        <polyline [attr.points]="tracePoints('hr')" fill="none" stroke="#26d4ff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        <polyline [attr.points]="tracePoints('w')" fill="none" stroke="#ffb020" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        <polyline [attr.points]="tracePoints('t')" fill="none" stroke="#ff6b6b" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+      </svg>
+      <small><span style="color:#26d4ff">&#9632;</span> hashrate &nbsp; <span style="color:#ffb020">&#9632;</span> power &nbsp; <span style="color:#ff6b6b">&#9632;</span> temperature</small>
+    </div>
+  </section>
+
+  <section class="lab-panel" *ngIf="chipCells.length > 1">
+    <header class="lab-panel__head"><span>Chip check</span><span class="lab-tag">live</span></header>
+    <p class="lab-help">Each square is one ASIC. A red outline means its hardware errors are far above the others, which is the pattern worth reseating or re-pasting that chip for.</p>
+    <div class="lab-tiles">
+      <div class="lab-tile" *ngFor="let c of chipCells" [style.outline]="c.bad ? '2px solid #ff6b6b' : 'none'">
+        <span>Chip {{ c.n }}</span><b>{{ c.err | number:'1.2-2' }}<i> % err</i></b>
+        <span *ngIf="c.t !== null">{{ c.t | number:'1.0-0' }} &deg;C</span>
+      </div>
+    </div>
+  </section>
+
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Pool connection quality</span><span class="lab-tag">while this page is open</span></header>
     <ng-container *ngIf="health.pingHist.length >= 2; else pingNone">

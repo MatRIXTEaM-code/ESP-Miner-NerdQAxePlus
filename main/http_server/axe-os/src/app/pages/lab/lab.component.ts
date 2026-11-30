@@ -48,6 +48,26 @@ export class LabComponent implements OnInit, OnDestroy {
 
   constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService, public health: CfHealthService) {}
   public fmtDiff = fmtDiff;
+  /** live trace for the overlay chart: about the last 30 minutes while this page is open */
+  public trace: { hr: number; w: number; t: number }[] = [];
+  public tracePoints(k: 'hr' | 'w' | 't'): string {
+    const v = this.trace.map(x => x[k]);
+    if (v.length < 2) { return ''; }
+    const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
+    return v.map((y, i) => `${(i / (v.length - 1)) * 300},${58 - ((y - lo) / span) * 54}`).join(' ');
+  }
+  /** one cell per ASIC: hardware-error share and temperature, for spotting an outlier chip */
+  public get chipCells(): { n: number; err: number; t: number | null; bad: boolean }[] {
+    const d: any = this.dash;
+    const chips: { hashRate: number; errorHashRate: number }[] = d?.performance?.chips || [];
+    const temps: number[] = d?.thermal?.asicTemps || [];
+    const errs = chips.map(c => { const h = Number(c.hashRate) || 0, e = Number(c.errorHashRate) || 0; return h + e > 0 ? e / (h + e) * 100 : 0; });
+    return errs.map((e, i) => {
+      const others = errs.filter((_, j) => j !== i).sort((a, b) => a - b);
+      const med = others.length ? others[Math.floor(others.length / 2)] : 0;
+      return { n: i + 1, err: e, t: temps[i] != null ? Number(temps[i]) : null, bad: errs.length >= 3 && e >= 1.5 && e > 3 * med };
+    });
+  }
   public pingPoints(): string {
     const v = this.health.pingHist;
     if (v.length < 2) { return ''; }
@@ -222,6 +242,12 @@ export class LabComponent implements OnInit, OnDestroy {
     try {
       this.dash = await firstValueFrom(this.system.getDashboardV2WithSpan());
       this.offline = false;
+      const dd: any = this.dash;
+      const hr = Number(dd?.performance?.hashRate) || 0, pw = Number(dd?.power?.watts) || 0, tp = Number(dd?.thermal?.asicTemp) || 0;
+      if (hr > 0 || pw > 0) {
+        this.trace.push({ hr, w: pw, t: tp });
+        if (this.trace.length > 360) { this.trace.shift(); }
+      }
     } catch { this.offline = true; }
   }
 

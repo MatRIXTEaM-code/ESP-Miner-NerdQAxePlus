@@ -93,6 +93,10 @@ export interface ISettingsV2 {
     schedEnd: number;
     timezone: string;
     ethKeepWifi?: boolean;
+    ssid2?: string;
+    poolWatchdog?: boolean;
+    poolWatchdogMin?: number;
+    thermalStep?: boolean;
 
     // Eco window + screen timeout
     ecoWinEnabled?: number;

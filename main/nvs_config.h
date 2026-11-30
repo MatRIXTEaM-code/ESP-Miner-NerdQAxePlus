@@ -7,6 +7,11 @@
 // Max length 15
 #define NVS_CONFIG_WIFI_SSID "wifissid"
 #define NVS_CONFIG_WIFI_PASS "wifipass"
+#define NVS_CONFIG_WIFI_SSID2 "wifissid2"
+#define NVS_CONFIG_WIFI_PASS2 "wifipass2"
+#define NVS_CONFIG_PWD_EN "pwd_en"
+#define NVS_CONFIG_PWD_MIN "pwd_min"
+#define NVS_CONFIG_THS_EN "ths_en"
 #define NVS_CONFIG_HOSTNAME "hostname"
 #define NVS_CONFIG_STRATUM_URL "stratumurl"
 #define NVS_CONFIG_STRATUM_PORT "stratumport"
@@ -241,6 +246,8 @@ namespace Config {
     inline void setScreenOffSec(uint16_t v) { cfgSetU16(NVS_CONFIG_SCREEN_OFF_SEC, v); }
 
     inline char* getWifiSSID() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_SSID, CONFIG_ESP_WIFI_SSID); }
+    inline char* getWifiSSID2() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_SSID2, ""); }
+    inline char* getWifiPass2() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_PASS2, ""); }
     inline char* getWifiPass() { return cfgGetStrAlloc(NVS_CONFIG_WIFI_PASS, CONFIG_ESP_WIFI_PASSWORD); }
     inline char* getHostname() { return cfgGetStrAlloc(NVS_CONFIG_HOSTNAME, CONFIG_LWIP_LOCAL_HOSTNAME); }
     inline char* getStratumURL() { return cfgGetStrAlloc(NVS_CONFIG_STRATUM_URL, CONFIG_STRATUM_URL); }
@@ -263,6 +270,14 @@ namespace Config {
 
     // ---- String Setters ----
     inline void setWifiSSID(const char* value) { cfgSetStr(NVS_CONFIG_WIFI_SSID, value); }
+    inline void setWifiSSID2(const char* value) { cfgSetStr(NVS_CONFIG_WIFI_SSID2, value); }
+    inline void setWifiPass2(const char* value) { cfgSetStr(NVS_CONFIG_WIFI_PASS2, value); }
+    inline bool isPoolWatchdog() { return cfgGetU16(NVS_CONFIG_PWD_EN, 0) != 0; }
+    inline void setPoolWatchdog(bool v) { cfgSetU16(NVS_CONFIG_PWD_EN, v ? 1 : 0); }
+    inline uint16_t getPoolWatchdogMin() { return cfgGetU16(NVS_CONFIG_PWD_MIN, 10); }
+    inline void setPoolWatchdogMin(uint16_t v) { cfgSetU16(NVS_CONFIG_PWD_MIN, v); }
+    inline bool isThermalStep() { return cfgGetU16(NVS_CONFIG_THS_EN, 0) != 0; }
+    inline void setThermalStep(bool v) { cfgSetU16(NVS_CONFIG_THS_EN, v ? 1 : 0); }
     inline void setWifiPass(const char* value) { cfgSetStr(NVS_CONFIG_WIFI_PASS, value); }
     inline void setHostname(const char* value) { cfgSetStr(NVS_CONFIG_HOSTNAME, value); }
     inline void setStratumURL(const char* value) { cfgSetStr(NVS_CONFIG_STRATUM_URL, value); }

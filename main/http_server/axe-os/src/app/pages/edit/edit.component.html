@@ -45,6 +45,30 @@
                     </div>
                 </div>
                 <div class="form-row">
+                    <label for="ssid2" class="form-label">Backup Wi-Fi name:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="ssid2" type="text" formControlName="ssid2" placeholder="optional, used if the main network keeps failing" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label for="wifiPass2" class="form-label">Backup Wi-Fi password:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="wifiPass2" type="password" formControlName="wifiPass2" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <nb-checkbox formControlName="poolWatchdog">Reconnect Wi-Fi, then restart, if no pool is reachable for a while</nb-checkbox>
+                </div>
+                <div class="form-row" *ngIf="form.get('poolWatchdog')?.value">
+                    <label for="poolWatchdogMin" class="form-label">Minutes without a pool:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="poolWatchdogMin" type="number" min="5" max="120" formControlName="poolWatchdogMin" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <nb-checkbox formControlName="thermalStep">Lower the frequency a step when chips get close to the overheat limit</nb-checkbox>
+                </div>
+                <div class="form-row">
                     <nb-checkbox formControlName="ethKeepWifi">Keep Wi-Fi connected as a backup while Ethernet is plugged in</nb-checkbox>
                     <small style="display:block; opacity:0.75; margin-top:4px;">Only for boards with an Ethernet module (W5500); other boards ignore it. By default the miner switches Wi-Fi off while the cable works and back on if it drops. Turn this on to keep both connected so a cable fault never takes the miner offline. Takes effect the next time Ethernet connects. Not tested on every board.</small>
                 </div>

@@ -116,6 +116,10 @@ export class CfHealthService {
       for (const c of d?.performance?.chips || []) { v += Number(c.hashRate) || 0; e += Number(c.errorHashRate) || 0; }
       const hw = v + e > 0 ? (e / (v + e)) * 100 : 0;
       if (Math.abs(hw - this.hwErr$.value) > 0.05) { this.hwErr$.next(hw); }
+      try {
+        const g = Number(d?.performance?.hashRate) || 0, tt = Number(d?.thermal?.asicTemp) || 0;
+        if (g > 0) { document.title = `${(g / 1000).toFixed(2)} TH/s \u00B7 ${tt.toFixed(0)}\u00B0C \u00B7 Nerd* Dashboard`; }
+      } catch { /* ignore */ }
       this.checkDrift(d);
       this.checkStall(d);
       this.checkBest(d);

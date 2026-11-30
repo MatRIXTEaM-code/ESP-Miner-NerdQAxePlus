@@ -35,6 +35,10 @@ void wifi_softap_off(void);
 /* Now returns the STA netif (useful for routing decisions) */
 esp_netif_t *wifi_init(const char *wifi_ssid, const char *wifi_pass, const char *hostname);
 
+/* Optional backup network used when the primary keeps failing */
+void wifi_set_backup(const char *ssid, const char *pass);
+bool wifi_using_backup(void);
+
 EventBits_t wifi_connect(void);
 EventBits_t wifi_wait_connected_ms(TickType_t ticks);
 

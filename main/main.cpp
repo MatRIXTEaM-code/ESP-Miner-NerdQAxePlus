@@ -58,6 +58,7 @@
 #include "can_master_task.h"
 #include "guards.h"
 #include "utils.h"
+#include "network/connect.h"
 #include "network/mdns_service.h"
 #include "network/network_manager.h"
 
@@ -154,6 +155,14 @@ static void setup_network(bool hasEth)
     MemoryGuard gHostname(hostname);
 
     SYSTEM_MODULE.setSsid(wifi_ssid);
+
+    {
+        char *ssid2 = Config::getWifiSSID2();
+        char *pass2 = Config::getWifiPass2();
+        MemoryGuard gSsid2(ssid2);
+        MemoryGuard gPass2(pass2);
+        wifi_set_backup(ssid2, pass2);
+    }
 
     NETWORK.setHookPreferredChanged(on_preferred_changed);
 

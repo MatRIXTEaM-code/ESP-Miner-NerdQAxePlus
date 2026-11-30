@@ -70,7 +70,7 @@ void autotune_task(void *pvParameters)
 {
     vTaskDelay(pdMS_TO_TICKS(120 * 1000));
 
-    int overCount = 0, underCount = 0;
+    int overCount = 0, underCount = 0, hotCount = 0;
     TuneState st = T_IDLE;
     int vGood = 0, vTrial = 0, windowS = 0, samples = 0, bad4 = 0;
     double errSum = 0, baseErr = 0, recent[4] = {0, 0, 0, 0};
@@ -99,6 +99,29 @@ void autotune_task(void *pvParameters)
         double w = POWER_MANAGEMENT_MODULE.getPower();
         uint16_t origF = Config::getPowerCapOrigFreq();
         uint16_t curF = Config::getAsicFrequency(0);
+        // soft thermal step-down: ease the frequency off before the hard overheat limit trips
+        bool coolOK = true;
+        if (Config::isThermalStep()) {
+            float tmax = POWER_MANAGEMENT_MODULE.getChipTempMax();
+            int limit = (int) Config::getOverheatTemp();
+            hotCount = (tmax >= (float) (limit - 5)) ? hotCount + 1 : 0;
+            coolOK = tmax < (float) (limit - 12);
+            if (hotCount >= 3) {
+                hotCount = 0;
+                uint16_t nf = next_lower_freq(curF);
+                if (curF > 0 && nf > 0) {
+                    if (origF == 0) { Config::setPowerCapOrigFreq(curF); }
+                    Config::setAsicFrequency(nf);
+                    note("Thermal step-down: %d -> %d MHz", curF, nf);
+                    st = T_IDLE;
+                    lastChangeS = up;
+                    underCount = 0;
+                    continue;
+                }
+            }
+        } else {
+            hotCount = 0;
+        }
         if (cap >= 15) {
             overCount = (w > cap * 1.02) ? overCount + 1 : 0;
             underCount = (w < cap * 0.85) ? underCount + 1 : 0;
@@ -119,7 +142,7 @@ void autotune_task(void *pvParameters)
             underCount = origF > 0 ? underCount + 1 : 0;
         }
         // step back up (never past where it was) once there is clear headroom for 5 minutes
-        if (origF > 0 && underCount >= 10) {
+        if (origF > 0 && underCount >= 10 && coolOK) {
             underCount = 0;
             if (curF >= origF) { Config::setPowerCapOrigFreq(0); }
             else {

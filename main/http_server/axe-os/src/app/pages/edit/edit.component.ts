@@ -92,6 +92,8 @@ export class EditComponent implements OnInit {
     'hostname',
     'ssid',
     'wifiPass',
+    'ssid2',
+    'wifiPass2',
     'invertFanPolarity',
     'stratumDifficulty',
     'stratumKeep',
@@ -149,7 +151,7 @@ export class EditComponent implements OnInit {
 
   // ── Settings backup / restore (works with the existing form; nothing is saved until you press Save) ──
 
-  private static readonly BACKUP_SKIP = new Set(['wifiPass', 'stratumPassword', 'fallbackStratumPassword']);
+  private static readonly BACKUP_SKIP = new Set(['wifiPass', 'wifiPass2', 'stratumPassword', 'fallbackStratumPassword']);
 
   /** Download the current form values as a JSON file (passwords are never included). */
   public backupSettings(): void {
@@ -322,6 +324,11 @@ export class EditComponent implements OnInit {
           schedEnd: [this.minutesToTime(info.schedEnd ?? 1080)],
           timezone: [info.timezone || 'CET-1CEST,M3.5.0,M10.5.0/3'],
           ethKeepWifi: [!!info.ethKeepWifi],
+          ssid2: [info.ssid2 || ''],
+          wifiPass2: ['*****'],
+          poolWatchdog: [!!info.poolWatchdog],
+          poolWatchdogMin: [info.poolWatchdogMin ?? 10, [Validators.min(5), Validators.max(120)]],
+          thermalStep: [!!info.thermalStep],
           customMempoolEnabled: [!!info.mempoolCustom],
           mempoolUrl: [info.mempoolUrl || 'https://mempool.space'],
           timeFormat: [this.localStorageService.getItem('timeFormat') || '24h'],
@@ -614,6 +621,10 @@ export class EditComponent implements OnInit {
       schedEnd: this.timeToMinutes(f.schedEnd),
       timezone: f.timezone,
       ethKeepWifi: !!f.ethKeepWifi,
+      ssid2: f.ssid2 || '',
+      poolWatchdog: !!f.poolWatchdog,
+      poolWatchdogMin: Math.min(120, Math.max(5, Number(f.poolWatchdogMin) || 10)),
+      thermalStep: !!f.thermalStep,
       // CAN
       canMaster: !!f.canMaster,
     };
@@ -621,6 +632,8 @@ export class EditComponent implements OnInit {
     // WiFi password — allow empty, strip masked
     const wifiPass = f.wifiPass == null ? '' : f.wifiPass;
     if (wifiPass !== '*****') payload.wifiPass = wifiPass;
+    const wifiPass2 = f.wifiPass2 == null ? '' : f.wifiPass2;
+    if (!f.ssid2) { payload.wifiPass2 = ''; } else if (wifiPass2 !== '*****') { payload.wifiPass2 = wifiPass2; }
 
     return this.systemService.updateSettingsV2(this.uri, payload, totp);
   }

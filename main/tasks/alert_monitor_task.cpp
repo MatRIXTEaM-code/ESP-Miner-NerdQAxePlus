@@ -1,6 +1,8 @@
 #include <stdio.h>
 
 #include "esp_log.h"
+#include "esp_wifi.h"
+#include "diagnostics.h"
 #include "events.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -36,6 +38,7 @@ void alert_monitor_task(void *pvParameters)
     int poolCnt = 0; bool poolFb = false, poolSeen = false, poolPending = false, poolInit = false;
     int64_t poolDownSince = 0, poolLastEvt = 0, poolAlerted = 0;
     int64_t lastMaint = 0, lastMaintCheck = 0;
+    int wdStage = 0;   // pool watchdog: 0 idle, 1 Wi-Fi was reconnected
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(MON_PERIOD_MS));
@@ -66,6 +69,20 @@ void alert_monitor_task(void *pvParameters)
                     poolCnt = cnt; poolFb = fb;
                 }
             } else { poolPending = false; }
+            // optional watchdog: no pool for N minutes -> reconnect Wi-Fi, then restart as a last resort
+            if (poolCnt == 0 && poolSeen && poolDownSince && Config::isPoolWatchdog()) {
+                int64_t lim = (int64_t) Config::getPoolWatchdogMin() * 60;
+                if (wdStage == 0 && now - poolDownSince > lim) {
+                    wdStage = 1;
+                    events_add("pool", "Watchdog: no pool, reconnecting Wi-Fi");
+                    esp_wifi_disconnect();
+                } else if (wdStage == 1 && now - poolDownSince > lim * 2 && now > 3600) {
+                    events_add("pool", "Watchdog: still no pool, restarting");
+                    vTaskDelay(pdMS_TO_TICKS(1500));   // let the event reach the flush task
+                    diag_note_restart(DIAG_CAUSE_STALL);
+                    POWER_MANAGEMENT_MODULE.restart();
+                }
+            } else if (poolCnt > 0) { wdStage = 0; }
             if (poolCnt == 0 && poolSeen && poolDownSince && now - poolDownSince > 600 && now - poolAlerted > MON_COOLDOWN_S && Config::isHealthAlertEnabled()) {
                 snprintf(text, sizeof(text), "No pool has been connected for over 10 minutes");
                 ESP_LOGW(TAG, "%s", text);

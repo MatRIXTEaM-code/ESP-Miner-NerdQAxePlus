@@ -31,6 +31,11 @@ static char s_mac_addr[18] = {0};
 static bool s_ip_valid = false;
 static bool s_has_ssid = false;
 
+/* Optional backup network: after a failed round of retries we alternate primary <-> backup */
+static char s_pr_ssid[33] = {0}, s_pr_pass[64] = {0};
+static char s_bk_ssid[33] = {0}, s_bk_pass[64] = {0};
+static bool s_on_backup = false;
+
 /* WiFi scan state */
 static volatile bool s_is_scanning = false;
 static volatile bool s_scan_suppress_reconnect = false;
@@ -45,6 +50,51 @@ static bool s_inited = false;
 /* Optional hooks used by NetworkManager */
 static WifiHookFn s_hook_got_ip = nullptr;
 static WifiHookFn s_hook_disconnected = nullptr;
+
+void wifi_set_backup(const char *ssid, const char *pass)
+{
+    s_bk_ssid[0] = '\0';
+    s_bk_pass[0] = '\0';
+    if (ssid && ssid[0]) {
+        strncpy(s_bk_ssid, ssid, sizeof(s_bk_ssid) - 1);
+        s_bk_ssid[sizeof(s_bk_ssid) - 1] = '\0';
+        if (pass) {
+            strncpy(s_bk_pass, pass, sizeof(s_bk_pass) - 1);
+            s_bk_pass[sizeof(s_bk_pass) - 1] = '\0';
+        }
+    }
+}
+
+bool wifi_using_backup(void)
+{
+    return s_on_backup;
+}
+
+/* Switch the STA config to the other network (backup <-> primary). Caller then connects. */
+static void wifi_swap_network(void)
+{
+    s_on_backup = !s_on_backup;
+    const char *ssid = s_on_backup ? s_bk_ssid : s_pr_ssid;
+    const char *pass = s_on_backup ? s_bk_pass : s_pr_pass;
+
+    wifi_config_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    cfg.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+    cfg.sta.pmf_cfg.capable = true;
+    cfg.sta.pmf_cfg.required = false;
+    cfg.sta.btm_enabled = 1;
+    cfg.sta.rm_enabled = 1;
+    strncpy((char *) cfg.sta.ssid, ssid, sizeof(cfg.sta.ssid) - 1);
+    strncpy((char *) cfg.sta.password, pass, sizeof(cfg.sta.password) - 1);
+    cfg.sta.threshold.authmode = (cfg.sta.password[0] == '\0') ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+    if (esp_wifi_set_config(WIFI_IF_STA, &cfg) != ESP_OK) {
+        ESP_LOGW(TAG, "could not switch Wi-Fi network");
+        s_on_backup = !s_on_backup;
+        return;
+    }
+    ESP_LOGW(TAG, "Switching to %s Wi-Fi network", s_on_backup ? "backup" : "primary");
+}
 
 bool connect_get_ip_addr(char *buf, size_t buf_len)
 {
@@ -139,6 +189,9 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
 
             /* Keep reconnecting indefinitely in background */
             s_retry_num = 0;
+            if (s_bk_ssid[0] != '\0') {
+                wifi_swap_network();
+            }
             esp_wifi_connect();
         }
         return;
@@ -242,6 +295,8 @@ static esp_netif_t *wifi_init_sta(const char *wifi_ssid, const char *wifi_pass)
 
     /* Copy credentials */
     s_has_ssid = (wifi_ssid && wifi_ssid[0] != '\0');
+    strncpy(s_pr_ssid, wifi_ssid ? wifi_ssid : "", sizeof(s_pr_ssid) - 1);
+    strncpy(s_pr_pass, wifi_pass ? wifi_pass : "", sizeof(s_pr_pass) - 1);
     strncpy((char *) wifi_sta_config.sta.ssid, wifi_ssid, sizeof(wifi_sta_config.sta.ssid));
     wifi_sta_config.sta.ssid[sizeof(wifi_sta_config.sta.ssid) - 1] = '\0';
 

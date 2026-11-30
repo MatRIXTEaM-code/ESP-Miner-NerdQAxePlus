@@ -3,6 +3,7 @@
 #include "handler_v2_settings.h"
 
 #include <math.h>
+#include <string.h>
 #include "esp_ota_ops.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
@@ -159,6 +160,12 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
         char *ssid     = Config::getWifiSSID();
         doc["hostname"] = hostname;
         doc["ssid"]     = ssid;
+        char *ssid2 = Config::getWifiSSID2();
+        doc["ssid2"]    = ssid2;
+        free(ssid2);
+        doc["poolWatchdog"]    = Config::isPoolWatchdog();
+        doc["poolWatchdogMin"] = Config::getPoolWatchdogMin();
+        doc["thermalStep"]     = Config::isThermalStep();
         free(hostname);
         free(ssid);
     }
@@ -241,6 +248,24 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     // --- network ---
     if (doc["ssid"].is<const char*>()) {
         Config::setWifiSSID(doc["ssid"].as<const char*>());
+    }
+    if (doc["ssid2"].is<const char*>()) {
+        const char *v = doc["ssid2"].as<const char*>();
+        if (strlen(v) <= 32) { Config::setWifiSSID2(v); }
+    }
+    if (doc["wifiPass2"].is<const char*>()) {
+        const char *v = doc["wifiPass2"].as<const char*>();
+        if (strlen(v) <= 63) { Config::setWifiPass2(v); }
+    }
+    if (doc["poolWatchdog"].is<bool>()) {
+        Config::setPoolWatchdog(doc["poolWatchdog"].as<bool>());
+    }
+    if (doc["poolWatchdogMin"].is<uint16_t>()) {
+        uint16_t v = doc["poolWatchdogMin"].as<uint16_t>();
+        if (v >= 5 && v <= 120) { Config::setPoolWatchdogMin(v); }
+    }
+    if (doc["thermalStep"].is<bool>()) {
+        Config::setThermalStep(doc["thermalStep"].as<bool>());
     }
     if (doc["wifiPass"].is<const char*>()) {
         Config::setWifiPass(doc["wifiPass"].as<const char*>());
