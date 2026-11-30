@@ -10,6 +10,8 @@
 #include "events.h"
 #include "global_state.h"
 #include "nvs_config.h"
+#include "schedule_task.h"
+#include <time.h>
 
 static const char *TAG = "autotune";
 
@@ -42,6 +44,18 @@ static uint16_t next_lower_freq(uint16_t f)
     return best;
 }
 
+// smallest supported frequency above f that does not exceed limit (0 if none)
+static uint16_t next_higher_freq(uint16_t f, uint16_t limit)
+{
+    Board *b = SYSTEM_MODULE.getBoard();
+    uint16_t best = 0;
+    if (!b) { return 0; }
+    for (uint32_t o : b->getFrequencyOptions()) {
+        if (o > f && o <= limit && (best == 0 || o < best)) { best = (uint16_t) o; }
+    }
+    return best;
+}
+
 static void note(const char *fmt, int a, int b)
 {
     char t[64];
@@ -56,7 +70,7 @@ void autotune_task(void *pvParameters)
 {
     vTaskDelay(pdMS_TO_TICKS(120 * 1000));
 
-    int overCount = 0;
+    int overCount = 0, underCount = 0;
     TuneState st = T_IDLE;
     int vGood = 0, vTrial = 0, windowS = 0, samples = 0, bad4 = 0;
     double errSum = 0, baseErr = 0, recent[4] = {0, 0, 0, 0};
@@ -71,18 +85,49 @@ void autotune_task(void *pvParameters)
         int64_t up = esp_timer_get_time() / 1000000;
         if (up < 900) { continue; }   // let the miner settle after boot
 
-        // ---- power cap ----
+        // ---- power cap (optionally with a time-of-day window, like a heating thermostat) ----
         uint16_t cap = Config::getPowerCap();
+        {
+            uint16_t wcap = Config::getPowerCapWinW();
+            time_t tnow = time(NULL);
+            if (wcap >= 15 && tnow > 1700000000) {
+                struct tm tmi;
+                localtime_r(&tnow, &tmi);
+                if (schedule_in_window(tmi.tm_hour * 60 + tmi.tm_min, Config::getPowerCapWinStart(), Config::getPowerCapWinEnd())) { cap = wcap; }
+            }
+        }
+        double w = POWER_MANAGEMENT_MODULE.getPower();
+        uint16_t origF = Config::getPowerCapOrigFreq();
+        uint16_t curF = Config::getAsicFrequency(0);
         if (cap >= 15) {
-            double w = POWER_MANAGEMENT_MODULE.getPower();
             overCount = (w > cap * 1.02) ? overCount + 1 : 0;
+            underCount = (w < cap * 0.85) ? underCount + 1 : 0;
             if (overCount >= 3) {
-                uint16_t cur = Config::getAsicFrequency(0), nf = next_lower_freq(cur);
+                uint16_t nf = next_lower_freq(curF);
                 overCount = 0;
-                if (cur > 0 && nf > 0) {
+                if (curF > 0 && nf > 0) {
+                    if (origF == 0) { Config::setPowerCapOrigFreq(curF); }
                     Config::setAsicFrequency(nf);
-                    note("Power cap: %d -> %d MHz", cur, nf);
+                    note("Power cap: %d -> %d MHz", curF, nf);
                     st = T_IDLE;               // the baseline is no longer valid
+                    lastChangeS = up;
+                    continue;
+                }
+            }
+        } else {
+            overCount = 0;
+            underCount = origF > 0 ? underCount + 1 : 0;
+        }
+        // step back up (never past where it was) once there is clear headroom for 5 minutes
+        if (origF > 0 && underCount >= 10) {
+            underCount = 0;
+            if (curF >= origF) { Config::setPowerCapOrigFreq(0); }
+            else {
+                uint16_t nf = next_higher_freq(curF, origF);
+                if (nf > 0 && (cap < 15 || w * (double) nf / (double) curF < cap * 0.97)) {
+                    Config::setAsicFrequency(nf);
+                    note("Power headroom: %d -> %d MHz", curF, nf);
+                    st = T_IDLE;
                     lastChangeS = up;
                     continue;
                 }

@@ -257,6 +257,17 @@
     <div class="lab-note" *ngIf="!((dash?.system?.lifetimeUptime || 0) > 0)">Lifetime totals start counting from this firmware and appear after the first 30 minutes.</div>
   </section>
 
+  <section class="lab-panel" *ngIf="setup.ready && setupDone < 5">
+    <header class="lab-panel__head"><span>Setup checklist</span><span class="lab-tag">{{ setupDone }} of 5 done</span></header>
+    <ul class="lab-checklist">
+      <li><span>{{ setup.pool ? '\u2705' : '\u2B1C' }}</span> Mining pool connected <a *ngIf="!setup.pool" routerLink="/settings">Fix</a></li>
+      <li><span>{{ setup.tz ? '\u2705' : '\u2B1C' }}</span> Miner timezone matches yours (schedules and the daily log depend on it) <a *ngIf="!setup.tz" routerLink="/settings">Fix</a></li>
+      <li><span>{{ setup.otp ? '\u2705' : '\u2B1C' }}</span> One-time-code login on (otherwise anyone on your Wi-Fi can change settings) <a *ngIf="!setup.otp" routerLink="/security">Set up</a></li>
+      <li><span>{{ setup.backup ? '\u2705' : '\u2B1C' }}</span> Settings backup downloaded in the last 30 days <a *ngIf="!setup.backup" routerLink="/settings">Download</a></li>
+      <li><span>{{ setup.alerts ? '\u2705' : '\u2B1C' }}</span> Alerts set up (Discord, ntfy or another webhook) <a *ngIf="!setup.alerts" routerLink="/alert">Set up</a></li>
+    </ul>
+  </section>
+
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Mining control and solo odds</span><span class="lab-tag" *ngIf="live">{{ live.shutdown ? 'paused' : 'mining' }}</span></header>
     <p class="lab-help">Pause switches the ASICs off (the miner stays online); Resume restarts the miner. Odds are plain maths from your 10-minute hashrate and the network difficulty reported by your pool. It is a lottery: the odds do not improve with time already spent.</p>
@@ -276,6 +287,12 @@
     <div class="lab-btnrow">
       <label>Power cap (W) <input type="number" min="0" max="300" [(ngModel)]="capW" style="width:5rem"></label>
       <label><input type="checkbox" [(ngModel)]="autoTune"> Auto-tune voltage</label>
+    </div>
+    <p class="lab-help"><b>Heat budget by time of day:</b> a second power cap that applies only between two times, like a heating thermostat (for example 60 W overnight, none in the evening). Inside the window it replaces the cap above. When the limit is lifted or the power drops well below it, the miner steps its frequency back up, never past what it ran at before. Needs the clock set. 0 = off.</p>
+    <div class="lab-btnrow">
+      <label>Window cap (W) <input type="number" min="0" max="300" [(ngModel)]="capWinW" style="width:5rem"></label>
+      <label>from <input type="time" [(ngModel)]="capWinStart"></label>
+      <label>to <input type="time" [(ngModel)]="capWinEnd"></label>
       <button class="lab-btn" [disabled]="guardBusy || lab.running" (click)="saveGuards()">Save</button>
     </div>
   </section>
@@ -312,6 +329,22 @@
     </ng-container>
     <ng-template #dailyNone><div class="lab-note">{{ dailyFailed ? 'The long-term log needs the matching firmware.' : 'The log starts filling after the first full day of running with a synced clock. Check back tomorrow.' }}</div></ng-template>
     <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">Refresh</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">Download CSV</button></div>
+  </section>
+
+  <section class="lab-panel">
+    <details>
+      <summary class="lab-panel__head"><span>What do these numbers mean?</span></summary>
+      <dl class="lab-glossary">
+        <dt>Hashrate (GH/s, TH/s)</dt><dd>How many guesses per second the chips make. The 10-minute figure is steadier than the 1-minute one.</dd>
+        <dt>Efficiency (J/TH)</dt><dd>Energy used per trillion guesses. Lower is better.</dd>
+        <dt>Hardware errors</dt><dd>Results the chip got wrong. A little (under 1%) is normal; a lot, or one chip far above the others, points to heat, voltage or a poorly seated heatsink.</dd>
+        <dt>Rejected shares</dt><dd>Work the pool refused, usually because it was late or stale. Near 0% is healthy; over 2% suggests network trouble.</dd>
+        <dt>Best difficulty</dt><dd>The luckiest single result so far. It is just luck, not a measure of speed.</dd>
+        <dt>Core voltage and frequency</dt><dd>Higher frequency means more hashrate and more heat. Lower voltage saves power but too low causes errors.</dd>
+        <dt>Health score</dt><dd>A 0 to 100 summary. Hover it in the top bar to see what took points off.</dd>
+        <dt>Safe mode</dt><dd>After three crashes in a row the miner skips optional features so it can stay up. Power-cycling it clears the mode.</dd>
+      </dl>
+    </details>
   </section>
 
   <section class="lab-panel">
@@ -367,3 +400,4 @@
     </div>
   </section>
 </div>
+

@@ -120,3 +120,12 @@
 
 .lab-spark { margin: .5rem 0; color: #26d4ff; }
 .lab-spark small { display: block; opacity: .75; margin-bottom: 2px; color: inherit; }
+
+.lab-checklist { list-style: none; margin: .25rem 0; padding: 0; }
+.lab-checklist li { padding: .25rem 0; }
+.lab-checklist li span { margin-right: .5rem; }
+.lab-checklist a { margin-left: .5rem; }
+
+.lab-glossary dt { font-weight: 600; margin-top: .5rem; }
+.lab-glossary dd { margin: 0 0 0 .5rem; opacity: .85; }
+details > summary { cursor: pointer; }

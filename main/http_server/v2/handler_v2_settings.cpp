@@ -169,6 +169,9 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
     doc["schedEnd"]     = Config::getScheduleEnd();
     doc["powerCapW"]     = Config::getPowerCap();
     doc["autoTune"]      = Config::isAutoTune() ? 1 : 0;
+    doc["powerCapWinW"]  = Config::getPowerCapWinW();
+    doc["powerCapWinStart"] = Config::getPowerCapWinStart();
+    doc["powerCapWinEnd"]   = Config::getPowerCapWinEnd();
     doc["ecoWinEnabled"] = Config::isEcoWinEnabled() ? 1 : 0;
     doc["ecoWinStart"]   = Config::getEcoWinStart();
     doc["ecoWinEnd"]     = Config::getEcoWinEnd();
@@ -299,6 +302,16 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     if (doc["powerCapW"].is<uint16_t>()) {
         uint16_t pc = doc["powerCapW"].as<uint16_t>();
         if (pc == 0 || (pc >= 15 && pc <= 300)) Config::setPowerCap(pc);
+    }
+    if (doc["powerCapWinW"].is<uint16_t>()) {
+        uint16_t pc = doc["powerCapWinW"].as<uint16_t>();
+        if (pc == 0 || (pc >= 15 && pc <= 300)) Config::setPowerCapWinW(pc);
+    }
+    if (doc["powerCapWinStart"].is<uint16_t>() && doc["powerCapWinStart"].as<uint16_t>() < 1440) {
+        Config::setPowerCapWinStart(doc["powerCapWinStart"].as<uint16_t>());
+    }
+    if (doc["powerCapWinEnd"].is<uint16_t>() && doc["powerCapWinEnd"].as<uint16_t>() < 1440) {
+        Config::setPowerCapWinEnd(doc["powerCapWinEnd"].as<uint16_t>());
     }
     if (doc["autoTune"].is<bool>()) {
         Config::setAutoTune(doc["autoTune"].as<bool>());

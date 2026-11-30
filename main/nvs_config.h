@@ -101,6 +101,10 @@
 // outside restore the normal values. The normal values are parked in ecw_nf/ecw_nv while active.
 #define NVS_CONFIG_POWER_CAP     "pcap_w"       // watts, 0 = off
 #define NVS_CONFIG_AUTOTUNE      "atune_en"
+#define NVS_CONFIG_POWER_CAP_W   "pcw_w"        // power cap inside the time window (watts, 0 = off)
+#define NVS_CONFIG_POWER_CAP_S   "pcw_s"        // window start, minutes since local midnight
+#define NVS_CONFIG_POWER_CAP_E   "pcw_e"        // window end
+#define NVS_CONFIG_POWER_CAP_OF  "pcap_of"      // frequency before the cap lowered it (0 = not lowered)
 #define NVS_CONFIG_LKG_FREQ      "lkg_f"        // last-known-good frequency (MHz)
 #define NVS_CONFIG_LKG_VOLT      "lkg_v"        // last-known-good core voltage (mV)
 #define NVS_CONFIG_ECOWIN_ENABLE "ecw_en"
@@ -200,6 +204,14 @@ namespace Config {
     inline uint16_t getLkgFreq() { return cfgGetU16(NVS_CONFIG_LKG_FREQ, 0); }
     inline uint16_t getLkgVolt() { return cfgGetU16(NVS_CONFIG_LKG_VOLT, 0); }
     inline void setLkg(uint16_t f, uint16_t v) { cfgSetU16(NVS_CONFIG_LKG_FREQ, f); cfgSetU16(NVS_CONFIG_LKG_VOLT, v); }
+    inline uint16_t getPowerCapWinW() { return cfgGetU16(NVS_CONFIG_POWER_CAP_W, 0); }
+    inline void setPowerCapWinW(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP_W, v); }
+    inline uint16_t getPowerCapWinStart() { return cfgGetU16(NVS_CONFIG_POWER_CAP_S, 0); }
+    inline void setPowerCapWinStart(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP_S, v); }
+    inline uint16_t getPowerCapWinEnd() { return cfgGetU16(NVS_CONFIG_POWER_CAP_E, 0); }
+    inline void setPowerCapWinEnd(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP_E, v); }
+    inline uint16_t getPowerCapOrigFreq() { return cfgGetU16(NVS_CONFIG_POWER_CAP_OF, 0); }
+    inline void setPowerCapOrigFreq(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP_OF, v); }
     inline bool isAutoTune() { return cfgGetU16(NVS_CONFIG_AUTOTUNE, 0) != 0; }
     inline void setAutoTune(bool v) { cfgSetU16(NVS_CONFIG_AUTOTUNE, v ? 1 : 0); }
     inline bool isEcoWinEnabled() { return cfgGetU16(NVS_CONFIG_ECOWIN_ENABLE, 0) != 0; }

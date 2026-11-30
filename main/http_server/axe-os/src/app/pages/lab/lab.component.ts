@@ -61,19 +61,33 @@ export class LabComponent implements OnInit, OnDestroy {
   // ── solo odds and mining control, from the live dashboard ──
   public live: { ghs: number; netDiff: number; shutdown: boolean } | null = null;
   public pauseBusy = false;
+  // ── setup checklist ──
+  public setup = { pool: false, tz: false, otp: false, backup: false, alerts: false, ready: false };
+  public get setupDone(): number { return [this.setup.pool, this.setup.tz, this.setup.otp, this.setup.backup, this.setup.alerts].filter(x => x).length; }
+  public loadSetup(): void {
+    this.system.getSettingsV2().subscribe({ next: st => { this.setup.otp = !!(st as any).otp; this.setup.tz = this.health.timezoneOk(); this.setup.backup = this.health.backupFresh(); this.setup.ready = true; }, error: () => { /* older firmware */ } });
+    this.system.getAlertInfo().subscribe({ next: a => { this.setup.alerts = !!(a as any).hasWebhook; }, error: () => { /* optional */ } });
+  }
   public capW = 0;
+  public capWinW = 0;
+  public capWinStart = '18:00';
+  public capWinEnd = '23:00';
+  private hhmm(m: number): string { return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
+  private mins(t: string): number { const [h, m] = (t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
   public autoTune = false;
   public guardBusy = false;
   public loadGuards(): void {
-    this.system.getSettingsV2().subscribe({ next: st => { this.capW = Number((st as any).powerCapW) || 0; this.autoTune = !!(st as any).autoTune; }, error: () => { /* older firmware */ } });
+    this.system.getSettingsV2().subscribe({ next: st => { this.capW = Number((st as any).powerCapW) || 0; this.autoTune = !!(st as any).autoTune; this.capWinW = Number((st as any).powerCapWinW) || 0; this.capWinStart = this.hhmm(Number((st as any).powerCapWinStart) || 0); this.capWinEnd = this.hhmm(Number((st as any).powerCapWinEnd) || 0); }, error: () => { /* older firmware */ } });
   }
   public async saveGuards(): Promise<void> {
     const cap = Math.round(Number(this.capW) || 0);
     if (cap !== 0 && (cap < 15 || cap > 300)) { this.toastr.warning('Power cap must be 0 (off) or between 15 and 300 W.', 'Check the value'); return; }
+    const wc = Math.round(Number(this.capWinW) || 0);
+    if (wc !== 0 && (wc < 15 || wc > 300)) { this.toastr.warning('The window power cap must be 0 (off) or between 15 and 300 W.', 'Check the value'); return; }
     this.guardBusy = true;
     try {
       if (!(await this.lab.ensureAuth())) { return; }
-      await firstValueFrom(this.system.updateSettingsV2('', { powerCapW: cap, autoTune: this.autoTune }));
+      await firstValueFrom(this.system.updateSettingsV2('', { powerCapW: cap, autoTune: this.autoTune, powerCapWinW: wc, powerCapWinStart: this.mins(this.capWinStart), powerCapWinEnd: this.mins(this.capWinEnd) }));
       this.toastr.success(cap ? `Power cap ${cap} W, auto-tune ${this.autoTune ? 'on' : 'off'}.` : `No power cap, auto-tune ${this.autoTune ? 'on' : 'off'}.`, 'Saved');
     } catch { this.toastr.danger('The miner did not accept the settings (needs the matching firmware).', 'Failed'); }
     finally { this.guardBusy = false; }
@@ -83,6 +97,7 @@ export class LabComponent implements OnInit, OnDestroy {
       next: d => {
         const pools: any[] = (d as any)?.stratum?.pools || [];
         const nd = Number((pools.find(p => p?.active) || pools[0])?.networkDifficulty) || pools.map(p => Number(p?.networkDifficulty) || 0).find(x => x > 0) || 0;
+        this.setup.pool = pools.some(p => p?.connected);
         this.live = { ghs: Number((d as any)?.performance?.hashRate10m) || 0, netDiff: nd, shutdown: !!(d as any)?.system?.shutdown };
       },
       error: () => { /* keep the last values */ }
@@ -177,6 +192,7 @@ export class LabComponent implements OnInit, OnDestroy {
     this.loadDaily();
     this.loadLive();
     this.loadGuards();
+    this.loadSetup();
     this.subs.push(this.lab.state$.subscribe(s => this.state = s));
     this.subs.push(this.lab.results$.subscribe(r => this.results = r));
     this.subs.push(this.lab.pending$.subscribe(p => this.pending = p));

@@ -58,6 +58,9 @@ export class CfHealthService {
     return `The miner's timezone (${this.tz.split(',')[0]}) is ${Math.abs(diff)} h ${diff > 0 ? 'ahead of' : 'behind'} this browser's. Schedules, quiet hours and the daily log follow the miner's clock. Change it in Settings if that is not what you want.`;
   }
 
+  public timezoneOk(): boolean { return this.tz !== '' && this.timezoneNote() === ''; }
+  public backupFresh(): boolean { return this.backupNote() === ''; }
+
   private backupNote(): string {
     let t = 0;
     try { t = Number(localStorage.getItem('cfLastBackup')) || 0; } catch { /* ignore */ }

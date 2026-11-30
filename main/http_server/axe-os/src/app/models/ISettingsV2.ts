@@ -51,6 +51,9 @@ export interface ISettingsV2 {
     ecoFrequency?: number;
     powerCapW?: number;
     autoTune?: number;
+    powerCapWinW?: number;
+    powerCapWinStart?: number;
+    powerCapWinEnd?: number;
     ecoCoreVoltage?: number;
     frequencyOptions: number[];
     voltageOptions: number[];
