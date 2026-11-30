@@ -1,5 +1,3 @@
-<a href="https://github.com/shufps/nerd-os-rs"><img src="docs/images/nerd-os-rs-banner.svg" alt="NerdOS continues in Rust: shufps/nerd-os-rs" width="100%"></a>
-
 [![](https://dcbadge.vercel.app/api/server/3E8ca2dkcC)](https://discord.gg/3E8ca2dkcC)
 
 # NerdOS (ESP-Miner-NerdQAxePlus)
@@ -24,7 +22,7 @@ This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEa
 ![Settings](docs/images/ui/settings.png)
 
 > [!IMPORTANT]
-> **Feature freeze:** this firmware is no longer developed. Its successor is [**nerd-os-rs**](https://github.com/shufps/nerd-os-rs), the Rust rewrite, where all new features and fixes go. Only security fixes are still made here.
+> **Upstream notice (does not apply to this fork):** upstream's firmware is no longer developed. Its successor is [**nerd-os-rs**](https://github.com/shufps/nerd-os-rs), the Rust rewrite, where all new features and fixes go. Only security fixes are still made here.
 >
 > nerd-os-rs runs on the same boards and uses the same settings on the device, so you can switch with the web flasher. It is currently in alpha; a stable release is expected within the next couple of weeks.
 >
