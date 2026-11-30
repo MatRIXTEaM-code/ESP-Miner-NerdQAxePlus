@@ -4,7 +4,7 @@ Firmware for the NerdAxe and NerdQAxe family of Bitcoin miners (ESP32-S3, ESP-ID
 
 ## CopyForge fork
 
-This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus)) continues the web UI and firmware with a focus on safe, efficient home mining. It is not affiliated with upstream, and upstream's feature freeze notice below does not apply to it. Added here:
+This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus)) continues the web UI and firmware with a focus on safe, efficient home mining. It is not affiliated with upstream, and upstream's feature freeze does not apply to it. Added here:
 
 - **CopyForge theme** and a **welcome card** for first-time users.
 - **Efficiency Lab:** voltage and frequency sweeps, eco window, power cap, opt-in auto-tune (undervolt only), solo odds, running cost, a 90-day log, live trace, chip check and a setup checklist.
@@ -18,13 +18,6 @@ This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEa
 ![Efficiency Lab](docs/images/ui/efficiency-lab.png)
 ![Setup checklist, power cap and chip check](docs/images/ui/lab-checks.png)
 ![Settings](docs/images/ui/settings.png)
-
-> [!IMPORTANT]
-> **Upstream notice (does not apply to this fork):** upstream's firmware is no longer developed. Its successor is [**nerd-os-rs**](https://github.com/shufps/nerd-os-rs), the Rust rewrite, where all new features and fixes go. Only security fixes are still made here.
->
-> nerd-os-rs runs on the same boards and uses the same settings on the device, so you can switch with the web flasher. It is currently in alpha; a stable release is expected within the next couple of weeks.
->
-> Please open pull requests against nerd-os-rs. Pull requests here are closed automatically.
 
 Credits to the devs:
 - BitAxe devs on OSMU: @skot/ESP-Miner, @ben and @jhonny
@@ -49,13 +42,13 @@ Credits to the devs:
 
 ## Installing and updating
 
-For new installations, use [nerd-os-rs](https://github.com/shufps/nerd-os-rs). The releases of this firmware stay available here: https://github.com/shufps/ESP-Miner-NerdQAxePlus/releases
+Releases of this fork: <https://github.com/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus/releases>. Always flash the firmware and `www.bin` from the same release.
 
-### Web flasher (recommended)
+Upstream's own firmware and its successor, [nerd-os-rs](https://github.com/shufps/nerd-os-rs), are separate projects with their own releases.
 
-The [web flasher](https://shufps.github.io/nerdqaxe-web-flasher/) (a modified fork of the great [Bitaxe web flasher](https://github.com/bitaxeorg/bitaxe-web-flasher) by [Wantclue](https://github.com/WantClue)) is the easiest way to install or update the firmware on all Nerd*Axe variants. It uses the official releases of this repository and is always up to date.
+### Web flasher
 
-[<img src="https://github.com/user-attachments/assets/4168f23a-bfe7-4536-91e3-7af6df9a203a" style="border:5px solid red;width:200px">](https://shufps.github.io/nerdqaxe-web-flasher/)
+A web flasher for this fork (flash over USB from Chrome or Edge, settings kept) comes with the first release. Until then, download the files from the releases page and flash them with your usual tool. Note that the web flasher by shufps installs **upstream's** firmware, not this fork's.
 
 ### Updates from the web UI
 
