@@ -162,11 +162,13 @@ Five task snapshots is the intended conservative limit for this partition. The E
 
 Core dumps can contain credentials and other sensitive values present in task RAM. They are not uploaded automatically; do not casually share or attach a raw dump without reviewing how it will be handled.
 
-## Grafana monitoring
+## Monitoring
 
-<img src="https://github.com/user-attachments/assets/3c485428-5e48-4761-9717-bd88579a747d" width="600px">
+The web UI is the main monitor: live hashrate, power, temperatures and pool status on the dashboard, plus the Efficiency Lab with a live trace, chip check and a 90-day log kept on the miner itself (see the screenshots above).
 
-The firmware supports InfluxDB, and the repository provides an installation with a Grafana dashboard that can be started with a few bash commands: [monitoring/](monitoring/)
+![Dashboard](docs/images/ui/dashboard.png)
+
+For longer history, several miners in one view or your own alert rules, the firmware also supports InfluxDB, and the repository provides an installation with a Grafana dashboard that can be started with a few bash commands: [monitoring/](monitoring/)
 
 ## API
 
