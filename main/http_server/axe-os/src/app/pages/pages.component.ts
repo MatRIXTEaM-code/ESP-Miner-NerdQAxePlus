@@ -12,6 +12,7 @@ import { CfHealthService } from '../services/cf-health.service';
 import { CfLabService } from '../services/cf-lab.service';
 import { CfPrefsService } from '../services/cf-prefs.service';
 import { fmtDiff } from '../utils/format-diff';
+import { getAppVersion } from '../app.module';
 
 @Component({
     selector: 'ngx-pages',
@@ -43,6 +44,14 @@ import { fmtDiff } from '../utils/format-diff';
     minerName = '';
     minerHost = window.location.hostname;
     minerPool = '';
+    /** firmware and web UI built from different commits: shown on every page */
+    verMismatch = '';
+    /** first-visit welcome card (dismissal is remembered in this browser only) */
+    showWelcome = false;
+    public dismissWelcome(): void {
+        this.showWelcome = false;
+        try { localStorage.setItem('cfWelcomed', '1'); } catch { /* ignore */ }
+    }
 
     private canEnabled = false;
     private langSub?: Subscription;
@@ -103,6 +112,7 @@ import { fmtDiff } from '../utils/format-diff';
         });
         this.updateHero();
         this.health.start();
+        try { this.showWelcome = localStorage.getItem('cfWelcomed') !== '1'; } catch { this.showWelcome = false; }
         this.pullDaily();
         this.sys.getSettingsV2().subscribe({ next: st => this.health.setTimezone(st.timezone), error: () => { /* keep quiet */ } });
         this.dailyTimer = setInterval(() => this.pullDaily(), 3 * 3600 * 1000);
@@ -123,6 +133,8 @@ import { fmtDiff } from '../utils/format-diff';
 
         this.http.get<any>('/api/v2/system').pipe(catchError(() => of(null))).subscribe(sys => {
             this.minerName = sys?.network?.hostname || '';
+            const fw = String(sys?.version || ''), web = String(getAppVersion() || '');
+            this.verMismatch = fw && web && fw !== web ? `Firmware ${fw} and web UI ${web} do not match. Flash both files from the same build.` : '';
         });
         this.http.get<any>('/api/v2/dashboard').pipe(catchError(() => of(null))).subscribe(d => {
             const p = (d?.pools || []).find((x: any) => x.active) || (d?.pools || [])[0];

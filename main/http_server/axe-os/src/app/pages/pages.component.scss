@@ -51,3 +51,8 @@
 .cf-health__profile { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; }
 .cf-health__profile select { background: transparent; color: inherit; border: 1px solid rgba(128,128,128,.5); padding: 2px 6px; font: inherit; font-size: .8rem; max-width: 170px; }
 .cf-health__profile select option { color: #111; }
+
+.cf-welcome { margin: .6rem 1rem; padding: .8rem 1rem; border: 1px solid rgba(38,212,255,.45); border-radius: 10px; background: rgba(38,212,255,.07); font-size: .9rem; }
+.cf-welcome ol { margin: .4rem 0 .6rem 1.1rem; padding: 0; }
+.cf-welcome li { margin: .2rem 0; }
+.cf-welcome button { border: 1px solid rgba(38,212,255,.6); background: transparent; color: inherit; border-radius: 6px; padding: .25rem .8rem; cursor: pointer; }

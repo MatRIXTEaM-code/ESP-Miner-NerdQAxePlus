@@ -51,6 +51,18 @@
             <span class="cf-hero__bar" aria-hidden="true"></span>
         </div>
     </div>
+    <div class="cf-health__tabs cf-health__bad" *ngIf="verMismatch" style="padding:.4rem .8rem" role="alert">{{ verMismatch }}</div>
+    <div class="cf-welcome" *ngIf="showWelcome" role="region" aria-label="Welcome">
+        <b>Welcome to your miner</b>
+        <ol>
+            <li><b>Pool:</b> Settings &rarr; set your pool address and your own payout address (for solo mining this is where a block reward would go).</li>
+            <li><b>Wi-Fi and time:</b> check the Wi-Fi name and your time zone in Settings; keep the miner on your home network, not a guest network.</li>
+            <li><b>Safe settings:</b> leave frequency and voltage at the defaults until it has run a day. The Lab page can then find a better pair and cap the power.</li>
+            <li><b>Colours:</b> the tag at the top shows LIVE (updating), STALE (no fresh data) or OFFLINE. A red notice means something needs a look.</li>
+            <li><b>Back up:</b> Settings &rarr; export a backup before any update. Alerts (Discord or ntfy) are under Alerts.</li>
+        </ol>
+        <button type="button" (click)="dismissWelcome()">Got it</button>
+    </div>
     <div class="cf-celebrate" *ngIf="celebrate" role="status" (click)="celebrate = null">
         <span class="cf-celebrate__spark" aria-hidden="true">&#9733;</span>
         <div><b>New best share</b><br><span>{{ celebrate.text }} difficulty, your highest yet</span></div>
