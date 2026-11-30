@@ -4,6 +4,7 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_ota_ops.h"
 #include "esp_task_wdt.h"
 #include "mbedtls/platform.h"
 #include "nvs_flash.h"
@@ -255,6 +256,18 @@ void monitor_all_task_watermarks() {
 
 
 bool g_safe_mode = false;
+
+// With rollback enabled, a new firmware stays "pending" until it has run 60 s without a reset.
+// A build that crashes on boot is then replaced by the previous one by the bootloader.
+// Not confirmed in safe mode, so a build that keeps crashing is never kept.
+static void ota_confirm_task(void *)
+{
+    vTaskDelay(pdMS_TO_TICKS(60 * 1000));
+    if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+        ESP_LOGI("ota", "firmware confirmed");
+    }
+    vTaskDelete(NULL);
+}
 // survives a software/panic reset, but not a power cycle (then the magic is wrong)
 static RTC_NOINIT_ATTR uint32_t s_crashMagic;
 static RTC_NOINIT_ATTR uint32_t s_crashStreak;
@@ -497,6 +510,7 @@ extern "C" void app_main(void)
             xTaskCreatePSRAM(schedule_task, "schedule", 4096, NULL, 1, NULL);
             if (!g_safe_mode) { xTaskCreatePSRAM(autotune_task, "autotune", 4096, NULL, 1, NULL); }
             if (!g_safe_mode) { xTaskCreatePSRAM(improv_task, "improv", 4096, NULL, 1, NULL); }
+            if (!g_safe_mode) { xTaskCreate(ota_confirm_task, "ota ok", 3072, NULL, 1, NULL); }
             if (!g_safe_mode) {
                 xTaskCreatePSRAM(alert_monitor_task, "alert_mon", 6144, NULL, 1, NULL);
                 xTaskCreatePSRAM(lifetime_task, "lifetime", 4096, NULL, 1, NULL);

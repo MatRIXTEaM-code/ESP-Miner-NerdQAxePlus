@@ -124,7 +124,7 @@ void autotune_task(void *pvParameters)
         }
         if (cap >= 15) {
             overCount = (w > cap * 1.02) ? overCount + 1 : 0;
-            underCount = (w < cap * 0.85) ? underCount + 1 : 0;
+            underCount = (w < cap * 0.85 || (origF > 0 && coolOK && Config::isThermalStep())) ? underCount + 1 : 0;
             if (overCount >= 3) {
                 uint16_t nf = next_lower_freq(curF);
                 overCount = 0;
