@@ -59,6 +59,8 @@ void lifetime_task(void *pvParameters)
         events_add("boot", t);
     }
     double lastBest = -1.0;
+    uint16_t lkgF = 0, lkgV = 0;     // settings being watched for last-known-good
+    int64_t lkgSince = 0;
 
     int64_t last = esp_timer_get_time();
     int ticks = 0;
@@ -75,6 +77,16 @@ void lifetime_task(void *pvParameters)
         {
             History *hist = SYSTEM_MODULE.getHistory();
             bool sd = POWER_MANAGEMENT_MODULE.isShutdown();
+            // remember settings that have run for 24 h in a row (not during an eco window or pause)
+            if (sd || Config::isEcoWinActive()) { lkgSince = 0; }
+            else {
+                uint16_t cf = Config::getAsicFrequency(0), cv = Config::getAsicVoltage(0);
+                int64_t nowS = esp_timer_get_time() / 1000000;
+                if (cf != lkgF || cv != lkgV || lkgSince == 0) { lkgF = cf; lkgV = cv; lkgSince = nowS; }
+                else if (nowS - lkgSince >= 86400 && cf > 0 && cv > 0 && (cf != Config::getLkgFreq() || cv != Config::getLkgVolt())) {
+                    Config::setLkg(cf, cv);
+                }
+            }
             daily_log_tick(sd ? 0.0 : (double) POWER_MANAGEMENT_MODULE.getPower(), (hist && !sd) ? hist->getCurrentHashrate1m() : 0.0,
                            (double) POWER_MANAGEMENT_MODULE.getChipTempMax(), dt, STRATUM_MANAGER ? STRATUM_MANAGER->getSharesAccepted() : 0);
         }

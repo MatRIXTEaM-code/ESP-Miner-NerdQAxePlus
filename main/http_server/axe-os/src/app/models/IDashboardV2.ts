@@ -3,6 +3,7 @@ import { IHistory } from './IHistory';
 export interface IDashboardV2System {
     uptime: number;
     safeMode?: boolean;
+    wifiRssi?: number;
     lifetimeUptime?: number;
     lifetimeShares?: number;
     lifetimeEnergyWh?: number;

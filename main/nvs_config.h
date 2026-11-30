@@ -101,6 +101,8 @@
 // outside restore the normal values. The normal values are parked in ecw_nf/ecw_nv while active.
 #define NVS_CONFIG_POWER_CAP     "pcap_w"       // watts, 0 = off
 #define NVS_CONFIG_AUTOTUNE      "atune_en"
+#define NVS_CONFIG_LKG_FREQ      "lkg_f"        // last-known-good frequency (MHz)
+#define NVS_CONFIG_LKG_VOLT      "lkg_v"        // last-known-good core voltage (mV)
 #define NVS_CONFIG_ECOWIN_ENABLE "ecw_en"
 #define NVS_CONFIG_ECOWIN_START  "ecw_start"    // minutes since local midnight
 #define NVS_CONFIG_ECOWIN_END    "ecw_end"
@@ -195,6 +197,9 @@ namespace Config {
 
     inline uint16_t getPowerCap() { return cfgGetU16(NVS_CONFIG_POWER_CAP, 0); }
     inline void setPowerCap(uint16_t v) { cfgSetU16(NVS_CONFIG_POWER_CAP, v); }
+    inline uint16_t getLkgFreq() { return cfgGetU16(NVS_CONFIG_LKG_FREQ, 0); }
+    inline uint16_t getLkgVolt() { return cfgGetU16(NVS_CONFIG_LKG_VOLT, 0); }
+    inline void setLkg(uint16_t f, uint16_t v) { cfgSetU16(NVS_CONFIG_LKG_FREQ, f); cfgSetU16(NVS_CONFIG_LKG_VOLT, v); }
     inline bool isAutoTune() { return cfgGetU16(NVS_CONFIG_AUTOTUNE, 0) != 0; }
     inline void setAutoTune(bool v) { cfgSetU16(NVS_CONFIG_AUTOTUNE, v ? 1 : 0); }
     inline bool isEcoWinEnabled() { return cfgGetU16(NVS_CONFIG_ECOWIN_ENABLE, 0) != 0; }

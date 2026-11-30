@@ -303,6 +303,16 @@ extern "C" void app_main(void)
     // migrate config
     Config::migrate_config();
 
+    // After repeated crashes, go back to the frequency/voltage that last ran 24 hours without trouble.
+    if (g_safe_mode) {
+        uint16_t lf = Config::getLkgFreq(), lv = Config::getLkgVolt();
+        if (lf > 0 && lv > 0 && (lf != Config::getAsicFrequency(0) || lv != Config::getAsicVoltage(0))) {
+            ESP_LOGW(TAG, "safe mode: restoring last-known-good %u MHz / %u mV", lf, lv);
+            Config::setAsicFrequency(lf);
+            Config::setAsicVoltage(lv);
+        }
+    }
+
     esp_err_t err = gpio_install_isr_service(0);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         ESP_LOGE(TAG, "gpio_install_isr_service failed: %s", esp_err_to_name(err));

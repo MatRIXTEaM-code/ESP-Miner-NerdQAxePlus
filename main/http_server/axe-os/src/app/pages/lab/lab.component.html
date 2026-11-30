@@ -281,6 +281,21 @@
   </section>
 
   <section class="lab-panel">
+    <header class="lab-panel__head"><span>Pool connection quality</span><span class="lab-tag">while this page is open</span></header>
+    <ng-container *ngIf="health.pingHist.length >= 2; else pingNone">
+      <div class="lab-tiles">
+        <div class="lab-tile"><span>Now</span><b>{{ pingNow }}<i> ms</i></b></div>
+        <div class="lab-tile"><span>Worst seen</span><b>{{ pingMax }}<i> ms</i></b></div>
+        <div class="lab-tile"><span>Packet loss</span><b>{{ health.pingLoss | number:'1.0-2' }}<i> %</i></b></div>
+      </div>
+      <div class="lab-spark"><small>Round trip to the active pool, last {{ health.pingHist.length / 2 | number:'1.0-0' }} minutes (a drop to zero means disconnected)</small>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Pool round trip time"><polyline [attr.points]="pingPoints()" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg>
+      </div>
+    </ng-container>
+    <ng-template #pingNone><div class="lab-note">Collecting samples. Leave the page open for a minute or two.</div></ng-template>
+  </section>
+
+  <section class="lab-panel">
     <header class="lab-panel__head"><span>Long-term trend</span><span class="lab-tag">kept on the miner</span></header>
     <p class="lab-help">One line per day for up to 90 days, so slow changes show up: dust, drying paste, a tiring fan. Efficiency creeping up (worse) over weeks usually means cleaning or re-pasting is due.</p>
     <ng-container *ngIf="daily.length >= 2; else dailyNone">

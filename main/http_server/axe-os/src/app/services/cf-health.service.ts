@@ -38,6 +38,10 @@ export class CfHealthService {
   private maintenance = '';
   private chipNote = '';
   private lastD: any = null;
+  /** Active pool round-trip time in ms, one sample about every 30 s, newest last (kept while the page is open). */
+  public pingHist: number[] = [];
+  public pingLoss = 0;
+  private lastPingAt = 0;
   private tz = '';
   public setTimezone(tz: string): void { this.tz = tz || ''; if (this.lastD) { this.checkProblems(this.lastD); } }
 
@@ -143,6 +147,15 @@ export class CfHealthService {
       if (rpm > 0) { this.fanSeen.add(i); }
       else if (this.fanSeen.has(i) && (Number(f?.speed) || 0) > 20) { out.push(`Fan ${i + 1} has stopped turning.`); }
     });
+    const sel0 = (d?.stratum?.pools || []).find((p: any) => p?.active) || (d?.stratum?.pools || [])[0];
+    if (sel0 && Date.now() - this.lastPingAt > 30000) {
+      this.lastPingAt = Date.now();
+      this.pingLoss = Number(sel0.pingLoss) || 0;
+      this.pingHist.push(sel0.connected ? Number(sel0.pingRtt) || 0 : 0);
+      if (this.pingHist.length > 120) { this.pingHist.shift(); }
+    }
+    const rssi = Number(d?.system?.wifiRssi) || 0;
+    if (up > 120 && rssi < 0 && rssi <= -78) { out.push(`Weak Wi-Fi signal (${rssi} dBm). Dropped connections and slow shares are likely: move the miner or the router, or use Ethernet.`); }
     // one chip far worse than its siblings: seating, paste or local cooling, not the settings
     this.chipNote = '';
     const chips: { hashRate: number; errorHashRate: number }[] = d?.performance?.chips || [];

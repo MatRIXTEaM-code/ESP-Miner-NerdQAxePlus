@@ -5,6 +5,7 @@ import { SystemService } from '../../services/system.service';
 import { hwErrPctOf, CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
 import { IDashboardV2 } from '../../models/IDashboardV2';
 import { CfMarketService } from '../../services/cf-market.service';
+import { CfHealthService } from '../../services/cf-health.service';
 import { CfPrefsService } from '../../services/cf-prefs.service';
 import { fmtDiff } from '../../utils/format-diff';
 
@@ -45,8 +46,16 @@ export class LabComponent implements OnInit, OnDestroy {
 
   private subs: Subscription[] = [];
 
-  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService) {}
+  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService, public health: CfHealthService) {}
   public fmtDiff = fmtDiff;
+  public pingPoints(): string {
+    const v = this.health.pingHist;
+    if (v.length < 2) { return ''; }
+    const hi = Math.max(50, ...v);
+    return v.map((y, i) => `${(i / (v.length - 1)) * 300},${58 - (y / hi) * 54}`).join(' ');
+  }
+  public get pingNow(): number { const v = this.health.pingHist; return v.length ? v[v.length - 1] : 0; }
+  public get pingMax(): number { const v = this.health.pingHist; return v.length ? Math.max(...v) : 0; }
   public events: { epoch: number; uptime: number; type: string; text: string }[] = [];
   public eventsFailed = false;
   // ── solo odds and mining control, from the live dashboard ──

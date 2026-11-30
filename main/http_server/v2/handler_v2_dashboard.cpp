@@ -71,6 +71,7 @@ esp_err_t GET_V2_dashboard(httpd_req_t *req)
     {
         JsonObject sys = doc["system"].to<JsonObject>();
         sys["safeMode"]     = g_safe_mode;
+        sys["wifiRssi"]     = SYSTEM_MODULE.get_wifi_rssi();
         sys["uptime"]       = (esp_timer_get_time() - SYSTEM_MODULE.getStartTime()) / 1000000;
         sys["lifetimeUptime"] = lifetime_uptime_s();
         sys["lifetimeShares"] = lifetime_shares();
