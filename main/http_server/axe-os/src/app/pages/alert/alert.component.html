@@ -6,7 +6,7 @@
   <ng-container *ngIf="isCopyForge">
     <div class="cfp-tiles">
       <div class="cfp-tile" [class.ok]="hasWebhook" [class.warn]="!hasWebhook"><span>Discord webhook</span><b>{{ hasWebhook ? 'CONNECTED' : 'NOT SET' }}</b><small>{{ hasWebhook ? 'press Test to check it' : 'paste a webhook URL below' }}</small></div>
-      <div class="cfp-tile" [class.ok]="activeCount > 0" [class.off]="activeCount === 0"><span>Alerts switched on</span><b>{{ activeCount }} of 4</b><small>saved with the Save button</small></div>
+      <div class="cfp-tile" [class.ok]="activeCount > 0" [class.off]="activeCount === 0"><span>Alerts switched on</span><b>{{ activeCount }} of 5</b><small>saved with the Save button</small></div>
     </div>
   </ng-container>
 
