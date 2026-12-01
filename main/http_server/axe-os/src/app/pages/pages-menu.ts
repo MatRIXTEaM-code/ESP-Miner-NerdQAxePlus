@@ -18,6 +18,11 @@ export const MENU_ITEMS: NbMenuItem[] = [
     link: '/pages/can-fleet',
   },
   {
+    title: 'Wall display',
+    icon: 'monitor-outline',
+    link: '/pages/wall',
+  },
+  {
     title: 'Settings',
     icon: 'settings-2-outline',
     link: '/pages/settings',

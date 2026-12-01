@@ -133,7 +133,7 @@
         <header class="cf-panel__head"><span>RUNNING COST</span><span class="cf-tag">ESTIMATE</span></header>
         <div class="cf-price">
           <label>Unit price
-            <input class="cf-price__cur" type="text" maxlength="3" [value]="currency" (change)="setCurrency($any($event.target).value)" aria-label="Currency symbol" />
+            <input class="cf-price__cur" type="text" maxlength="3" list="cf-cur-list" [value]="currency" (change)="setCurrency($any($event.target).value)" aria-label="Currency symbol" /><datalist id="cf-cur-list"><option value="£"></option><option value="€"></option><option value="$"></option><option value="kr"></option><option value="zł"></option><option value="CHF"></option></datalist>
             <input class="cf-price__val" type="number" min="0" step="0.0001" [value]="price" (change)="setPrice($any($event.target).value)" aria-label="Price per kWh" />/kWh
           </label>
           <label>PSU efficiency

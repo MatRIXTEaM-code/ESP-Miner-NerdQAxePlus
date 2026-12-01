@@ -56,3 +56,5 @@
 .cf-welcome ol { margin: .4rem 0 .6rem 1.1rem; padding: 0; }
 .cf-welcome li { margin: .2rem 0; }
 .cf-welcome button { border: 1px solid rgba(38,212,255,.6); background: transparent; color: inherit; border-radius: 6px; padding: .25rem .8rem; cursor: pointer; }
+
+.cf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -183,6 +183,19 @@
     </div>
   </section>
 
+  <section class="lab-panel" *ngIf="quickPresets.length">
+    <header class="lab-panel__head"><span>Quick presets</span><span class="lab-tag">from your own sweep results</span></header>
+    <div class="lab-tiles">
+      <div class="lab-tile" *ngFor="let p of quickPresets">
+        <span>{{ p.name }}</span>
+        <b>{{ p.r.freq }}<i> MHz</i> / {{ p.r.volt }}<i> mV</i></b>
+        <span>{{ p.r.ths | number:'1.2-2' }} TH/s &middot; {{ p.r.watts | number:'1.0-0' }} W &middot; {{ jthOf(p.r) | number:'1.1-1' }} J/TH</span>
+        <small>{{ p.why }}</small>
+        <button type="button" class="lab-link" [disabled]="isRunning || busy" (click)="applyPreset(p)">Apply</button>
+      </div>
+    </div>
+  </section>
+
   <!-- profiles + eco window -->
   <div class="lab-cols">
     <section class="lab-panel">

@@ -4,3 +4,8 @@
    (see angular.json -> projects.axe-os.architect.test.options.styles).
    The REAL global stylesheet used by `npm start` / build is
    src/app/@theme/styles/styles.scss. Put global styles THERE, not here. */
+
+/* respect the browser's "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
