@@ -154,6 +154,15 @@ export class CfHealthService {
       if (rpm > 0) { this.fanSeen.add(i); }
       else if (this.fanSeen.has(i) && (Number(f?.speed) || 0) > 20) { out.push(`Fan ${i + 1} has stopped turning.`); }
     });
+    // A fan that has never turned while another one does (a loose connector, or no second fan fitted)
+    const fans: any[] = d?.thermal?.fans || [];
+    if (up > 300 && fans.length > 1 && fans.some(f => (Number(f?.rpm) || 0) > 0)) {
+      fans.forEach((f: any, i: number) => {
+        if (!this.fanSeen.has(i) && (Number(f?.rpm) || 0) === 0 && (Number(f?.speed) || 0) > 20) {
+          out.push(`Fan ${i + 1} reads 0 rpm at ${Number(f.speed).toFixed(0)}% since power-on. If a second fan is fitted, check its connector; if not, you can ignore this.`);
+        }
+      });
+    }
     const sel0 = (d?.stratum?.pools || []).find((p: any) => p?.active) || (d?.stratum?.pools || [])[0];
     if (sel0 && Date.now() - this.lastPingAt > 30000) {
       this.lastPingAt = Date.now();

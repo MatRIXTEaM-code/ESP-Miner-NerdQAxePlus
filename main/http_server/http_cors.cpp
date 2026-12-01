@@ -218,8 +218,24 @@ esp_err_t is_network_allowed(httpd_req_t *req)
 
 esp_err_t set_cors_headers(httpd_req_t *req)
 {
-    return (httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*") == ESP_OK &&
-            httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS") == ESP_OK &&
+    // Echo back the caller's own Origin instead of a wildcard. The request has
+    // already passed is_network_allowed(), so this only says "yes" to that same
+    // private-network origin. No Origin header means a same-origin or non-browser
+    // call, which needs no CORS header at all. The server handles one request at a
+    // time and the header is sent before this handler returns, so a static buffer
+    // is safe (httpd keeps the pointer, it does not copy it).
+    static char s_origin[96];
+    s_origin[0] = 0;
+    if (httpd_req_get_hdr_value_str(req, "Origin", s_origin, sizeof(s_origin)) == ESP_OK) {
+        bool ok = (strncmp(s_origin, "http://", 7) == 0 || strncmp(s_origin, "https://", 8) == 0);
+        for (const char *c = s_origin; ok && *c; c++) {
+            bool good = (*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+                        *c == '.' || *c == ':' || *c == '/' || *c == '-' || *c == '[' || *c == ']' || *c == '_';
+            if (!good) ok = false;
+        }
+        if (ok && httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", s_origin) != ESP_OK) return ESP_FAIL;
+    }
+    return (httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS") == ESP_OK &&
             httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type, Authorization, X-TOTP, X-OTP-Session") == ESP_OK &&
             httpd_resp_set_hdr(req, "Access-Control-Expose-Headers", "X-ESP-App-ELF-SHA256") == ESP_OK)
                ? ESP_OK
