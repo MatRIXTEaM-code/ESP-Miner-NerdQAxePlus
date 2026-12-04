@@ -684,14 +684,14 @@
                             <input nbInput id="schedEnd" type="time" formControlName="schedEnd" />
                         </div>
                     </div>
-                    <div class="form-row">
-                        <label for="timezone" class="form-label">{{ 'MISC.TIMEZONE' | translate }}:</label>
-                        <div class="form-control-wrapper">
-                            <input nbInput id="timezone" type="text" formControlName="timezone" />
-                            <small style="display:block; opacity:0.75; margin-top:4px;">Schedules, eco window and quiet hours follow this clock. United Kingdom: <code>GMT0BST,M3.5.0/1,M10.5.0</code> &middot; Central Europe: <code>CET-1CEST,M3.5.0,M10.5.0/3</code></small>
-                        </div>
-                    </div>
                 </ng-container>
+                <div class="form-row">
+                    <label for="timezone" class="form-label">{{ 'MISC.TIMEZONE' | translate }}:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="timezone" type="text" formControlName="timezone" />
+                        <small style="display:block; opacity:0.75; margin-top:4px;">Schedules, eco window and quiet hours follow this clock. United Kingdom: <code>GMT0BST,M3.5.0/1,M10.5.0</code> &middot; Central Europe: <code>CET-1CEST,M3.5.0,M10.5.0/3</code></small>
+                    </div>
+                </div>
                 <div class="form-row">
                     <nb-checkbox formControlName="customMempoolEnabled">{{ 'MISC.CUSTOM_MEMPOOL' | translate }}</nb-checkbox>
                 </div>
