@@ -323,6 +323,34 @@
     </div>
   </section>
 
+  <section class="lab-panel">
+    <header class="lab-panel__head"><span>Long-term history</span><span class="lab-tag">kept in this browser</span></header>
+    <p class="lab-help">One reading a minute for up to 31 days. It only records while a miner tab is open, so gaps are normal; for always-on history use InfluxDB. Nothing leaves your browser.</p>
+    <div class="lab-actions" style="margin-top:.2rem">
+      <button type="button" class="lab-btn" [class.lab-btn--go]="histDays===1" (click)="loadHist(1)">24 h</button>
+      <button type="button" class="lab-btn" [class.lab-btn--go]="histDays===7" (click)="loadHist(7)">7 days</button>
+      <button type="button" class="lab-btn" [class.lab-btn--go]="histDays===30" (click)="loadHist(30)">30 days</button>
+    </div>
+    <ng-container *ngIf="histPath('h'); else noHist">
+      <div class="lab-spark">
+        <small>Hashrate (TH/s): {{ histInfo.minH | number:'1.2-2' }} to {{ histInfo.maxH | number:'1.2-2' }}, average {{ histInfo.avgH | number:'1.2-2' }}</small>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Hashrate history">
+          <path [attr.d]="histPath('h')" fill="none" stroke="#26d4ff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        </svg>
+        <small>Efficiency (J/TH): average {{ histInfo.avgJ | number:'1.1-1' }}, lower is better</small>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Efficiency history">
+          <path [attr.d]="histPath('j')" fill="none" stroke="#ffb020" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        </svg>
+        <small>{{ histInfo.n | number }} readings, {{ histInfo.covered }}% of this period recorded</small>
+      </div>
+      <div class="lab-actions">
+        <button type="button" class="lab-btn" (click)="exportHist()">Download CSV</button>
+        <button type="button" class="lab-btn" (click)="clearHist()">Clear</button>
+      </div>
+    </ng-container>
+    <ng-template #noHist><p class="lab-help">Not enough history yet. Leave this page or the dashboard open for a few minutes and it fills in.</p></ng-template>
+  </section>
+
   <section class="lab-panel" *ngIf="chipCells.length > 1">
     <header class="lab-panel__head"><span>Chip check</span><span class="lab-tag">live</span></header>
     <p class="lab-help">Each square is one ASIC. A red outline means its hardware errors are far above the others, which is the pattern worth reseating or re-pasting that chip for.</p>

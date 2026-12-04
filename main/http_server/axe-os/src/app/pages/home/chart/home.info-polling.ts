@@ -3,12 +3,15 @@ import {
   Observable,
   catchError,
   exhaustMap,
+  filter,
   interval,
+  merge,
   map,
   shareReplay,
   startWith,
   tap,
 } from 'rxjs';
+import { becameVisible$, pollingPaused } from '../../../utils/visibility';
 
 export interface CreateSystemInfoPollingDeps<T = any> {
   /** Poll interval in milliseconds */
@@ -57,7 +60,8 @@ export interface CreateSystemInfoPollingDeps<T = any> {
 export function createSystemInfoPolling$<T = any>(deps: CreateSystemInfoPollingDeps<T>): Observable<T> {
   const log = deps.logError ?? ((...args: any[]) => console.error(...args));
 
-  return interval(deps.pollMs).pipe(
+  // Ticks on the timer, skipped while the tab is hidden; coming back to the tab polls at once.
+  return merge(interval(deps.pollMs).pipe(filter(() => !pollingPaused())), becameVisible$()).pipe(
     startWith(0),
     exhaustMap(() => {
       let storedLastTimestamp = deps.getStoredLastTimestampMs();

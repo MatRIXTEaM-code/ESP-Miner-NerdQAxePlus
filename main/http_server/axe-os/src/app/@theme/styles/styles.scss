@@ -475,3 +475,15 @@ mat-icon{
 .cf-pal__item.is-on { background:rgba(38,212,255,.16); color:#fff; }
 .cf-pal__none { padding:14px 16px; opacity:.6; }
 .cf-pal__foot { padding:7px 16px; border-top:1px solid #1f4150; font-size:11px; opacity:.55; }
+
+/* ---- progressive polish: only where the browser supports it, off for reduced motion ---- */
+/* page-to-page cross fade (Chrome and Edge; other browsers just switch instantly) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+/* cards fade in one after another (sibling-index() is new; older browsers skip this block) */
+@supports (animation-delay: calc(sibling-index() * 1ms)) {
+  .cf-panel { animation: cf-panel-in 0.4s ease-out both; animation-delay: calc(sibling-index() * 35ms); }
+  @keyframes cf-panel-in { from { opacity: 0; transform: translateY(8px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

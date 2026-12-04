@@ -1,12 +1,14 @@
+import { pollingPaused } from '../../utils/visibility';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NbToastrService } from '@nebular/theme';
-import { Subscription, firstValueFrom, timer } from 'rxjs';
+import { Subscription, filter, firstValueFrom, timer } from 'rxjs';
 import { SystemService } from '../../services/system.service';
 import { hwErrPctOf, CfLabService, LabConfig, LabMode, LabPreset, LabResult, LabState, LAB_PRESETS, LabStart } from '../../services/cf-lab.service';
 import { IDashboardV2 } from '../../models/IDashboardV2';
 import { CfMarketService } from '../../services/cf-market.service';
 import { CfHealthService } from '../../services/cf-health.service';
 import { CfPrefsService } from '../../services/cf-prefs.service';
+import { CfHistoryService, CfHistPoint } from '../../services/cf-history.service';
 import { fmtDiff } from '../../utils/format-diff';
 
 @Component({
@@ -46,8 +48,68 @@ export class LabComponent implements OnInit, OnDestroy {
 
   private subs: Subscription[] = [];
 
-  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService, public health: CfHealthService) {}
+  constructor(public lab: CfLabService, private system: SystemService, private toastr: NbToastrService, public market: CfMarketService, public prefs: CfPrefsService, public health: CfHealthService, private hist: CfHistoryService) {}
   public fmtDiff = fmtDiff;
+
+  // ---- long-term history, kept in this browser ----
+  public histDays = 7;
+  public histCols: ({ h: number; j: number } | null)[] = [];
+  public histInfo = { n: 0, covered: 0, avgH: 0, avgJ: 0, minH: 0, maxH: 0 };
+  private histRaw: CfHistPoint[] = [];
+  public async loadHist(days?: number): Promise<void> {
+    if (days) { this.histDays = days; }
+    const pts = await this.hist.read(this.histDays);
+    this.histRaw = pts;
+    const COLS = 240;
+    const to = Date.now() / 60000, from = to - this.histDays * 1440, span = to - from;
+    const sumH: number[] = new Array(COLS).fill(0), sumW: number[] = new Array(COLS).fill(0), cnt: number[] = new Array(COLS).fill(0);
+    for (const p of pts) {
+      const i = Math.min(COLS - 1, Math.max(0, Math.floor(((p.t - from) / span) * COLS)));
+      sumH[i] += p.h; sumW[i] += p.w; cnt[i]++;
+    }
+    this.histCols = cnt.map((c, i) => c ? { h: sumH[i] / c, j: sumH[i] > 0 ? sumW[i] / sumH[i] : 0 } : null);
+    const have = this.histCols.filter((x): x is { h: number; j: number } => !!x);
+    const hs = have.map(x => x.h).filter(v => v > 0);
+    this.histInfo = {
+      n: pts.length,
+      covered: Math.round((have.length / COLS) * 100),
+      avgH: hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : 0,
+      avgJ: have.length ? have.reduce((a, b) => a + b.j, 0) / have.length : 0,
+      minH: hs.length ? Math.min(...hs) : 0,
+      maxH: hs.length ? Math.max(...hs) : 0,
+    };
+  }
+  /** SVG path for one series; gaps (no data) break the line so missing time is not drawn as a flat run. */
+  public histPath(k: 'h' | 'j'): string {
+    const vals = this.histCols.map(c => (c ? c[k] : null));
+    const real = vals.filter((v): v is number => v !== null && v > 0);
+    if (real.length < 2) { return ''; }
+    const lo = Math.min(...real), hi = Math.max(...real), r = hi - lo || 1;
+    let d = '', pen = false;
+    vals.forEach((v, i) => {
+      if (v === null || v <= 0) { pen = false; return; }
+      const x = (i / (vals.length - 1)) * 300, y = 56 - ((v - lo) / r) * 52;
+      d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+      pen = true;
+    });
+    return d.trim();
+  }
+  public exportHist(): void {
+    const rows = ['time_utc,ths,watts,asic_c,shares_accepted,shares_rejected'];
+    for (const p of this.histRaw) {
+      rows.push([new Date(p.t * 60000).toISOString(), p.h.toFixed(3), p.w.toFixed(1), p.c.toFixed(1), p.a, p.r].join(','));
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+    a.download = 'miner-history.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  public async clearHist(): Promise<void> {
+    if (!window.confirm('Delete the history this browser has kept? This cannot be undone.')) { return; }
+    await this.hist.clear();
+    await this.loadHist();
+  }
   /** live trace for the overlay chart: about the last 30 minutes while this page is open */
   public trace: { hr: number; w: number; t: number }[] = [];
   public tracePoints(k: 'hr' | 'w' | 't'): string {
@@ -228,8 +290,9 @@ export class LabComponent implements OnInit, OnDestroy {
     try { const p = JSON.parse(localStorage.getItem('cfProfiles') || '[]'); if (Array.isArray(p)) { this.profiles = p.filter((x: any) => x && x.name && x.freq > 0 && x.volt > 0).slice(0, 12); } } catch { /* ignore */ }
     Object.assign(this.cfg, CfLabService.loadConfig());
     this.loadSettings();
+    this.loadHist();
     // live readout: poll only while a sweep is not already doing it
-    this.subs.push(timer(0, 5000).subscribe(() => {
+    this.subs.push(timer(0, 5000).pipe(filter(() => !pollingPaused())).subscribe(() => {
       this.now = Date.now();
       if (!this.lab.running) { this.poll(); }
     }));

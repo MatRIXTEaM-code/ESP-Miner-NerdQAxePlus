@@ -1,3 +1,5 @@
+import { pollingPaused } from '../utils/visibility';
+import { CfHistoryService } from './cf-history.service';
 import { Injectable, NgZone } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { CfPrefsService } from './cf-prefs.service';
@@ -82,7 +84,7 @@ export class CfHealthService {
   private lastBest = -1;
   private lastStallNote = 0;
 
-  constructor(private zone: NgZone, private prefs: CfPrefsService) {
+  constructor(private zone: NgZone, private prefs: CfPrefsService, private hist: CfHistoryService) {
     try { this.notifyOn$.next(localStorage.getItem('cfNotify') === '1' && 'Notification' in window && Notification.permission === 'granted'); } catch { /* ignore */ }
   }
 
@@ -120,6 +122,7 @@ export class CfHealthService {
         const g = Number(d?.performance?.hashRate) || 0, tt = Number(d?.thermal?.asicTemp) || 0;
         if (g > 0) { document.title = `${(g / 1000).toFixed(2)} TH/s \u00B7 ${tt.toFixed(0)}\u00B0C \u00B7 Nerd* Dashboard`; }
       } catch { /* ignore */ }
+      this.hist.record(d);
       this.checkDrift(d);
       this.checkStall(d);
       this.checkBest(d);
@@ -313,6 +316,7 @@ export class CfHealthService {
   }
 
   private tick(): void {
+    if (pollingPaused()) { return; } // hidden tab, polling is paused: nothing to judge
     const now = Date.now();
     for (const [id, t] of this.peers) { if (now - t > 12000) { this.peers.delete(id); } }
     const age = Math.round((now - this.lastOk) / 1000);
