@@ -154,7 +154,12 @@ esp_err_t start_rest_server(void * pvParameters)
     config.lru_purge_enable = true;
     config.max_open_sockets = 10;
     config.stack_size = 12288;
-    config.keep_alive_enable = false;
+    // TCP keep-alive so half-open peers (laptop sleep, Wi-Fi drop, killed tab) are
+    // detected and closed instead of leaking sockets until the server stops accepting.
+    config.keep_alive_enable = true;
+    config.keep_alive_idle = 30;     // probe after 30 s idle
+    config.keep_alive_interval = 5;  // then every 5 s
+    config.keep_alive_count = 3;     // 3 unanswered probes = dead
     config.recv_wait_timeout = 5;
     config.send_wait_timeout = 5;
     config.close_fn = http_close_cb;

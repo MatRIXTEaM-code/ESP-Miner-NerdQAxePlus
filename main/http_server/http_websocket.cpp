@@ -105,7 +105,14 @@ esp_err_t echo_handler(httpd_req_t *req)
 
     if (req->method == HTTP_GET) {
         ESP_LOGI(TAG, "Handshake done, the new connection was opened");
-        s_websocket_fd.store(httpd_req_to_sockfd(req));
+        int new_fd = httpd_req_to_sockfd(req);
+        // Only one log websocket is tracked. If an older one is still registered
+        // (second tab, or a reconnect before the old socket died), close it so it
+        // cannot linger as an untracked fd. Keep-alive only reaps dead peers.
+        int old_fd = s_websocket_fd.exchange(new_fd);
+        if (http_server != NULL && old_fd >= 0 && old_fd != new_fd) {
+            httpd_sess_trigger_close(http_server, old_fd);
+        }
         esp_log_set_vprintf(log_to_queue);
         return ESP_OK;
     }
