@@ -1,4 +1,5 @@
 import { NgModule } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { NbAlertModule, NbCardModule, NbIconModule, NbMenuModule } from '@nebular/theme';
 
 import { ThemeModule } from '../@theme/theme.module';
@@ -21,6 +22,7 @@ import { LabModule } from './lab/lab.module';
 
 @NgModule({
   imports: [
+    FormsModule,
     PagesRoutingModule,
     ThemeModule,
     NbMenuModule,

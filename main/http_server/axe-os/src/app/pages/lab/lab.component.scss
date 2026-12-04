@@ -47,9 +47,9 @@
 .lab-seg button.on { background: var(--lab-cyan); color: #04222a; font-weight: 700; border-color: var(--lab-cyan); }
 .lab-seg button:disabled { opacity: .5; cursor: not-allowed; }
 
-.lab-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; margin-top: 0.7rem; }
+.lab-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.7rem; }
 .lab-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lab-hint); }
-.lab-form input, .lab-form select { font: inherit; font-size: 0.82rem; color: #fff; background: #08111a; border: 1px solid var(--lab-line); padding: 0.4rem 0.5rem; }
+.lab-form input, .lab-form select { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; font-size: 0.82rem; color: #fff; background: #08111a; border: 1px solid var(--lab-line); padding: 0.4rem 0.5rem; }
 .lab-form input:focus, .lab-form select:focus { outline: none; border-color: var(--lab-cyan); box-shadow: 0 0 0 2px rgba(34,211,238,.25); }
 .lab-plan { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.8rem; }
 .lab-chip { font-size: 0.68rem; padding: 0.15rem 0.5rem; border: 1px solid var(--lab-line); color: #7fd8e8; }

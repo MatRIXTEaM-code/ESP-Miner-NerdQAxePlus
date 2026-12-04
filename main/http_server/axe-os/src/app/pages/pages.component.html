@@ -37,6 +37,9 @@
                 </select>
                 <button type="button" class="cf-health__btn" [disabled]="profileIdx < 0 || profileBusy || lab.running" (click)="applyProfileNow()" title="Apply the chosen profile to the miner">Apply</button>
             </span>
+            <button type="button" class="cf-health__btn" (click)="openPalette()" title="Jump to any page or setting (Ctrl+K)">
+                <nb-icon icon="search-outline"></nb-icon> Search
+            </button>
             <button type="button" class="cf-health__btn" (click)="health.toggleNotify()" [class.on]="health.notifyOn$ | async"
                     title="Browser notification if the miner stops responding">
                 <nb-icon icon="bell-outline"></nb-icon> {{ (health.notifyOn$ | async) ? 'Alerts on' : 'Notify me' }}
@@ -72,3 +75,17 @@
     </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>
+
+<div class="cf-pal" *ngIf="paletteOpen" (click)="closePalette()">
+    <div class="cf-pal__box" (click)="$event.stopPropagation()" role="dialog" aria-label="Search pages and settings">
+        <input id="cfPaletteInput" class="cf-pal__input" type="text" autocomplete="off" placeholder="Jump to... (try: timezone, wall, backup)"
+               [(ngModel)]="paletteQ" (ngModelChange)="paletteIdx = 0" (keydown)="paletteKey($event)" />
+        <div class="cf-pal__list">
+            <button type="button" class="cf-pal__item" *ngFor="let it of paletteItems; let i = index" [class.is-on]="i === paletteIdx" (mouseenter)="paletteIdx = i" (click)="runPalette(i)">
+                <span>{{ it.label }}</span><small>{{ it.hint }}</small>
+            </button>
+            <div class="cf-pal__none" *ngIf="!paletteItems.length">Nothing matches "{{ paletteQ }}"</div>
+        </div>
+        <div class="cf-pal__foot">&uarr;&darr; choose &middot; Enter open &middot; Esc close</div>
+    </div>
+</div>

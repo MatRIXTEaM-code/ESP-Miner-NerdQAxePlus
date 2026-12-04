@@ -251,6 +251,10 @@ export class EditComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    try {
+      const j = sessionStorage.getItem('cfJump');
+      if (j) { sessionStorage.removeItem('cfJump'); setTimeout(() => this.cfJump(j), 900); }
+    } catch { /* ignore */ }
 
     // Deep-link from the home dashboard pencils: ?section=pool|asic scrolls to
     // the matching config card once the (async-loaded) form has rendered.

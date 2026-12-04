@@ -450,3 +450,28 @@ mat-icon{
 .cfp-li small { color: #6f8b99; display: block; font-size: 0.66rem; }
 .cfp-preview { margin: 0.8rem 0; padding: 0.8rem 1rem; border-left: 3px solid #5865f2; background: #0e1c27; font-size: 0.74rem; color: #cfe9f1; }
 .cfp-preview b { color: #fff; } .cfp-preview small { display: block; color: #6f8b99; margin-top: 0.3rem; }
+
+/* respect the browser's "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---- help bubbles ("?") ---- */
+.cf-help { display:inline-flex; align-items:center; justify-content:center; width:1.15em; height:1.15em; margin-left:.4em; border-radius:50%;
+  border:1px solid currentColor; font-size:.72em; line-height:1; opacity:.6; cursor:help; position:relative; text-transform:none; letter-spacing:0; }
+.cf-help:hover, .cf-help:focus { opacity:1; outline:none; }
+.cf-help::after { content:attr(data-tip); position:absolute; left:50%; top:calc(100% + 8px); transform:translateX(-30%); width:min(260px, 70vw); padding:8px 10px;
+  background:#0b1a24; color:#d8eef6; border:1px solid #1f4150; box-shadow:0 6px 24px rgba(0,0,0,.5); font-size:12px; line-height:1.4; font-weight:400;
+  white-space:normal; text-align:left; z-index:50; display:none; }
+.cf-help:hover::after, .cf-help:focus::after { display:block; }
+
+/* ---- command palette ---- */
+.cf-pal { position:fixed; inset:0; z-index:3000; background:rgba(2,8,12,.72); display:flex; align-items:flex-start; justify-content:center; padding:12vh 12px 0; }
+.cf-pal__box { width:min(560px, 100%); background:#0b1a24; border:1px solid #26d4ff; box-shadow:0 0 28px rgba(38,212,255,.35); }
+.cf-pal__input { width:100%; box-sizing:border-box; padding:14px 16px; background:transparent; border:0; border-bottom:1px solid #1f4150; color:#fff; font:inherit; font-size:16px; outline:none; }
+.cf-pal__list { max-height:46vh; overflow:auto; }
+.cf-pal__item { display:flex; justify-content:space-between; gap:12px; width:100%; padding:10px 16px; background:transparent; border:0; color:#d8eef6; font:inherit; text-align:left; cursor:pointer; }
+.cf-pal__item small { opacity:.55; text-align:right; }
+.cf-pal__item.is-on { background:rgba(38,212,255,.16); color:#fff; }
+.cf-pal__none { padding:14px 16px; opacity:.6; }
+.cf-pal__foot { padding:7px 16px; border-top:1px solid #1f4150; font-size:11px; opacity:.55; }

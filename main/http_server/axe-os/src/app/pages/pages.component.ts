@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -93,6 +93,56 @@ import { getAppVersion } from '../app.module';
             this.toastr.danger('Could not change settings. If one-time passwords are on, log in first on the Security page.', 'Profile');
         }
         this.profileBusy = false;
+    }
+
+
+    /** Command palette (Ctrl+K / Cmd+K, or the Search button): jump to any page or settings section. */
+    paletteOpen = false;
+    paletteQ = '';
+    paletteIdx = 0;
+    private static readonly PALETTE: { label: string; hint: string; link: string; jump?: string }[] = [
+        { label: 'Dashboard', hint: 'Live hashrate, shares, health', link: '/pages/home' },
+        { label: 'Efficiency Lab', hint: 'Find your best frequency and voltage', link: '/pages/lab' },
+        { label: 'Wall display', hint: 'Full-screen read-only view', link: '/pages/wall' },
+        { label: 'Settings', hint: 'Wi-Fi, pools, ASIC, fans, display', link: '/pages/settings' },
+        { label: 'Wi-Fi and backup Wi-Fi', hint: 'Settings', link: '/pages/settings', jump: 'cfg-wifi' },
+        { label: 'Pools and coinbase check', hint: 'Settings', link: '/pages/settings', jump: 'cfg-pool' },
+        { label: 'Frequency and core voltage', hint: 'Settings', link: '/pages/settings', jump: 'cfg-asic' },
+        { label: 'Fans and temperature', hint: 'Settings', link: '/pages/settings', jump: 'cfg-fan' },
+        { label: 'Timezone and daily schedule', hint: 'Settings', link: '/pages/settings', jump: 'cfg-misc' },
+        { label: 'Backup and restore settings', hint: 'Settings', link: '/pages/settings', jump: 'cfg-misc' },
+        { label: 'Alerts and webhook', hint: 'Discord and other notifications', link: '/pages/alert' },
+        { label: 'Security and one-time passwords', hint: 'Log in, trusted sessions', link: '/pages/security' },
+        { label: 'System and diagnostics', hint: 'Updates, logs, support info', link: '/pages/system' },
+        { label: 'Swarm', hint: 'Every miner on your network', link: '/pages/swarm' },
+        { label: 'InfluxDB', hint: 'Stream telemetry', link: '/pages/influxdb' },
+    ];
+    get paletteItems() {
+        const q = this.paletteQ.trim().toLowerCase();
+        const all = PagesComponent.PALETTE;
+        if (!q) { return all; }
+        const words = q.split(/\s+/);
+        return all.filter(i => words.every(w => (i.label + ' ' + i.hint).toLowerCase().includes(w)));
+    }
+    openPalette(): void { this.paletteOpen = true; this.paletteQ = ''; this.paletteIdx = 0; setTimeout(() => document.getElementById('cfPaletteInput')?.focus(), 30); }
+    closePalette(): void { this.paletteOpen = false; }
+    runPalette(i?: number): void {
+        const it = this.paletteItems[i ?? this.paletteIdx];
+        if (!it) { return; }
+        this.paletteOpen = false;
+        try { if (it.jump) { sessionStorage.setItem('cfJump', it.jump); } } catch { /* ignore */ }
+        this.router.navigateByUrl(it.link);
+    }
+    paletteKey(e: KeyboardEvent): void {
+        const n = this.paletteItems.length;
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.paletteIdx = n ? (this.paletteIdx + 1) % n : 0; }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.paletteIdx = n ? (this.paletteIdx - 1 + n) % n : 0; }
+        else if (e.key === 'Enter') { e.preventDefault(); this.runPalette(); }
+    }
+    @HostListener('document:keydown', ['$event'])
+    onGlobalKey(e: KeyboardEvent): void {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); this.paletteOpen ? this.closePalette() : this.openPalette(); }
+        else if (e.key === 'Escape' && this.paletteOpen) { this.closePalette(); }
     }
 
     /** New-best-share banner. */

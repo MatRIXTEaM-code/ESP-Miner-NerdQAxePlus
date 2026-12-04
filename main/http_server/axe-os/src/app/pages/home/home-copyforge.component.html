@@ -79,7 +79,7 @@
     <!-- Headline stats -->
     <div class="cf-stats">
       <section class="cf-panel cf-panel--accent">
-        <header class="cf-panel__head"><span>{{ 'HOME.HASH_RATE' | translate }}</span><span class="cf-tag">LIVE</span></header>
+        <header class="cf-panel__head"><span>{{ 'HOME.HASH_RATE' | translate }} <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="How many billions of guesses per second the chips make. Judge it by the 10-minute and 1-hour averages, not the second-by-second number. It should sit close to the expected value.">?</span></span><span class="cf-tag">LIVE</span></header>
         <div class="cf-big">{{ info.performance.hashRate | number:'1.2-2' }}<span class="cf-big__unit">{{ 'UNITS.HASHRATE' | translate }}</span></div>
         <ng-container *ngIf="expectedHashRate$ | async as exp">
           <div class="cf-seg ok" [style.--p]="clamp100(pctOf(info.performance.hashRate, exp)) + '%'"></div>
@@ -88,21 +88,21 @@
       </section>
 
       <section class="cf-panel">
-        <header class="cf-panel__head"><span>{{ 'HOME.SHARES' | translate }}</span>
+        <header class="cf-panel__head"><span>{{ 'HOME.SHARES' | translate }} <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="Proof of work your miner sent to the pool. Accepted is good. A few rejected (under about 1%) is normal; a lot means the settings are too aggressive or the connection is poor.">?</span></span>
           <span class="cf-tag" [class.cf-tag--bad]="(info.performance.sharesRejected ?? 0) > 0">{{ (info.performance.sharesRejected ?? 0) | number:'1.0-0' }} {{ 'HOME.REJECTED' | translate }}</span></header>
         <div class="cf-big">{{ (info.performance.sharesAccepted ?? 0) | number:'1.0-0' }}</div>
         <div class="cf-note">{{ pctOf(info.performance.sharesRejected ?? 0, (info.performance.sharesAccepted ?? 0) + (info.performance.sharesRejected ?? 0)) | number:'1.2-2' }}% {{ 'HOME.REJECTED' | translate }} · {{ 'POOL_INFO.DIFF' | translate }} {{ getPoolInfo().poolDifficulty | number:'1.0-0' }}</div>
       </section>
 
       <section class="cf-panel">
-        <header class="cf-panel__head"><span>{{ 'HOME.EFFICIENCY' | translate }}</span>
+        <header class="cf-panel__head"><span>{{ 'HOME.EFFICIENCY' | translate }} <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="Joules per terahash: the energy used for each unit of work. Lower is better. About 15 to 17 J/TH is typical for this board. This is the board's own power reading, not the wall.">?</span></span>
           <span class="cf-tag">{{ effLabel(info.power.watts / (info.performance.hashRate / 1000)) }}</span></header>
         <div class="cf-big">{{ info.power.watts / (info.performance.hashRate / 1000) | number:'1.2-2' }}<span class="cf-big__unit">J/Th</span></div>
         <div class="cf-note">{{ info.power.watts | number:'1.1-1' }} W &#64; {{ info.performance.hashRate / 1000 | number:'1.2-2' }} TH/s</div>
       </section>
 
       <section class="cf-panel">
-        <header class="cf-panel__head"><span>{{ 'PERFORMANCE.BEST_DIFFICULTY' | translate }}</span><span class="cf-tag">{{ 'HOME.ALL_TIME_BEST' | translate }}</span></header>
+        <header class="cf-panel__head"><span>{{ 'PERFORMANCE.BEST_DIFFICULTY' | translate }} <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="The hardest single share your miner has found. It is luck, not a score, and it does not predict a payout. A block needs a share at or above the network difficulty.">?</span></span><span class="cf-tag">{{ 'HOME.ALL_TIME_BEST' | translate }}</span></header>
         <div class="cf-big">
           <ng-container *ngIf="splitHumanReadable(info.performance.bestDiff | humanReadable) as bd">{{ bd.value }}<span class="cf-big__unit" *ngIf="bd.unit">{{ bd.unit }}</span></ng-container>
         </div>
@@ -157,7 +157,7 @@
       </section>
 
       <section class="cf-panel">
-        <header class="cf-panel__head"><span>SHARE HEALTH</span>
+        <header class="cf-panel__head"><span>SHARE HEALTH <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="Compares the 1-minute hashrate with the 1-hour average. Steady means they stay within about 3%. Big swings usually mean heat, a weak power supply or a poor Wi-Fi link.">?</span></span>
           <span class="cf-tag" [class.cf-tag--ok]="stabilityTone(stabilityPct(info)) === 'ok'" [class.cf-tag--bad]="stabilityTone(stabilityPct(info)) === 'crit'">{{ stabilityLabel(stabilityPct(info)) }}</span></header>
         <div class="cf-seg" [ngClass]="stabilityTone(stabilityPct(info))" [style.--p]="(100 - clamp100(stabilityPct(info) * 5)) + '%'"></div>
         <div class="cf-kv-grid cf-gap">
