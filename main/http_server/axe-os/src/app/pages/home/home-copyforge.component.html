@@ -217,10 +217,10 @@
             <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.VR_TEMP' | translate), value: (info.thermal.vrTemp | number:'1.1-1'), unit: '°C', raw: info.thermal.vrTemp, min: 0, max: vrShutdownTempC(info), tone: level(barPct(info.thermal.vrTemp, 0, vrShutdownTempC(info))), sub: ('limit ' + (vrShutdownTempC(info) | number:'1.0-0') + ' °C') }"></ng-container>
           </ng-container>
           <ng-container *ngIf="info.thermal.fans?.[0] as f0">
-            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_ASICS_LABEL' | translate), value: (f0.speed | number:'1.0-0'), unit: '%', raw: f0.speed, min: 0, max: 100, tone: 'info', sub: (shouldShowFanRpm(f0.speed, f0.rpm) ? ((f0.rpm | number:'1.0-0') + ' RPM') : '— RPM') }"></ng-container>
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_ASICS_LABEL' | translate), value: (f0.speed | number:'1.0-0'), unit: '%', raw: f0.speed, min: 0, max: 100, tone: 'info', sub: fanSub(0, f0.speed, f0.rpm) }"></ng-container>
           </ng-container>
           <ng-container *ngIf="info.thermal.fans?.[1] as f1">
-            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_VR_LABEL' | translate), value: (f1.speed | number:'1.0-0'), unit: '%', raw: f1.speed, min: 0, max: 100, tone: 'info', sub: (shouldShowFanRpm(f1.speed, f1.rpm) ? ((f1.rpm | number:'1.0-0') + ' RPM') : '— RPM') }"></ng-container>
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_VR_LABEL' | translate), value: (f1.speed | number:'1.0-0'), unit: '%', raw: f1.speed, min: 0, max: 100, tone: 'info', sub: fanSub(1, f1.speed, f1.rpm) }"></ng-container>
           </ng-container>
         </div>
       </section>

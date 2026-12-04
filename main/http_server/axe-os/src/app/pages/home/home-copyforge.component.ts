@@ -17,6 +17,15 @@ import { HomeGaiaComponent } from './home-gaia.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeCopyForgeComponent extends HomeGaiaComponent {
+  // Fan channels that have ever reported a speed signal. A channel that never has is
+  // shown as "no fan detected" (single-fan boards still report two channels).
+  private fanTachSeen = new Set<number>();
+  public fanSub(i: number, percent: any, rpm: any): string {
+    if ((Number(rpm) || 0) > 0) { this.fanTachSeen.add(i); }
+    if (this.shouldShowFanRpm(percent, rpm)) { return (Math.round(Number(rpm))).toLocaleString('en-GB') + ' RPM'; }
+    return this.fanTachSeen.has(i) ? '— RPM' : 'no fan detected';
+  }
+
   protected override get hashrateColor(): string { return '#22d3ee'; }
   protected override get asicChartColor(): string { return '#f59e0b'; }
   protected override get vregChartColor(): string { return '#34d399'; }
