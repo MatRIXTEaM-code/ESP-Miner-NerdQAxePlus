@@ -487,3 +487,8 @@ mat-icon{
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* alerts: pin every toggle to the bottom of its card so they line up across a row */
+.cfp-topic > div:last-child { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cfp-topic > div:last-child nb-toggle { margin-top: auto; align-self: flex-start; }
+.cfp-topic__d { flex: 1 0 auto; }
