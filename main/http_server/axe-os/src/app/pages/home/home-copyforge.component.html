@@ -65,6 +65,14 @@
 <div class="cf" *ngIf="info$ | async as info; else loading">
   <ng-container *ngIf="!info.system.shutdown; else shutdown">
 
+    <!-- Setup checklist: ticks itself; hides when complete or switched off in Settings -->
+    <section class="cf-panel cf-setup" *ngIf="setupOpen(info)" role="region" aria-label="Setup checklist">
+      <header class="cf-panel__head"><span>{{ 'CF.SETUP_TITLE' | translate }}</span><button type="button" class="cf-setup__hide" (click)="hideSetup()">{{ 'CF.HIDE' | translate }}</button></header>
+      <ul class="cf-setup__list">
+        <li *ngFor="let it of setupItems(info)" [class.done]="it.ok"><span class="cf-setup__tick" aria-hidden="true">{{ it.ok ? '&#10003;' : '&#9675;' }}</span><span class="sr-only">{{ (it.ok ? 'CF.DONE' : 'CF.TODO') | translate }}</span><a *ngIf="!it.ok && it.link" [routerLink]="it.link">{{ it.text | translate }}</a><span *ngIf="it.ok || !it.link">{{ it.text | translate }}</span></li>
+      </ul>
+    </section>
+
     <!-- Status strip -->
     <div class="cf-strip">
       <span class="cf-strip__title"><span class="cf-live"></span>MINER STATUS</span>
@@ -210,11 +218,11 @@
 
       <section class="cf-panel">
         <header class="cf-panel__head"><span>THERMAL</span>
-          <span class="cf-tag" [class.cf-tag--bad]="maxAsicTemp(info) >= shutdownTempC(info) * 0.9" [class.cf-tag--ok]="maxAsicTemp(info) < shutdownTempC(info) * 0.7">{{ maxAsicTemp(info) | number:'1.0-0' }} °C</span></header>
+          <span class="cf-tag" [class.cf-tag--bad]="maxAsicTemp(info) >= shutdownTempC(info) * 0.9" [class.cf-tag--ok]="maxAsicTemp(info) < shutdownTempC(info) * 0.7">{{ tv(maxAsicTemp(info)) | number:'1.0-0' }} °{{ tu() }}</span></header>
         <div class="cf-rings">
-          <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.ASIC_TEMP' | translate), value: (maxAsicTemp(info) | number:'1.1-1'), unit: '°C', raw: maxAsicTemp(info), min: 0, max: shutdownTempC(info), tone: level(barPct(maxAsicTemp(info), 0, shutdownTempC(info))), sub: ('limit ' + (shutdownTempC(info) | number:'1.0-0') + ' °C') }"></ng-container>
+          <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.ASIC_TEMP' | translate), value: (tv(maxAsicTemp(info)) | number:'1.1-1'), unit: ('°' + tu()), raw: maxAsicTemp(info), min: 0, max: shutdownTempC(info), tone: level(barPct(maxAsicTemp(info), 0, shutdownTempC(info))), sub: ('limit ' + (tv(shutdownTempC(info)) | number:'1.0-0') + ' °' + tu()) }"></ng-container>
           <ng-container *ngIf="info.thermal.vrTemp > 0">
-            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.VR_TEMP' | translate), value: (info.thermal.vrTemp | number:'1.1-1'), unit: '°C', raw: info.thermal.vrTemp, min: 0, max: vrShutdownTempC(info), tone: level(barPct(info.thermal.vrTemp, 0, vrShutdownTempC(info))), sub: ('limit ' + (vrShutdownTempC(info) | number:'1.0-0') + ' °C') }"></ng-container>
+            <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.VR_TEMP' | translate), value: (tv(info.thermal.vrTemp) | number:'1.1-1'), unit: ('°' + tu()), raw: info.thermal.vrTemp, min: 0, max: vrShutdownTempC(info), tone: level(barPct(info.thermal.vrTemp, 0, vrShutdownTempC(info))), sub: ('limit ' + (tv(vrShutdownTempC(info)) | number:'1.0-0') + ' °' + tu()) }"></ng-container>
           </ng-container>
           <ng-container *ngIf="info.thermal.fans?.[0] as f0">
             <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_ASICS_LABEL' | translate), value: (f0.speed | number:'1.0-0'), unit: '%', raw: f0.speed, min: 0, max: 100, tone: 'info', sub: fanSub(0, f0.speed, f0.rpm) }"></ng-container>
@@ -231,7 +239,7 @@
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.ASIC_FREQUENCY' | translate), value: (info.performance.frequency | number:'1.0-0'), unit: 'MHz', pct: barPct(info.performance.frequency, 0, asicFreqMax(info)), tone: 'ok' }"></ng-container>
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.ASIC_VOLTAGE_MEASURED' | translate), value: (info.power.coreVoltageActual | number:'1.2-2'), unit: 'V', pct: barPct(info.power.coreVoltageActual, 0.8, asicCoreVoltageMax(info)), tone: 'ok' }"></ng-container>
         <div class="cf-chips" *ngIf="info.thermal.asicTemps?.length">
-          <span class="cf-chip" *ngFor="let t of info.thermal.asicTemps; let i = index"><b>A{{ i + 1 }}</b>{{ t | number:'1.0-0' }}°</span>
+          <span class="cf-chip" *ngFor="let t of info.thermal.asicTemps; let i = index"><b>A{{ i + 1 }}</b>{{ tv(t) | number:'1.0-0' }}°</span>
         </div>
       </section>
 
@@ -239,6 +247,9 @@
         <header class="cf-panel__head"><span>{{ 'SYSTEM.UPTIME' | translate }} / LINK</span><span class="cf-tag cf-tag--ok">{{ sys.network.wifiStatus || 'Connected' }}</span></header>
         <div class="cf-kv-grid">
           <div class="cf-kv"><span class="cf-kv__v">{{ formatUptime(info.system.uptime) }}</span><span class="cf-kv__k">{{ 'SYSTEM.UPTIME' | translate }}</span></div>
+          <div class="cf-kv" *ngIf="info.system.lifetimeUptime"><span class="cf-kv__v">{{ formatUptime(info.system.lifetimeUptime) }}</span><span class="cf-kv__k">{{ 'CF.T_UPTIME' | translate }}</span></div>
+          <div class="cf-kv" *ngIf="info.system.lifetimeShares"><span class="cf-kv__v">{{ info.system.lifetimeShares | number:'1.0-0' }}</span><span class="cf-kv__k">{{ 'CF.T_SHARES' | translate }}</span></div>
+          <div class="cf-kv" *ngIf="info.system.lifetimeEnergyWh"><span class="cf-kv__v">{{ info.system.lifetimeEnergyWh / 1000 | number:'1.1-1' }}<span class="cf-u">kWh</span></span><span class="cf-kv__k">{{ 'CF.T_ENERGY' | translate }}</span></div>
           <div class="cf-kv"><span class="cf-kv__v">{{ sys.network.ssid }}</span><span class="cf-kv__k">SSID</span></div>
           <div class="cf-kv"><span class="cf-kv__v">{{ sys.network.wifiRSSI }}<span class="cf-u">dBm</span></span><span class="cf-kv__k">RSSI</span></div>
         </div>

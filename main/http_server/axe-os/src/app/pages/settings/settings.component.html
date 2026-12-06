@@ -35,6 +35,8 @@ Web-UI: {{ currentWebVersion }}<br/>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.problems" (change)="setPref('problems', $event)"> Show a plain-language problem box on every page (pool lost, hot parts, fan stopped, hashrate low, many rejected shares)</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyBest" (change)="setPref('notifyBest', $event)"> Browser notification for a new best share</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyProblems" (change)="setPref('notifyProblems', $event)"> Browser notification when shares stop arriving</label>
+      <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.fahrenheit" (change)="setPref('fahrenheit', $event)"> Show temperatures in &deg;F (the history chart and the Efficiency Lab stay in &deg;C)</label>
+      <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="!pf.setupHidden" (change)="setPrefInv('setupHidden', $event)"> Show the setup checklist on the dashboard until everything is ticked</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.market" (change)="setPref('market', $event)"> Show Bitcoin price and difficulty-retarget data (this browser contacts your mempool address, mempool.space by default)</label>
     </ng-container>
     <button nbButton size="small" status="basic" style="margin-top:6px;" (click)="cfHealth.toggleNotify()">{{ (cfHealth.notifyOn$ | async) ? 'Turn browser notifications off' : 'Turn browser notifications on' }}</button>

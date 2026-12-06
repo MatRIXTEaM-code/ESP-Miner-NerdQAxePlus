@@ -2,23 +2,30 @@ import { pollingPaused } from '../../utils/visibility';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription, firstValueFrom, timer } from 'rxjs';
 import { SystemService } from '../../services/system.service';
+import { tempUnit, tempVal } from '../../utils/units';
 
 /** Full-screen, read-only status page for a spare tablet or TV. No controls, safe to leave on show. */
 @Component({
   selector: 'app-wall',
   template: `
-  <div class="wall" role="region" aria-label="Miner status">
-    <a class="wall__close" href="#/pages/home" aria-label="Back to the dashboard">&times; close</a>
-    <button type="button" class="wall__fs" (click)="toggleFullscreen()" aria-label="Toggle full screen">{{ isFull ? 'exit full screen' : 'full screen' }}</button>
-    <div class="wall__state" [class.off]="offline">{{ offline ? 'NO DATA' : 'LIVE' }} <span>{{ host }}</span></div>
+  <div class="wall" [class.dim]="dim" role="region" aria-label="Miner status">
+    <a class="wall__close" href="#/pages/home" aria-label="Back to the dashboard">&times; {{ 'CF.CLOSE' | translate }}</a>
+    <button type="button" class="wall__fs" (click)="toggleFullscreen()" aria-label="Toggle full screen">{{ (isFull ? 'CF.EXIT_FULL' : 'CF.FULL') | translate }}</button>
+    <div class="wall__tools">
+      <button type="button" (click)="toggleDim()" [attr.aria-pressed]="dim">{{ (dim ? 'CF.NORMAL' : 'CF.DIM') | translate }}</button>
+      <button type="button" (click)="toggleClock()" [attr.aria-pressed]="clock">{{ (clock ? 'CF.HIDE_CLOCK' : 'CF.CLOCK') | translate }}</button>
+      <button type="button" (click)="savePicture()">{{ 'CF.SAVE' | translate }}</button>
+    </div>
+    <div class="wall__clock" *ngIf="clock" aria-live="off">{{ now | date:'HH:mm' }}</div>
+    <div class="wall__state" [class.off]="offline" aria-live="polite">{{ (offline ? 'CF.NO_DATA' : 'CF.LIVE') | translate }} <span>{{ host }}</span></div>
     <div class="wall__big">{{ ths | number:'1.2-2' }}<small> TH/s</small></div>
     <div class="wall__row">
-      <div><b>{{ temp | number:'1.0-0' }}&deg;C</b><span>ASIC</span></div>
-      <div><b>{{ watts | number:'1.0-0' }} W</b><span>power</span></div>
+      <div><b>{{ tv(temp) | number:'1.0-0' }}&deg;{{ tu() }}</b><span>ASIC</span></div>
+      <div><b>{{ watts | number:'1.0-0' }} W</b><span>{{ 'CF.POWER' | translate }}</span></div>
       <div><b>{{ jth | number:'1.1-1' }}</b><span>J/TH</span></div>
-      <div><b>{{ accepted | number:'1.0-0' }}</b><span>shares</span></div>
+      <div><b>{{ accepted | number:'1.0-0' }}</b><span>{{ 'CF.SHARES' | translate }}</span></div>
     </div>
-    <div class="wall__foot">{{ pool }} &middot; up {{ upDays }}d {{ upHours }}h &middot; best {{ best }}</div>
+    <div class="wall__foot">{{ pool }} &middot; {{ 'CF.UP' | translate }} {{ upDays }}d {{ upHours }}h &middot; {{ 'CF.BEST' | translate }} {{ best }}</div>
     <div class="wall__awake">{{ awake }}</div>
   </div>`,
   styles: [`
@@ -35,15 +42,42 @@ import { SystemService } from '../../services/system.service';
     .wall__row b { display: block; font-size: 8vmin; line-height: 1.1; }
     .wall__row span { display: block; line-height: 1.2; color: #8b98a5; font-size: 2.6vmin; text-transform: uppercase; letter-spacing: .15em; }
     .wall__fs { position: absolute; top: 1.5vmin; left: 2vmin; background: transparent; border: 1px solid #30363d; color: #8b98a5; font-size: 2vmin; padding: .6vmin 1.6vmin; cursor: pointer; }
-    .wall__awake { position: absolute; bottom: 1.5vmin; color: #5b6772; font-size: 1.8vmin; }
+    .wall.dim { filter: brightness(.35); }
+    .wall__tools { position: absolute; top: 5vmin; left: 2vmin; display: flex; gap: 1vmin; }
+    .wall__tools button { background: transparent; border: 1px solid #30363d; color: #8b98a5; font-size: 2vmin; padding: .6vmin 1.6vmin; cursor: pointer; }
+    .wall__clock { position: absolute; top: 1.5vmin; left: 50%; transform: translateX(-50%); font-size: 5vmin; color: #8b98a5; letter-spacing: .1em; }
+    .wall__awake { position: absolute; bottom: 1.5vmin; color: #8b98a5; font-size: 1.8vmin; }
     .wall__foot { margin-top: 6vmin; color: #8b98a5; font-size: 2.6vmin; }
   `],
 })
 export class WallComponent implements OnInit, OnDestroy {
+  public tv = tempVal;
+  public tu = tempUnit;
   public ths = 0; public temp = 0; public watts = 0; public jth = 0; public accepted = 0;
   public pool = ''; public host = ''; public best = ''; public upDays = 0; public upHours = 0;
   public offline = false;
   public isFull = false;
+  public now = new Date();
+  public dim = WallComponent.flag('cfWallDim');
+  public clock = WallComponent.flag('cfWallClock');
+  private static flag(k: string): boolean { try { return localStorage.getItem(k) === '1'; } catch { return false; } }
+  private static setFlag(k: string, v: boolean): void { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* ignore */ } }
+  public toggleDim(): void { this.dim = !this.dim; WallComponent.setFlag('cfWallDim', this.dim); }
+  public toggleClock(): void { this.clock = !this.clock; WallComponent.setFlag('cfWallClock', this.clock); }
+  /** Draws the current numbers on a canvas in this browser and downloads it. Nothing is uploaded. */
+  public savePicture(): void {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+    const g = c.getContext('2d'); if (!g) { return; }
+    g.fillStyle = '#0b0f14'; g.fillRect(0, 0, 1200, 630);
+    g.fillStyle = '#26d4ff'; g.font = '700 190px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText(this.ths.toFixed(2) + ' TH/s', 600, 290);
+    g.fillStyle = '#e6edf3'; g.font = '700 64px system-ui, sans-serif';
+    g.fillText(this.watts.toFixed(0) + ' W   ' + this.jth.toFixed(1) + ' J/TH   ' + this.tv(this.temp).toFixed(0) + ' \u00b0' + this.tu(), 600, 420);
+    g.fillStyle = '#8b98a5'; g.font = '36px system-ui, sans-serif';
+    g.fillText(this.accepted.toLocaleString('en-GB') + ' shares   up ' + this.upDays + 'd ' + this.upHours + 'h   best ' + this.best, 600, 500);
+    g.fillText(new Date().toLocaleString('en-GB'), 600, 580);
+    const a = document.createElement('a'); a.download = 'miner-' + new Date().toISOString().slice(0, 10) + '.png'; a.href = c.toDataURL('image/png'); a.click();
+  }
   public awake = '';
   private wakeLock: any = null;
   private video?: HTMLVideoElement;
@@ -52,7 +86,7 @@ export class WallComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
   constructor(private system: SystemService) { }
   ngOnInit(): void {
-    this.sub = timer(0, 3000).subscribe(() => { if (!pollingPaused()) { this.poll(); } });
+    this.sub = timer(0, 3000).subscribe(() => { this.now = new Date(); if (!pollingPaused()) { this.poll(); } });
     document.addEventListener('visibilitychange', this.onVis);
     document.addEventListener('fullscreenchange', this.onFs);
     // Browsers only start video after a touch or click on some devices, so retry on the first one.

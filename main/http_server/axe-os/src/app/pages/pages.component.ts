@@ -46,6 +46,11 @@ import { getAppVersion } from '../app.module';
     minerPool = '';
     /** firmware and web UI built from different commits: shown on every page */
     verMismatch = '';
+    /** keyboard shortcut past the top bar: moves focus to the page body */
+    public skipToMain(): void {
+        const el = document.querySelector('router-outlet')?.nextElementSibling as HTMLElement | null;
+        if (el) { el.setAttribute('tabindex', '-1'); el.focus(); el.scrollIntoView({ block: 'start' }); }
+    }
     /** first-visit welcome card (dismissal is remembered in this browser only) */
     showWelcome = false;
     public dismissWelcome(): void {

@@ -1,3 +1,4 @@
+import { confirmLeave } from '../utils/unsaved';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
@@ -29,7 +30,8 @@ const routes: Routes = [{
     },
     {
       path: 'settings',
-      component: SettingsComponent
+      component: SettingsComponent,
+      canDeactivate: [() => confirmLeave()]
     },
     {
       path: 'influxdb',

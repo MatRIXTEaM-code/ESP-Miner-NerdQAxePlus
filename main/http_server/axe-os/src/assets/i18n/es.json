@@ -606,5 +606,33 @@
     "COINBASE_VERIFY_FORCE_TOOLTIP": "Desconecta y bloquea el pool si la verificación falla.",
     "COINBASE_VERIFY_DISABLED": "Desactivado",
     "COINBASE_RECONNECT_HINT": "Guardar desconectará y reconectará brevemente al pool para aplicar la nueva configuración."
+  },
+  "CF": {
+    "LIVE": "EN VIVO",
+    "NO_DATA": "SIN DATOS",
+    "POWER": "potencia",
+    "SHARES": "shares",
+    "UP": "activo",
+    "BEST": "mejor",
+    "CLOSE": "cerrar",
+    "FULL": "pantalla completa",
+    "EXIT_FULL": "salir de pantalla completa",
+    "DIM": "atenuar",
+    "NORMAL": "normal",
+    "CLOCK": "reloj",
+    "HIDE_CLOCK": "ocultar reloj",
+    "SAVE": "guardar imagen",
+    "SETUP_TITLE": "LISTA DE CONFIGURACIÓN",
+    "HIDE": "Ocultar",
+    "DONE": "Hecho: ",
+    "TODO": "Pendiente: ",
+    "POOL": "Conectado a un pool",
+    "BACKUP": "Copia de seguridad de ajustes descargada",
+    "NOTIFY": "«Avísame» está activado (avisos del navegador)",
+    "TZ": "La zona horaria del minero coincide con este navegador",
+    "T_UPTIME": "TIEMPO TOTAL ACTIVO",
+    "T_SHARES": "SHARES TOTALES",
+    "T_ENERGY": "ENERGÍA TOTAL",
+    "AWAKE": "pantalla siempre encendida"
   }
 }

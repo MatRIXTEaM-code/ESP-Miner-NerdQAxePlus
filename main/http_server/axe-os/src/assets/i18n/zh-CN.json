@@ -604,5 +604,33 @@
     "COINBASE_MAX_FEE": "矿池最大费用",
     "COINBASE_MAX_FEE_HINT": "当矿池从 coinbase 奖励中分得的比例超过该百分比时，验证会失败（例如 ckpool 的 3% 费用填 3）。",
     "COINBASE_RECONNECT_HINT": "保存后会短暂断开并重新连接矿池，以应用新设置。"
+  },
+  "CF": {
+    "LIVE": "实时",
+    "NO_DATA": "无数据",
+    "POWER": "功率",
+    "SHARES": "份额",
+    "UP": "已运行",
+    "BEST": "最佳",
+    "CLOSE": "关闭",
+    "FULL": "全屏",
+    "EXIT_FULL": "退出全屏",
+    "DIM": "调暗",
+    "NORMAL": "正常",
+    "CLOCK": "时钟",
+    "HIDE_CLOCK": "隐藏时钟",
+    "SAVE": "保存图片",
+    "SETUP_TITLE": "设置清单",
+    "HIDE": "隐藏",
+    "DONE": "已完成：",
+    "TODO": "待办：",
+    "POOL": "已连接矿池",
+    "BACKUP": "已下载设置备份",
+    "NOTIFY": "“通知我”已开启（浏览器提醒）",
+    "TZ": "矿机时区与此浏览器一致",
+    "T_UPTIME": "总运行时间",
+    "T_SHARES": "总份额",
+    "T_ENERGY": "总能耗",
+    "AWAKE": "屏幕保持常亮"
   }
 }

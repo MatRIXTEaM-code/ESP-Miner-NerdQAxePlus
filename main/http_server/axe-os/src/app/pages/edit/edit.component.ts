@@ -1,7 +1,8 @@
 import { confirmRestart } from '../../utils/confirm';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnInit, TemplateRef } from '@angular/core';
+import { Component, Input, OnInit, TemplateRef, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { clearDirty, registerDirty } from '../../utils/unsaved';
 import { switchMap, startWith, tap, catchError, of } from 'rxjs';
 import { LoadingService } from '../../services/loading.service';
 import { SystemService } from '../../services/system.service';
@@ -21,8 +22,11 @@ enum SupportLevel { Safe = 0, Advanced = 1, Pro = 2 }
   templateUrl: './edit.component.html',
   styleUrls: ['./edit.component.scss']
 })
-export class EditComponent implements OnInit {
+export class EditComponent implements OnInit, OnDestroy {
   public supportLevel: SupportLevel = SupportLevel.Safe;
+
+  private onBeforeUnload = (e: BeforeUnloadEvent) => { if (this.form?.dirty) { e.preventDefault(); e.returnValue = ''; } };
+  ngOnDestroy(): void { clearDirty(); window.removeEventListener('beforeunload', this.onBeforeUnload); }
 
   public form!: FormGroup;
 
@@ -251,6 +255,8 @@ export class EditComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    registerDirty(() => !!this.form?.dirty);
+    window.addEventListener('beforeunload', this.onBeforeUnload);
     try {
       const j = sessionStorage.getItem('cfJump');
       if (j) { sessionStorage.removeItem('cfJump'); setTimeout(() => this.cfJump(j), 900); }
@@ -831,6 +837,7 @@ export class EditComponent implements OnInit {
       )
       .subscribe({
         next: () => {
+          this.form.markAsPristine();
           this.toastrService.success('Success!', 'Saved.');
         },
         error: (err: HttpErrorResponse) => {

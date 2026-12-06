@@ -11,10 +11,12 @@ export interface CfPrefs {
   profileBar: boolean;      // profile switcher in the top bar (profiles saved in the Lab)
   problems: boolean;        // plain-language problem strip under the status bar
   market: boolean;          // fetch price and retarget data from mempool.space in this browser
+  fahrenheit: boolean;      // show temperatures in °F (charts and the Lab stay in °C)
+  setupHidden: boolean;     // hide the setup checklist on the dashboard
 }
 
 const KEY = 'cfPrefs';
-const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, problems: true, profileBar: true, market: false };
+const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, problems: true, profileBar: true, market: false, fahrenheit: false, setupHidden: false };
 
 @Injectable({ providedIn: 'root' })
 export class CfPrefsService {

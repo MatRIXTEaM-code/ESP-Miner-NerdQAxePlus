@@ -606,5 +606,33 @@
     "COINBASE_MAX_FEE": "Maks. opłata poola",
     "COINBASE_MAX_FEE_HINT": "Weryfikacja kończy się niepowodzeniem, jeśli udział poola w nagrodzie coinbase przekracza ten procent (np. 3 dla opłaty 3% ckpoola).",
     "COINBASE_RECONNECT_HINT": "Zapisanie krótko rozłączy i ponownie połączy z poolem, aby zastosować nowe ustawienia."
+  },
+  "CF": {
+    "LIVE": "NA ŻYWO",
+    "NO_DATA": "BRAK DANYCH",
+    "POWER": "moc",
+    "SHARES": "udziały",
+    "UP": "działa",
+    "BEST": "najlepszy",
+    "CLOSE": "zamknij",
+    "FULL": "pełny ekran",
+    "EXIT_FULL": "zamknij pełny ekran",
+    "DIM": "przyciemnij",
+    "NORMAL": "normalny",
+    "CLOCK": "zegar",
+    "HIDE_CLOCK": "ukryj zegar",
+    "SAVE": "zapisz obraz",
+    "SETUP_TITLE": "LISTA KONFIGURACJI",
+    "HIDE": "Ukryj",
+    "DONE": "Zrobione: ",
+    "TODO": "Do zrobienia: ",
+    "POOL": "Połączono z pulą",
+    "BACKUP": "Kopia ustawień pobrana",
+    "NOTIFY": "„Powiadom mnie” włączone (alerty przeglądarki)",
+    "TZ": "Strefa czasowa koparki zgadza się z tą przeglądarką",
+    "T_UPTIME": "CAŁKOWITY CZAS PRACY",
+    "T_SHARES": "ŁĄCZNIE UDZIAŁÓW",
+    "T_ENERGY": "ŁĄCZNA ENERGIA",
+    "AWAKE": "ekran pozostaje włączony"
   }
 }

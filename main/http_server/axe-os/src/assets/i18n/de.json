@@ -606,5 +606,33 @@
     "COINBASE_MAX_FEE": "Max. Pool-Gebühr",
     "COINBASE_MAX_FEE_HINT": "Die Verifizierung schlägt fehl, wenn der Pool-Anteil an der Coinbase-Belohnung diesen Prozentsatz überschreitet (z. B. 3 für ckpools 3 % Gebühr).",
     "COINBASE_RECONNECT_HINT": "Beim Speichern wird die Verbindung zum Pool kurz getrennt und neu aufgebaut, um die neuen Einstellungen zu übernehmen."
+  },
+  "CF": {
+    "LIVE": "LIVE",
+    "NO_DATA": "KEINE DATEN",
+    "POWER": "Leistung",
+    "SHARES": "Shares",
+    "UP": "läuft",
+    "BEST": "Bestwert",
+    "CLOSE": "schließen",
+    "FULL": "Vollbild",
+    "EXIT_FULL": "Vollbild beenden",
+    "DIM": "dimmen",
+    "NORMAL": "normal",
+    "CLOCK": "Uhr",
+    "HIDE_CLOCK": "Uhr ausblenden",
+    "SAVE": "Bild speichern",
+    "SETUP_TITLE": "EINRICHTUNGS-CHECKLISTE",
+    "HIDE": "Ausblenden",
+    "DONE": "Erledigt: ",
+    "TODO": "Zu tun: ",
+    "POOL": "Mit einem Pool verbunden",
+    "BACKUP": "Einstellungen-Backup heruntergeladen",
+    "NOTIFY": "„Benachrichtige mich“ ist an (Browser-Hinweise)",
+    "TZ": "Zeitzone des Miners passt zu diesem Browser",
+    "T_UPTIME": "GESAMT-LAUFZEIT",
+    "T_SHARES": "GESAMT-SHARES",
+    "T_ENERGY": "GESAMT-ENERGIE",
+    "AWAKE": "Bildschirm bleibt an"
   }
 }

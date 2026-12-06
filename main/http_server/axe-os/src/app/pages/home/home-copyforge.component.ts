@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+
+import { CfHealthService } from '../../services/cf-health.service';
+import { CfPrefsService } from '../../services/cf-prefs.service';
+import { tempUnit, tempVal } from '../../utils/units';
 
 import { IDashboardV2 } from '../../models/IDashboardV2';
 import { HomeGaiaComponent } from './home-gaia.component';
@@ -17,6 +21,27 @@ import { HomeGaiaComponent } from './home-gaia.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeCopyForgeComponent extends HomeGaiaComponent {
+  private readonly cfHealth = inject(CfHealthService);
+  private readonly cfPrefsSvc = inject(CfPrefsService);
+  /** Temperature display helpers (°C or °F by the user's choice). */
+  public tv = tempVal;
+  public tu = tempUnit;
+
+  /** Setup checklist: each item ticks itself from data the UI already has. */
+  public setupItems(_info: IDashboardV2): { ok: boolean; text: string; link: string }[] {
+    const poolOk = !!this.getPoolInfo()?.connected;
+    let notify = false; try { notify = localStorage.getItem('cfNotify') === '1'; } catch { /* ignore */ }
+    return [
+      { ok: poolOk, text: 'CF.POOL', link: '/pages/settings' },
+      { ok: this.cfHealth.backupFresh(), text: 'CF.BACKUP', link: '/pages/settings' },
+      { ok: notify, text: 'CF.NOTIFY', link: '' },
+      { ok: this.cfHealth.timezoneOk(), text: 'CF.TZ', link: '/pages/settings' },
+    ];
+  }
+  public setupOpen(info: IDashboardV2): boolean {
+    return !this.cfPrefsSvc.value.setupHidden && this.setupItems(info).some(i => !i.ok);
+  }
+  public hideSetup(): void { this.cfPrefsSvc.set('setupHidden', true); }
   // Fan channels that have ever reported a speed signal. A channel that never has is
   // shown as "no fan detected" (single-fan boards still report two channels).
   private fanTachSeen = new Set<number>();

@@ -340,6 +340,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   public setPref(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, (ev.target as HTMLInputElement).checked as never); }
+  public setPrefInv(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, !(ev.target as HTMLInputElement).checked as never); }
   public inputMaxA = getInputMaxA();
   public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }
 

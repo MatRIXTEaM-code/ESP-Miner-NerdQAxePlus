@@ -55,6 +55,7 @@
         </div>
     </div>
     <div class="cf-notices">
+    <button type="button" class="cf-skip" (click)="skipToMain()">Skip to content</button>
     <div class="cf-health__tabs cf-health__bad" *ngIf="verMismatch" style="padding:.4rem .8rem" role="alert">{{ verMismatch }}</div>
     <div class="cf-welcome" *ngIf="showWelcome" role="region" aria-label="Welcome">
         <b>Welcome to your miner</b>

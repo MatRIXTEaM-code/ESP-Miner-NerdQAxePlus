@@ -610,5 +610,33 @@
     "COINBASE_MAX_FEE": "Max pool fee",
     "COINBASE_MAX_FEE_HINT": "Verification fails if the pool's share of the coinbase reward exceeds this percentage (e.g. 3 for ckpool's 3% fee).",
     "COINBASE_RECONNECT_HINT": "Saving will briefly disconnect and reconnect to the pool to apply the new settings."
+  },
+  "CF": {
+    "LIVE": "LIVE",
+    "NO_DATA": "NO DATA",
+    "POWER": "power",
+    "SHARES": "shares",
+    "UP": "up",
+    "BEST": "best",
+    "CLOSE": "close",
+    "FULL": "full screen",
+    "EXIT_FULL": "exit full screen",
+    "DIM": "dim",
+    "NORMAL": "normal",
+    "CLOCK": "clock",
+    "HIDE_CLOCK": "hide clock",
+    "SAVE": "save picture",
+    "SETUP_TITLE": "SETUP CHECKLIST",
+    "HIDE": "Hide",
+    "DONE": "Done: ",
+    "TODO": "To do: ",
+    "POOL": "Connected to a pool",
+    "BACKUP": "Settings backup downloaded",
+    "NOTIFY": "Notify me is on (browser alerts)",
+    "TZ": "Miner timezone matches this browser",
+    "T_UPTIME": "TOTAL UPTIME",
+    "T_SHARES": "TOTAL SHARES",
+    "T_ENERGY": "TOTAL ENERGY",
+    "AWAKE": "screen kept awake"
   }
 }

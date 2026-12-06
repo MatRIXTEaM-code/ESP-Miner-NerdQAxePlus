@@ -35,6 +35,7 @@
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
         <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
         <div class="lab-tile" title="Every watt the miner uses ends up as heat in the room"><span>Heat given off</span><b>{{ watts / wallFactor | number:'1.0-0' }}<i> W</i></b></div>
+        <div class="lab-tile" title="Radiators are often rated in BTU per hour. 1 W = 3.412 BTU/h"><span>Same heat as a radiator of</span><b>{{ watts / wallFactor * 3.412 | number:'1.0-0' }}<i> BTU/h</i></b></div>
         <div class="lab-tile" *ngIf="heatPrice > 0"><span>Net cost after heating</span><b>{{ currency }}{{ costMonth - heatValueMonth | number:'1.2-2' }}<i> /month</i></b></div>
         <div class="lab-tile lab-tile--in"><span>Your heating cost per kWh of heat</span><b><input type="number" min="0" step="0.01" [ngModel]="heatPrice || null" (ngModelChange)="setHeatPrice($event)" placeholder="0 = ignore" /></b></div>
       </div>
@@ -440,6 +441,23 @@
       <div class="lab-tile"><span>Difference per month</span><b>{{ currency }}{{ tariffSavingMonth | number:'1.2-2' }}</b></div>
     </div>
     <div class="lab-note" *ngIf="eco.enabled && eco.freq > 0">Inside the eco window the miner is assumed to draw about {{ ecoWatts | number:'1.0-0' }} W (from a Lab result at that setting if you have one, otherwise estimated).</div>
+  </section>
+
+  <section class="lab-panel">
+    <header class="lab-panel__head"><span>Octopus Agile prices</span><span class="lab-tag">UK, optional</span></header>
+    <p class="lab-help">For Octopus Agile customers. Pressing the button makes this browser ask api.octopus.energy for the public half-hourly prices of the next 24 hours. Nothing is sent from the miner and no account or key is needed. Prices include VAT.</p>
+    <div class="lab-form">
+      <label>Your region <select [ngModel]="agileRegion" (ngModelChange)="setAgileRegion($event)"><option *ngFor="let r of agileRegions" [value]="r.code">{{ r.name }}</option></select></label>
+    </div>
+    <div class="lab-btnrow"><button class="lab-btn" (click)="fetchAgile()">Get prices</button></div>
+    <div class="lab-note" *ngIf="agileStatus" role="status">{{ agileStatus }}</div>
+    <div class="lab-tiles" *ngIf="agile">
+      <div class="lab-tile"><span>Price now</span><b>{{ agile.now | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile"><span>Average, next 24 h</span><b>{{ agile.avg24 | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile" *ngIf="agile.best"><span>Cheapest 3 hours start</span><b>{{ agile.best.from | date:'EEE HH:mm' }}</b></div>
+      <div class="lab-tile" *ngIf="agile.best"><span>Cheapest 3 hours average</span><b>{{ agile.best.avg | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile" *ngIf="watts > 0"><span>Miner cost per hour now</span><b>{{ currency }}{{ agile.hourCostNow | number:'1.3-3' }}</b></div>
+    </div>
   </section>
 
   <section class="lab-panel">

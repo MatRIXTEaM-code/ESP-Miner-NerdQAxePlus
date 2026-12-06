@@ -606,5 +606,33 @@
     "COINBASE_VERIFY_FORCE_TOOLTIP": "Déconnecte et bloque le pool si la vérification échoue.",
     "COINBASE_VERIFY_DISABLED": "Désactivé",
     "COINBASE_RECONNECT_HINT": "La sauvegarde déconnectera brièvement du pool et le reconnectera pour appliquer les nouveaux paramètres."
+  },
+  "CF": {
+    "LIVE": "EN DIRECT",
+    "NO_DATA": "AUCUNE DONNÉE",
+    "POWER": "puissance",
+    "SHARES": "parts",
+    "UP": "actif depuis",
+    "BEST": "meilleur",
+    "CLOSE": "fermer",
+    "FULL": "plein écran",
+    "EXIT_FULL": "quitter le plein écran",
+    "DIM": "assombrir",
+    "NORMAL": "normal",
+    "CLOCK": "horloge",
+    "HIDE_CLOCK": "masquer l’horloge",
+    "SAVE": "enregistrer l’image",
+    "SETUP_TITLE": "LISTE DE CONFIGURATION",
+    "HIDE": "Masquer",
+    "DONE": "Fait : ",
+    "TODO": "À faire : ",
+    "POOL": "Connecté à un pool",
+    "BACKUP": "Sauvegarde des réglages téléchargée",
+    "NOTIFY": "« Me prévenir » est activé (alertes du navigateur)",
+    "TZ": "Le fuseau horaire du mineur correspond à ce navigateur",
+    "T_UPTIME": "DURÉE TOTALE",
+    "T_SHARES": "PARTS TOTALES",
+    "T_ENERGY": "ÉNERGIE TOTALE",
+    "AWAKE": "écran maintenu allumé"
   }
 }

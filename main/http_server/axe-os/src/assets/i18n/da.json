@@ -604,5 +604,33 @@
     "COINBASE_MAX_FEE": "Maks. poolgebyr",
     "COINBASE_MAX_FEE_HINT": "Verifikationen mislykkes, hvis poolens andel af coinbase-belønningen overstiger denne procentsats (f.eks. 3 for ckpools gebyr på 3 %).",
     "COINBASE_RECONNECT_HINT": "Når du gemmer, afbrydes forbindelsen til poolen kortvarigt og genoprettes for at anvende de nye indstillinger."
+  },
+  "CF": {
+    "LIVE": "LIVE",
+    "NO_DATA": "INGEN DATA",
+    "POWER": "effekt",
+    "SHARES": "shares",
+    "UP": "kørt i",
+    "BEST": "bedste",
+    "CLOSE": "luk",
+    "FULL": "fuld skærm",
+    "EXIT_FULL": "forlad fuld skærm",
+    "DIM": "dæmp",
+    "NORMAL": "normal",
+    "CLOCK": "ur",
+    "HIDE_CLOCK": "skjul ur",
+    "SAVE": "gem billede",
+    "SETUP_TITLE": "OPSÆTNINGSLISTE",
+    "HIDE": "Skjul",
+    "DONE": "Færdig: ",
+    "TODO": "Mangler: ",
+    "POOL": "Forbundet til en pool",
+    "BACKUP": "Backup af indstillinger hentet",
+    "NOTIFY": "»Giv mig besked« er slået til (browseralarmer)",
+    "TZ": "Minerens tidszone passer til denne browser",
+    "T_UPTIME": "SAMLET DRIFTSTID",
+    "T_SHARES": "SAMLEDE SHARES",
+    "T_ENERGY": "SAMLET ENERGI",
+    "AWAKE": "skærmen holdes tændt"
   }
 }

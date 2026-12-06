@@ -606,5 +606,33 @@
     "COINBASE_MAX_FEE": "Taxă pool maximă",
     "COINBASE_MAX_FEE_HINT": "Verificarea eșuează dacă cota pool-ului din recompensa coinbase depășește acest procent (de ex. 3 pentru taxa de 3% a ckpool).",
     "COINBASE_RECONNECT_HINT": "Salvarea va deconecta și reconecta scurt la pool pentru a aplica noile setări."
+  },
+  "CF": {
+    "LIVE": "LIVE",
+    "NO_DATA": "FĂRĂ DATE",
+    "POWER": "putere",
+    "SHARES": "share-uri",
+    "UP": "activ",
+    "BEST": "cel mai bun",
+    "CLOSE": "închide",
+    "FULL": "ecran complet",
+    "EXIT_FULL": "ieși din ecran complet",
+    "DIM": "întunecă",
+    "NORMAL": "normal",
+    "CLOCK": "ceas",
+    "HIDE_CLOCK": "ascunde ceasul",
+    "SAVE": "salvează imaginea",
+    "SETUP_TITLE": "LISTĂ DE CONFIGURARE",
+    "HIDE": "Ascunde",
+    "DONE": "Gata: ",
+    "TODO": "De făcut: ",
+    "POOL": "Conectat la un pool",
+    "BACKUP": "Copia de rezervă a setărilor descărcată",
+    "NOTIFY": "„Anunță-mă” este activat (alerte din browser)",
+    "TZ": "Fusul orar al minerului se potrivește cu acest browser",
+    "T_UPTIME": "TIMP TOTAL ACTIV",
+    "T_SHARES": "SHARE-URI TOTALE",
+    "T_ENERGY": "ENERGIE TOTALĂ",
+    "AWAKE": "ecran mereu aprins"
   }
 }

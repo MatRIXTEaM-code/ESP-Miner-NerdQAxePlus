@@ -663,6 +663,44 @@ export class LabComponent implements OnInit, OnDestroy {
     if (p) { this.tariff.start = p.start; this.tariff.end = p.end; this.tariff.on = true; this.saveTariff(); }
     (ev.target as HTMLSelectElement).value = '-1';
   }
+
+  // ── Octopus Agile (UK, optional): live half-hourly prices fetched by this browser only ──
+  public agileRegions: { code: string; name: string }[] = [
+    { code: 'A', name: 'Eastern England' }, { code: 'B', name: 'East Midlands' }, { code: 'C', name: 'London' },
+    { code: 'D', name: 'Merseyside and North Wales' }, { code: 'E', name: 'West Midlands' }, { code: 'F', name: 'North East England' },
+    { code: 'G', name: 'North West England' }, { code: 'H', name: 'Southern England' }, { code: 'J', name: 'South East England' },
+    { code: 'K', name: 'South Wales' }, { code: 'L', name: 'South West England' }, { code: 'M', name: 'Yorkshire' },
+    { code: 'N', name: 'Southern Scotland' }, { code: 'P', name: 'Northern Scotland' }];
+  public agileRegion = (() => { try { return localStorage.getItem('cfAgileRegion') || 'G'; } catch { return 'G'; } })();
+  public agileStatus = '';
+  public agile: { now: number; avg24: number; best: { from: Date; avg: number } | null; hourCostNow: number } | null = null;
+  public setAgileRegion(v: string): void { this.agileRegion = v; try { localStorage.setItem('cfAgileRegion', v); } catch { /* ignore */ } this.agile = null; }
+  /** Asks api.octopus.energy (public prices, no account) for the next ~24 h. Plain fetch, so no miner login token is sent. */
+  public async fetchAgile(): Promise<void> {
+    this.agileStatus = 'Fetching...'; this.agile = null;
+    try {
+      const from = new Date(Math.floor(Date.now() / 1800000) * 1800000);
+      const to = new Date(from.getTime() + 24 * 3600000);
+      const url = 'https://api.octopus.energy/v1/products/AGILE-24-10-01/electricity-tariffs/E-1R-AGILE-24-10-01-' + this.agileRegion +
+        '/standard-unit-rates/?page_size=100&period_from=' + from.toISOString() + '&period_to=' + to.toISOString();
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      const j = await r.json();
+      const slots: { from: Date; p: number }[] = (j.results || []).map((x: any) => ({ from: new Date(x.valid_from), p: Number(x.value_inc_vat) }))
+        .filter((x: any) => isFinite(x.p)).sort((a: any, b: any) => a.from.getTime() - b.from.getTime());
+      if (slots.length < 6) { throw new Error('too few prices returned'); }
+      const avg = (a: { p: number }[]) => a.reduce((t, x) => t + x.p, 0) / a.length;
+      let best: { from: Date; avg: number } | null = null;
+      for (let i = 0; i + 6 <= slots.length; i++) {
+        const a = avg(slots.slice(i, i + 6));
+        if (!best || a < best.avg) { best = { from: slots[i].from, avg: a }; }
+      }
+      const now = slots[0].p;
+      this.agile = { now, avg24: avg(slots), best, hourCostNow: (this.watts / this.wall / 1000) * now / 100 };
+      this.agileStatus = '';
+    } catch (e: any) { this.agileStatus = 'Could not get prices (' + (e?.message || 'network') + '). Check this browser can reach api.octopus.energy.'; }
+  }
+
   public saveTariff(): void { try { localStorage.setItem('cfTariff', JSON.stringify(this.tariff)); } catch { /* ignore */ } }
   private inWin(min: number, start: number, end: number): boolean {
     return start === end ? true : start < end ? (min >= start && min < end) : (min >= start || min < end);
