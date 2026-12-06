@@ -54,6 +54,7 @@
             <span class="cf-hero__bar" aria-hidden="true"></span>
         </div>
     </div>
+    <div class="cf-notices">
     <div class="cf-health__tabs cf-health__bad" *ngIf="verMismatch" style="padding:.4rem .8rem" role="alert">{{ verMismatch }}</div>
     <div class="cf-welcome" *ngIf="showWelcome" role="region" aria-label="Welcome">
         <b>Welcome to your miner</b>
@@ -72,6 +73,7 @@
     </div>
     <div class="cf-problems" *ngIf="(prefs.prefs$ | async)?.problems && (health.problems$ | async) as pr" [hidden]="!pr.length" role="alert">
         <div *ngFor="let m of pr"><span aria-hidden="true">&#9888;</span> {{ m }}</div>
+    </div>
     </div>
     <router-outlet></router-outlet>
 </ngx-one-column-layout>
