@@ -21,7 +21,7 @@ open(os.path.join(out, 'otadata_blank.bin'), 'wb').write(b'\xff' * 0x2000)
 
 models = []
 for fac in sorted(glob.glob(os.path.join(inp, 'esp-miner-factory-*.bin'))):
-    m = re.match(r'esp-miner-factory-(.+)-[0-9a-f]{6,}\.bin$', os.path.basename(fac))
+    m = re.match(r'esp-miner-factory-(.+)-(?:[0-9a-f]{6,}|v[0-9][^/]*)\.bin$', os.path.basename(fac))
     if not m:
         continue
     model = m.group(1)
