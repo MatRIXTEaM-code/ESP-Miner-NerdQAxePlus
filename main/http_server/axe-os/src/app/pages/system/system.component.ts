@@ -1,3 +1,4 @@
+import { copyText } from '../../utils/clipboard';
 import { fileName } from '../../utils/filename';
 import {
   AfterViewInit,
@@ -186,8 +187,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
     this.diagBusy = true;
     try {
       const text = await this.diag.build(getAppVersion());
-      if (copy) {
-        await navigator.clipboard.writeText(text);
+      if (copy && await copyText(text)) {
         this.toastrService.success('Diagnostics report copied. Secrets are removed.', 'Copied');
       } else {
         const name = fileName('diagnostics', 'txt');
@@ -196,7 +196,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
         a.download = name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-        this.toastrService.success(`${name} saved. Secrets are removed.`, 'Report ready');
+        this.toastrService.success(copy ? `The browser blocked copying on this page, so ${name} was saved instead. Secrets are removed.` : `${name} saved. Secrets are removed.`, 'Report ready');
       }
     } catch {
       this.toastrService.danger('Could not build the report.', 'Failed');
@@ -208,10 +208,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
   /** Copy the miner's address to the clipboard. */
   public copyLink(host: string): void {
     const url = `http://${host}`;
-    navigator.clipboard?.writeText(url).then(
-      () => this.toastrService.success(url, 'Copied'),
-      () => this.toastrService.warning(url, 'Copy failed'),
-    );
+    copyText(url).then(ok => ok ? this.toastrService.success(url, 'Copied') : this.toastrService.warning(url, 'Copy failed'));
   }
 
   /** Percentage (0..100) of value inside [0,max]. */
