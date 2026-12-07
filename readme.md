@@ -18,6 +18,9 @@ This fork ([MatRIXTEaM-code/ESP-Miner-NerdQAxePlus](https://github.com/MatRIXTEa
 ![Efficiency Lab](docs/images/ui/efficiency-lab.png)
 ![Setup checklist, power cap and chip check](docs/images/ui/lab-checks.png)
 ![Settings](docs/images/ui/settings.png)
+![Setup checklist on the dashboard](docs/images/ui/setup-checklist.png)
+![Wall display](docs/images/ui/wall.png)
+![Octopus Agile prices](docs/images/ui/agile-prices.png)
 
 Credits to the devs:
 - BitAxe devs on OSMU: @skot/ESP-Miner, @ben and @jhonny
