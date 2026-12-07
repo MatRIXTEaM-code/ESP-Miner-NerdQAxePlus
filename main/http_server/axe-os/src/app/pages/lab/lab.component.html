@@ -168,7 +168,7 @@
       <button type="button" class="lab-link" *ngIf="results.length" (click)="exportCsv()">Download CSV</button> <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">Clear log</button></header>
     <div class="lab-idle" *ngIf="!results.length">Nothing logged yet. Every measurement is kept in this browser.</div>
     <div class="lab-table" *ngIf="results.length">
-      <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>HW err</span><span>Result</span><span></span></div>
+      <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>HW err</span><span>Steady</span><span>Result</span><span></span></div>
       <div class="lab-row" *ngFor="let r of recent" [class.best]="r === best">
         <span class="mute">{{ fmtDate(r.ts) }}</span>
         <span>{{ r.freq }} / {{ r.volt }}</span>
@@ -178,6 +178,7 @@
         <span>{{ r.asicTemp | number:'1.0-0' }}°</span>
         <span>{{ r.rejPct | number:'1.1-1' }}%</span>
         <span>{{ r.hwErrPct !== undefined ? (r.hwErrPct | number:'1.1-1') + '%' : '-' }}</span>
+        <span [class.bad]="r.cvPct !== undefined && r.cvPct > 5" title="Hashrate spread during the measurement. Under 5% is steady.">{{ r.cvPct !== undefined ? '±' + (r.cvPct | number:'1.1-1') + '%' : '-' }}</span>
         <span class="lab-v" [ngClass]="verdictTone(r.verdict)">{{ verdictText(r.verdict) }}</span>
         <span><button type="button" class="lab-link" *ngIf="(r.verdict==='ok' || r.verdict==='baseline') && !isCurrent(r)" [disabled]="isRunning || busy" (click)="apply(r)">Apply</button></span>
       </div>

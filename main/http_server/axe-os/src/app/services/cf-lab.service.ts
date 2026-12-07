@@ -40,6 +40,7 @@ export interface LabResult {
   shares: number;
   rejPct: number;
   lossPct: number;      // hashrate shortfall versus what the setting should give
+  cvPct?: number;       // hashrate steadiness during the measurement (spread as % of the average; lower is steadier)
   hwErrPct?: number;    // ASIC hardware error share of all hashing work, % (older results have none)
   verdict: LabVerdict;
 }
@@ -383,6 +384,8 @@ export class CfLabService {
     const watts = avg(w);
     const lossPct = expectGh > 0 ? Math.max(0, (1 - avg(g) / expectGh) * 100) : 0;
     const hwErrPct = hw.length ? avg(hw) : undefined;
+    const gm = avg(g);
+    const cvPct = g.length >= 8 && gm > 0 ? Math.sqrt(avg(g.map(x => (x - gm) * (x - gm)))) / gm * 100 : undefined;
     if (idx === 0) { this.baseHw = hwErrPct; }
     if (verdict === 'ok' || verdict === 'baseline') {
       if (idx > 0 && lossPct > 8) { verdict = 'lost-hash'; }
@@ -395,7 +398,7 @@ export class CfLabService {
       ts: Date.now(), freq: step.freq, volt: step.volt, watts, ths,
       jth: ths > 0 ? watts / ths : 0,
       asicTemp: Math.max(0, ...t), vrTemp: Math.max(0, ...vr),
-      shares, rejPct, lossPct, hwErrPct, verdict,
+      shares, rejPct, lossPct, hwErrPct, cvPct, verdict,
     };
   }
 

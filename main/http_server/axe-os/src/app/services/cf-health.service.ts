@@ -130,6 +130,7 @@ export class CfHealthService {
       this.hist.record(d);
       this.checkDrift(d);
       this.checkStall(d);
+      this.checkFrozen(d);
       this.checkBest(d);
       this.lastD = d;
       this.checkProblems(d);
@@ -184,6 +185,7 @@ export class CfHealthService {
         out.push(this.chipNote);
       }
     }
+    if (this.frozenNote) { out.push(this.frozenNote); }
     if (this.maintenance) { out.push(this.maintenance); }
     const tzn = this.timezoneNote(); if (tzn) { out.push(tzn); }
     const bkn = this.backupNote(); if (bkn) { out.push(bkn); }
@@ -267,6 +269,19 @@ export class CfHealthService {
       });
       setTimeout(() => { try { ctx.close(); } catch { /* ignore */ } }, 1500);
     } catch { /* ignore */ }
+  }
+
+  private frozenNote = '';
+  private frozenVal = -1;
+  private frozenSince = 0;
+  /** Frozen reading: the live hashrate has been exactly the same, to the last digit, for 5+ minutes while power is drawn. */
+  private checkFrozen(d: any): void {
+    const h = Number(d?.performance?.hashRate), watts = Number(d?.power?.watts) || 0, now = Date.now();
+    if (!Number.isFinite(h) || h <= 0 || watts < 20 || h !== this.frozenVal) {
+      this.frozenVal = Number.isFinite(h) ? h : -1; this.frozenSince = now; this.frozenNote = ''; return;
+    }
+    const min = Math.floor((now - this.frozenSince) / 60000);
+    this.frozenNote = min >= 5 ? `The hashrate reading has not changed for ${min} minutes. The miner may be frozen. Restart it if this stays.` : '';
   }
 
   /** Flatline: power is being drawn but no new share has been accepted for 8+ minutes. */
