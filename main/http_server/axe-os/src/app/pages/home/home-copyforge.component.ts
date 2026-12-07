@@ -67,6 +67,14 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
     return !this.cfPrefsSvc.value.setupHidden && this.setupItems(info).some(i => !i.ok);
   }
   /** True when the user switched this dashboard panel off in Settings. */
+  /** A fan channel that has never turned is treated as not fitted (one-fan units) and hidden; once it has turned it always shows, so a failed fan is never hidden. */
+  public fanFitted(i: number, rpm: number): boolean {
+    const key = 'cfFanSeen' + i;
+    try {
+      if ((Number(rpm) || 0) > 0) { localStorage.setItem(key, '1'); return true; }
+      return localStorage.getItem(key) === '1';
+    } catch { return (Number(rpm) || 0) > 0; }
+  }
   public hid(id: string): boolean { return (this.cfPrefsSvc.value.hiddenPanels || []).includes(id); }
   public hideSetup(): void { this.cfPrefsSvc.set('setupHidden', true); }
   // Fan channels that have ever reported a speed signal. A channel that never has is

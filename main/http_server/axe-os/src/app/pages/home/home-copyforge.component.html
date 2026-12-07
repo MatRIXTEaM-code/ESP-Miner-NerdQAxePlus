@@ -228,9 +228,9 @@
           <ng-container *ngIf="info.thermal.fans?.[0] as f0">
             <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_ASICS_LABEL' | translate), value: (f0.speed | number:'1.0-0'), unit: '%', raw: f0.speed, min: 0, max: 100, tone: 'info', sub: fanSub(0, f0.speed, f0.rpm) }"></ng-container>
           </ng-container>
-          <ng-container *ngIf="info.thermal.fans?.[1] as f1">
+          <ng-container *ngIf="info.thermal.fans?.[1] as f1"><ng-container *ngIf="fanFitted(1, f1.rpm)">
             <ng-container *ngTemplateOutlet="cfRing; context: { label: ('HOME.FAN_VR_LABEL' | translate), value: (f1.speed | number:'1.0-0'), unit: '%', raw: f1.speed, min: 0, max: 100, tone: 'info', sub: fanSub(1, f1.speed, f1.rpm) }"></ng-container>
-          </ng-container>
+          </ng-container></ng-container>
         </div>
       </section>
 
