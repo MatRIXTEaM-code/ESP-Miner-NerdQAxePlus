@@ -18,11 +18,12 @@
 </ng-template>
 
 <!-- Ring gauge (270 degrees) -->
-<ng-template #cfRing let-label="label" let-value="value" let-unit="unit" let-raw="raw" let-min="min" let-max="max" let-tone="tone" let-sub="sub">
+<ng-template #cfRing let-label="label" let-value="value" let-unit="unit" let-raw="raw" let-min="min" let-max="max" let-tone="tone" let-sub="sub" let-target="target">
   <div class="cf-ring" [ngClass]="tone">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle class="cf-ring__track" cx="50" cy="50" r="42" />
       <circle class="cf-ring__fill" cx="50" cy="50" r="42" [style.stroke-dasharray]="gaugeArc(raw, min, max)" />
+      <line *ngIf="target != null" class="cf-ring__tick" x1="84" y1="50" x2="97" y2="50" [attr.transform]="'rotate(' + tickDeg(target, min, max) + ' 50 50)'" />
     </svg>
     <div class="cf-ring__center">
       <span class="cf-ring__value">{{ value }}</span>
@@ -220,7 +221,7 @@
         <header class="cf-panel__head"><span>THERMAL</span>
           <span class="cf-tag" [class.cf-tag--bad]="maxAsicTemp(info) >= shutdownTempC(info) * 0.9" [class.cf-tag--ok]="maxAsicTemp(info) < shutdownTempC(info) * 0.7">{{ tv(maxAsicTemp(info)) | number:'1.0-0' }} °{{ tu() }}</span></header>
         <div class="cf-rings">
-          <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.ASIC_TEMP' | translate), value: (tv(maxAsicTemp(info)) | number:'1.1-1'), unit: ('°' + tu()), raw: maxAsicTemp(info), min: 0, max: shutdownTempC(info), tone: level(barPct(maxAsicTemp(info), 0, shutdownTempC(info))), sub: ('limit ' + (tv(shutdownTempC(info)) | number:'1.0-0') + ' °' + tu()) }"></ng-container>
+          <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.ASIC_TEMP' | translate), value: (tv(maxAsicTemp(info)) | number:'1.1-1'), unit: ('°' + tu()), raw: maxAsicTemp(info), min: 0, max: shutdownTempC(info), tone: level(barPct(maxAsicTemp(info), 0, shutdownTempC(info))), sub: ('limit ' + (tv(shutdownTempC(info)) | number:'1.0-0') + ' °' + tu() + (asicTarget ? (' · target ' + (tv(asicTarget) | number:'1.0-0')) : '')), target: asicTarget }"></ng-container>
           <ng-container *ngIf="info.thermal.vrTemp > 0">
             <ng-container *ngTemplateOutlet="cfRing; context: { label: ('PERFORMANCE.VR_TEMP' | translate), value: (tv(info.thermal.vrTemp) | number:'1.1-1'), unit: ('°' + tu()), raw: info.thermal.vrTemp, min: 0, max: vrShutdownTempC(info), tone: level(barPct(info.thermal.vrTemp, 0, vrShutdownTempC(info))), sub: ('limit ' + (tv(vrShutdownTempC(info)) | number:'1.0-0') + ' °' + tu()) }"></ng-container>
           </ng-container>

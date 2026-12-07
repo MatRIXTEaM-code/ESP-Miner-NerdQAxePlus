@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Input, OnInit, TemplateRef, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { clearDirty, registerDirty } from '../../utils/unsaved';
+import { CfChange, clearChanges, pickTracked, readChanges, recordChanges } from '../../utils/change-log';
 import { switchMap, startWith, tap, catchError, of } from 'rxjs';
 import { LoadingService } from '../../services/loading.service';
 import { SystemService } from '../../services/system.service';
@@ -71,6 +72,12 @@ export class EditComponent implements OnInit, OnDestroy {
   public ecoCoreVoltage: number = 0;
 
   private originalSettings!: any;
+  /** Settings change history (this browser only). */
+  public changes: CfChange[] = [];
+  public showChanges = false;
+  private histBase: Record<string, unknown> = {};
+  public changeWhen(t: number): string { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  public clearHistory(): void { clearChanges(); this.changes = []; }
 
   public otpEnabled = false;
   public hasCanExtension = false;
@@ -449,6 +456,8 @@ export class EditComponent implements OnInit, OnDestroy {
           fan1PidD: [fan1cfg?.pid?.d ?? 10, [Validators.min(0), Validators.max(100), Validators.required]],
         });
 
+        this.histBase = pickTracked(this.form.getRawValue());
+        this.changes = readChanges();
         this.lastCoinbaseVerifyMode = info.pools[0].coinbaseVerifyMode || 1;
         this.lastFallbackCoinbaseVerifyMode = info.pools[1].coinbaseVerifyMode || 1;
 
@@ -837,6 +846,10 @@ export class EditComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: () => {
+          const now = pickTracked(this.form.getRawValue());
+          recordChanges(this.histBase, now);
+          this.histBase = now;
+          this.changes = readChanges();
           this.form.markAsPristine();
           this.toastrService.success('Success!', 'Saved.');
         },

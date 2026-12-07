@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { SystemService } from '../../services/system.service';
 
 import { CfHealthService } from '../../services/cf-health.service';
 import { CfPrefsService } from '../../services/cf-prefs.service';
@@ -23,6 +26,28 @@ import { HomeGaiaComponent } from './home-gaia.component';
 export class HomeCopyForgeComponent extends HomeGaiaComponent {
   private readonly cfHealth = inject(CfHealthService);
   private readonly cfPrefsSvc = inject(CfPrefsService);
+  private readonly cfSystem = inject(SystemService);
+  private readonly cfCdr = inject(ChangeDetectorRef);
+  /** ASIC fan target temperature in °C, only while the fan runs in PID (auto) mode. */
+  public asicTarget: number | null = null;
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.loadAsicTarget();
+  }
+  private async loadAsicTarget(): Promise<void> {
+    try {
+      const s = await firstValueFrom(this.cfSystem.getSettingsV2());
+      const f = s?.fans?.[0];
+      const t = Number(f?.pid?.targetTemp);
+      this.asicTarget = f && f.mode === 2 && t > 0 ? t : null;
+      this.cfCdr.markForCheck();
+    } catch { /* settings not readable: no marker */ }
+  }
+  /** Angle (0..270) of a value on the ring gauge. */
+  public tickDeg(v: number, min: number, max: number): number {
+    const p = Math.max(0, Math.min(1, (v - min) / ((max - min) || 1)));
+    return 270 * p;
+  }
   /** Temperature display helpers (°C or °F by the user's choice). */
   public tv = tempVal;
   public tu = tempUnit;

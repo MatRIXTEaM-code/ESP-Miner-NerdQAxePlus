@@ -70,6 +70,36 @@ export class SwarmComponent implements OnInit, OnDestroy {
   }
   public get fleetShares(): number { return this.swarm.reduce((s, a) => s + (Number(a.sharesAccepted) || 0), 0); }
 
+  /** Side-by-side comparison of the online miners; `best` marks the better value in each row. */
+  private cmpKey = '';
+  private cmpVal: { miners: any[]; rows: { label: string; cells: { text: string; best: boolean }[] }[]; fwMismatch: boolean } = { miners: [], rows: [], fwMismatch: false };
+  public get compare(): { miners: any[]; rows: { label: string; cells: { text: string; best: boolean }[] }[]; fwMismatch: boolean } {
+    const key = this.swarm.map(a => [a.IP, a.hostname, a.hashRate, a.power, a.temp, a.sharesAccepted, a.sharesRejected, a.version, Math.floor((Number(a.uptimeSeconds) || 0) / 60)].join('|')).join(';');
+    if (key !== this.cmpKey) { this.cmpKey = key; this.cmpVal = this.buildCompare(); }
+    return this.cmpVal;
+  }
+  private buildCompare(): { miners: any[]; rows: { label: string; cells: { text: string; best: boolean }[] }[]; fwMismatch: boolean } {
+    const miners = this.swarm.filter(a => this.isOnline(a));
+    const num = (x: number, d: number) => (Number.isFinite(x) ? x.toFixed(d) : '—');
+    const days = (a: any) => { const s = Number(a.uptimeSeconds) || 0; return s >= 86400 ? Math.floor(s / 86400) + ' d ' + Math.floor((s % 86400) / 3600) + ' h' : Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' m'; };
+    const mk = (label: string, vals: number[], text: (v: number, i: number) => string, better: 'high' | 'low' | null) => {
+      const ok = vals.filter(v => v > 0);
+      const target = better === 'high' ? Math.max(...ok) : better === 'low' ? Math.min(...ok) : NaN;
+      return { label, cells: vals.map((v, i) => ({ text: text(v, i), best: better !== null && ok.length > 1 && v === target })) };
+    };
+    const rows = [
+      mk('Hashrate (TH/s)', miners.map(a => this.ths(a)), v => num(v, 2), 'high'),
+      mk('Efficiency (J/TH)', miners.map(a => this.jth(a)), v => num(v, 2), 'low'),
+      mk('Power (W)', miners.map(a => Number(a.power) || 0), v => num(v, 1), null),
+      mk('ASIC temp (°C)', miners.map(a => Number(a.temp) || 0), v => num(v, 1), 'low'),
+      mk('Rejected shares (%)', miners.map(a => this.rejPct(a)), v => num(v, 2), 'low'),
+      { label: 'Uptime', cells: miners.map(a => ({ text: days(a), best: false })) },
+      { label: 'Firmware', cells: miners.map(a => ({ text: String(a.version || '—'), best: false })) },
+    ];
+    const versions = new Set(miners.map(a => String(a.version || '')));
+    return { miners, rows, fwMismatch: versions.size > 1 };
+  }
+
   public colorLegend: { color: string; label: string; count: number }[] = [];
 
   constructor(

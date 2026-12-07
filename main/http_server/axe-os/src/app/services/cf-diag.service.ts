@@ -105,7 +105,7 @@ export class CfDiagService {
       if (dash.system.shutdown) { flags.push('Miner reports it is shut down.'); }
       L.push('', 'Pools:');
       (dash.stratum?.pools || []).forEach((pl: any, i: number) => {
-        L.push(`  #${i + 1}${pl.active ? ' (active)' : ''} ${pl.host}:${pl.port}  ${pl.connected ? 'connected' : 'DISCONNECTED'}  ${pl.encrypted ? 'TLS' : 'plain'}  ping ${this.f(pl.pingRtt, 0)} ms loss ${pl.pingLoss}%  accepted ${pl.accepted ?? '-'} rejected ${pl.rejected ?? '-'}`);
+        L.push(`  #${i + 1}${pl.active ? ' (active)' : ''} ${pl.host}:${pl.port}  ${pl.connected ? 'connected' : (pl.active ? 'DISCONNECTED' : 'not connected (standby)')}  ${pl.encrypted ? 'TLS' : 'plain'}  ping ${this.f(pl.pingRtt, 0)} ms loss ${pl.pingLoss}%  accepted ${pl.accepted ?? '-'} rejected ${pl.rejected ?? '-'}`);
         (pl.rejectReasons || []).forEach((r: any) => L.push(`      reject: ${r.reason} x${r.count}`));
         if (!pl.connected && pl.active) { flags.push(`Active pool ${pl.host} is not connected.`); }
       });

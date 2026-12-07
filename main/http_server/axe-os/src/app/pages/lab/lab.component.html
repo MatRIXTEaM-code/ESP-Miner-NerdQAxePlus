@@ -394,7 +394,7 @@
       </div>
     </ng-container>
     <ng-template #dailyNone><div class="lab-note">{{ dailyFailed ? 'The long-term log needs the matching firmware.' : 'The log starts filling after the first full day of running with a synced clock. Check back tomorrow.' }}</div></ng-template>
-    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">Refresh</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">Download CSV</button></div>
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">Refresh</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">Download CSV</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="printReport()">Print report</button></div>
   </section>
 
   <section class="lab-panel">

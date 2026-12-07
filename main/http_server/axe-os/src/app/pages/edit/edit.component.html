@@ -779,6 +779,25 @@
         </nb-card>
     </ng-template>
 
+        <nb-card id="cfg-history">
+            <nb-card-header>
+                Change history
+                <button nbButton ghost size="small" class="float-end" (click)="showChanges = !showChanges">{{ showChanges ? 'Hide' : 'Show (' + changes.length + ')' }}</button>
+            </nb-card-header>
+            <nb-card-body *ngIf="showChanges">
+                <p class="text-hint" *ngIf="!changes.length">No changes saved from this browser yet. Passwords and users are never recorded.</p>
+                <table *ngIf="changes.length" style="width:100%; font-size:0.85rem;">
+                    <tr *ngFor="let c of changes">
+                        <td style="white-space:nowrap; padding-right:1rem; opacity:.7;">{{ changeWhen(c.t) }}</td>
+                        <td>{{ c.what }}</td>
+                        <td style="text-align:right;">{{ c.from }} → {{ c.to }}</td>
+                    </tr>
+                </table>
+                <button nbButton ghost size="small" *ngIf="changes.length" (click)="clearHistory()">Clear history</button>
+                <p class="text-hint mt-2">Kept only in this browser. It does not include changes made from other devices.</p>
+            </nb-card-body>
+        </nb-card>
+
     <ng-template #wifiScanDialog>
         <nb-card style="width: 420px; max-height: 70vh;">
             <nb-card-header>{{ 'SETTINGS.WIFI_SCAN_SELECT' | translate }}</nb-card-header>

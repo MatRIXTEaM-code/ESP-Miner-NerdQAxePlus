@@ -68,6 +68,17 @@
       <div class="cfs-tile"><span class="cfs-k">Best difficulty</span><span class="cfs-big cfs-big--sm">{{ totals.bestDiff | humanReadable }}</span><span class="cfs-sub">closest to a block</span></div>
     </div>
 
+    <section class="cfs-cmp" *ngIf="compare.miners.length > 1" aria-label="Compare miners">
+      <header class="cfs-cmp__head"><span>COMPARE</span><span class="cfs-tag cfs-tag--bad" *ngIf="compare.fwMismatch">FIRMWARE DIFFERS</span></header>
+      <div class="cfs-cmp__scroll">
+        <table class="cfs-cmp__t">
+          <thead><tr><th></th><th *ngFor="let m of compare.miners">{{ m.hostname || m.IP }}<small>{{ m.IP }}</small></th></tr></thead>
+          <tbody><tr *ngFor="let r of compare.rows"><th scope="row">{{ r.label }}</th><td *ngFor="let c of r.cells" [class.best]="c.best">{{ c.text }}</td></tr></tbody>
+        </table>
+      </div>
+      <p class="cfs-cmp__note">Green marks the better value. Chip hardware errors are not part of the swarm data: see the Efficiency Lab chip check.</p>
+    </section>
+
     <div class="cfs-grid" *ngIf="view==='cards' && swarm.length">
       <article class="cfs-card" *ngFor="let axe of swarm" [class.is-off]="!isOnline(axe)" [style.--dot]="getSwarmColor(axe)">
         <header class="cfs-card__head">

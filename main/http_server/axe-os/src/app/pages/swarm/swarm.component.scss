@@ -403,3 +403,14 @@ nb-slider {
 .cfs-empty { text-align: center; padding: 2.5rem 1rem; border: 1px dashed #1f4150; background: #0b1620; color: #6f8b99; font-size: 0.8rem; }
 .cfs-empty nb-icon { font-size: 2.6rem; color: #22d3ee; }
 .cfs-empty__t { font-size: 1rem; color: #fff; letter-spacing: 0.1em; text-transform: uppercase; margin: 0.4rem 0; }
+
+.cfs-cmp { margin: 0 0 1rem; background: #0b1620; border: 1px solid #1f4150; }
+.cfs-cmp__head { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.85rem; border-bottom: 1px solid #1f4150; font-size: 0.68rem; letter-spacing: 0.18em; color: #7fd8e8; font-weight: 700; }
+.cfs-cmp__scroll { overflow-x: auto; }
+.cfs-cmp__t { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cfs-cmp__t th, .cfs-cmp__t td { background: transparent; padding: 0.45rem 0.85rem; text-align: right; border-bottom: 1px solid rgba(31, 65, 80, 0.5); white-space: nowrap; }
+.cfs-cmp__t th:first-child { text-align: left; color: #8fa9b6; font-weight: 500; }
+.cfs-cmp__t thead th { color: #e6edf3; font-weight: 700; }
+.cfs-cmp__t thead small { display: block; color: #6f8b99; font-weight: 400; font-size: 0.68rem; }
+.cfs-cmp__t td.best { color: #34d399; font-weight: 700; }
+.cfs-cmp__note { margin: 0; padding: 0.5rem 0.85rem; font-size: 0.7rem; color: #6f8b99; }

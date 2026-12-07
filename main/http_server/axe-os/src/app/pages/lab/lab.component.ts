@@ -256,6 +256,48 @@ export class LabComponent implements OnInit, OnDestroy {
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch { this.toastr.danger('The browser blocked the download.', 'Failed'); }
   }
+  /** Open a one-page report (from the 90-day log) in a new tab, ready to print or save as PDF. */
+  public printReport(): void {
+    const d = this.daily;
+    if (!d.length) { return; }
+    const esc = (t: unknown) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+    const date = (k: number) => new Date(1900 + Math.floor(k / 1000), 0, 1 + (k % 1000));
+    const fmt = (k: number) => date(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const n = d.length;
+    const avg = (k: 'hr' | 'jth' | 'w') => d.reduce((a, x) => a + (Number(x[k]) || 0), 0) / n;
+    const kwh = this.dailyKwh;
+    const hot = Math.max(...d.map(x => Number(x.t) || 0));
+    const shares = d.reduce((a, x) => a + (Number(x.sh) || 0), 0);
+    const tr = this.dailyTrend;
+    const rows = d.slice(-14).reverse().map(x => `<tr><td>${esc(fmt(x.d))}</td><td>${(x.hr / 1000).toFixed(2)}</td><td>${x.jth.toFixed(2)}</td><td>${Math.round(x.w)}</td><td>${Math.round(x.t)}</td><td>${(x.wh / 1000).toFixed(2)}</td><td>${(x.wh / 1000 * this.price).toFixed(2)}</td></tr>`).join('');
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Miner report</title><style>
+body{font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:28px auto;max-width:760px;padding:0 16px}
+h1{font-size:22px;margin:0 0 2px}p.s{color:#555;margin:0 0 18px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.k{border:1px solid #bbb;padding:10px 12px}.k b{display:block;font-size:20px}.k span{color:#555;font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid #ddd;text-align:right}th:first-child,td:first-child{text-align:left}
+th{background:#f3f3f3;font-size:12px}p.n{color:#666;font-size:12px;margin-top:14px}
+@media print{body{margin:0}button{display:none}}</style></head><body>
+<button onclick="window.print()">Print / save as PDF</button>
+<h1>Miner report</h1>
+<p class="s">${esc(location.hostname)} · ${esc(fmt(d[0].d))} to ${esc(fmt(d[n - 1].d))} (${n} days of data)</p>
+<div class="g">
+<div class="k"><b>${(avg('hr') / 1000).toFixed(2)} TH/s</b><span>average hashrate</span></div>
+<div class="k"><b>${avg('jth').toFixed(2)} J/TH</b><span>average efficiency</span></div>
+<div class="k"><b>${Math.round(avg('w'))} W</b><span>average power</span></div>
+<div class="k"><b>${kwh.toFixed(1)} kWh</b><span>energy used</span></div>
+<div class="k"><b>£${(kwh * this.price).toFixed(2)}</b><span>cost at ${(this.price * 100).toFixed(1)}p per kWh (flat rate)</span></div>
+<div class="k"><b>${Math.round(hot)} °C</b><span>hottest ASIC reading</span></div>
+<div class="k"><b>${shares.toLocaleString('en-GB')}</b><span>shares sent</span></div>
+${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b><span>hashrate, last 7 days vs first 7</span></div><div class="k"><b>${tr.jthPct >= 0 ? '+' : ''}${tr.jthPct.toFixed(1)}%</b><span>J/TH, last 7 days vs first 7 (lower is better)</span></div>` : ''}
+</div>
+<table><thead><tr><th>Day</th><th>TH/s</th><th>J/TH</th><th>Watts</th><th>Max °C</th><th>kWh</th><th>Cost £</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="n">Last 14 days shown. Data comes from the log kept on the miner. Cost uses one flat price and ignores standing charges.</p>
+</body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) { this.toastr.danger('The browser blocked the new tab. Allow pop-ups for this page.', 'Failed'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
   public get dailyKwh(): number { return this.daily.reduce((s, x) => s + x.wh, 0) / 1000; }
   public loadEvents(): void {
     this.system.getEvents().subscribe({
