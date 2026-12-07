@@ -177,6 +177,7 @@ export class EditComponent implements OnInit, OnDestroy {
     a.download = fileName('settings', 'json');
     a.click();
     URL.revokeObjectURL(url);
+    try { localStorage.setItem('cfLastBackup', String(Date.now())); } catch { /* ignore */ }
     this.toastrService.success('Settings file downloaded (passwords are not included).', 'Backup');
   }
 
