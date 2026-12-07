@@ -37,10 +37,17 @@ Web-UI: {{ currentWebVersion }}<br/>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.notifyProblems" (change)="setPref('notifyProblems', $event)"> Browser notification when shares stop arriving</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.fahrenheit" (change)="setPref('fahrenheit', $event)"> Show temperatures in &deg;F (the history chart and the Efficiency Lab stay in &deg;C)</label>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="!pf.setupHidden" (change)="setPrefInv('setupHidden', $event)"> Show the setup checklist on the dashboard until everything is ticked</label>
+      <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.updateCheck" (change)="setPref('updateCheck', $event)"> Show a top-bar chip when a newer release is on GitHub (this browser asks GitHub at most every 6 hours; nothing is sent from the miner)</label>
+      <div style="margin:10px 0 6px;"><b>Dashboard panels</b> <small style="opacity:0.8;">(untick to hide; the main numbers always stay)</small></div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px 18px; margin-bottom:8px;">
+        <label *ngFor="let p of dashPanels"><input type="checkbox" [checked]="!(pf.hiddenPanels || []).includes(p.id)" (change)="setPanel(p.id, $event)"> {{ p.name }}</label>
+      </div>
       <label style="display:block; margin-bottom:6px;"><input type="checkbox" [checked]="pf.market" (change)="setPref('market', $event)"> Show Bitcoin price and difficulty-retarget data (this browser contacts your mempool address, mempool.space by default)</label>
     </ng-container>
     <button nbButton size="small" status="basic" style="margin-top:6px;" (click)="cfHealth.toggleNotify()">{{ (cfHealth.notifyOn$ | async) ? 'Turn browser notifications off' : 'Turn browser notifications on' }}</button>
-    <small style="display:block; margin-top:6px; opacity:0.8;">Browser notifications only arrive while a tab of this page is open, and need your browser's permission.</small>
+    <small style="display:block; margin-top:6px; opacity:0.8;">Browser notifications only arrive while a tab of this page is open. Desktop pop-ups need HTTPS and your browser's permission; on a plain http page the tab title flashes instead.</small>
+    <small *ngIf="cfHealth.notifyHint$ | async as h" style="display:block; margin-top:6px; color:#f59e0b;">{{ h }}</small>
+    <small *ngIf="(cfHealth.notifyKind$ | async) === 'desktop'" style="display:block; margin-top:6px; color:#34d399;">Desktop pop-ups are on.</small>
   </nb-card-body>
 </nb-card>
 

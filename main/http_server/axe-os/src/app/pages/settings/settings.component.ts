@@ -1,3 +1,4 @@
+import { fileName } from '../../utils/filename';
 import { sha256Hex } from '../../utils/sha256';
 import { askBeforeRestart, setAskBeforeRestart } from '../../utils/confirm';
 import { getInputMaxA, setInputMaxA } from '../../utils/input-max';
@@ -258,7 +259,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `nerdqaxe-backup-${st.hostname || 'miner'}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = fileName('backup', 'json');
       a.click();
       URL.revokeObjectURL(a.href);
       try { localStorage.setItem('cfLastBackup', String(Date.now())); } catch { /* ignore */ }
@@ -340,6 +341,16 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   public setPref(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, (ev.target as HTMLInputElement).checked as never); }
+  public readonly dashPanels = [
+    { id: 'odds', name: 'Block odds' }, { id: 'cost', name: 'Running cost' }, { id: 'health', name: 'Share health' },
+    { id: 'chart', name: 'History chart' }, { id: 'pool', name: 'Pool' }, { id: 'power', name: 'Power' },
+    { id: 'thermal', name: 'Thermal' }, { id: 'asic', name: 'ASIC' }, { id: 'sys', name: 'Uptime and link' },
+  ];
+  public setPanel(id: string, ev: Event): void {
+    const on = (ev.target as HTMLInputElement).checked;
+    const cur = (this.cfPrefs.value.hiddenPanels || []).filter(x => x !== id);
+    this.cfPrefs.set('hiddenPanels', on ? cur : [...cur, id]);
+  }
   public setPrefInv(k: keyof CfPrefs, ev: Event): void { this.cfPrefs.set(k, !(ev.target as HTMLInputElement).checked as never); }
   public inputMaxA = getInputMaxA();
   public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }

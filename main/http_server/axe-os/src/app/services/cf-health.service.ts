@@ -85,7 +85,12 @@ export class CfHealthService {
   private lastStallNote = 0;
 
   constructor(private zone: NgZone, private prefs: CfPrefsService, private hist: CfHistoryService) {
-    try { this.notifyOn$.next(localStorage.getItem('cfNotify') === '1' && 'Notification' in window && Notification.permission === 'granted'); } catch { /* ignore */ }
+    try {
+      if (localStorage.getItem('cfNotify') === '1') {
+        this.notifyOn$.next(true);
+        this.notifyKind$.next(this.canDesktop() && Notification.permission === 'granted' ? 'desktop' : 'tab');
+      }
+    } catch { /* ignore */ }
   }
 
   /** Start timers once (called by the layout when CopyForge is active). */
@@ -242,7 +247,7 @@ export class CfHealthService {
     this.zone.run(() => this.best$.next({ value: b, at: Date.now() }));
     if (p.sound) { this.chime(); }
     if (this.notifyOn$.value && p.notifyBest) {
-      try { new Notification('New best share', { body: `${fmtDiff(b)} difficulty: your highest yet.` }); } catch { /* ignore */ }
+      this.popup('New best share', `${fmtDiff(b)} difficulty: your highest yet.`);
     }
   }
 
@@ -281,7 +286,7 @@ export class CfHealthService {
       this.stall$.next(out);
       if (out > 0 && this.notifyOn$.value && this.prefs.value.notifyProblems && now - this.lastStallNote > 3600000) {
         this.lastStallNote = now;
-        try { new Notification('NerdQAxe++', { body: `No share accepted for ${out} minutes.` }); } catch { /* ignore */ }
+        this.popup('NerdQAxe++', `No share accepted for ${out} minutes.`);
       }
     }
   }
@@ -304,10 +309,36 @@ export class CfHealthService {
     if (Math.abs(out - this.drift$.value) > 0.5) { this.drift$.next(out); }
   }
 
+  /** How alerts reach you: a desktop pop-up, a flashing tab title (plain http pages cannot show pop-ups), or not at all. */
+  public readonly notifyKind$ = new BehaviorSubject<'desktop' | 'tab' | 'off'>('off');
+  public readonly notifyHint$ = new BehaviorSubject<string>('');
+  private canDesktop(): boolean { return 'Notification' in window && window.isSecureContext === true; }
+
   public toggleNotify(): void {
-    if (this.notifyOn$.value) { this.setNotify(false); return; }
-    if (!('Notification' in window)) { return; }
-    Notification.requestPermission().then(p => this.zone.run(() => this.setNotify(p === 'granted')));
+    if (this.notifyOn$.value) { this.setNotify(false); this.notifyKind$.next('off'); this.notifyHint$.next(''); return; }
+    if (!this.canDesktop()) {
+      this.notifyKind$.next('tab');
+      this.notifyHint$.next('Alerts are on. This page is served over plain http, and browsers do not allow desktop pop-ups there. While this tab is in the background, its title will flash instead. Keep the tab open.');
+      this.setNotify(true);
+      return;
+    }
+    Notification.requestPermission().then(p => this.zone.run(() => {
+      const ok = p === 'granted';
+      this.notifyKind$.next(ok ? 'desktop' : 'tab');
+      this.notifyHint$.next(ok ? '' : 'The browser did not allow pop-ups for this page, so alerts will flash the tab title instead. You can allow notifications for this site in the browser settings and try again.');
+      this.setNotify(true);
+    }));
+  }
+
+  /** Desktop pop-up when allowed, and always a flashing tab title while the tab is in the background. */
+  private popup(title: string, body: string): void {
+    if (this.notifyKind$.value === 'desktop') { try { new Notification(title, { body }); } catch { /* ignore */ } }
+    if (document.visibilityState === 'visible') { return; }
+    const orig = document.title;
+    let on = false;
+    const iv = window.setInterval(() => { on = !on; document.title = on ? `\u26A0 ${body}` : orig; }, 1000);
+    const stop = () => { if (document.visibilityState === 'visible') { window.clearInterval(iv); document.title = orig; document.removeEventListener('visibilitychange', stop); } };
+    document.addEventListener('visibilitychange', stop);
   }
 
   private setNotify(v: boolean): void {
@@ -327,7 +358,7 @@ export class CfHealthService {
       if (prev !== state) {
         this.state$.next(state);
         if (state === 'offline' && this.notifyOn$.value) {
-          try { new Notification('NerdQAxe++', { body: 'The miner stopped responding.' }); } catch { /* ignore */ }
+          this.popup('NerdQAxe++', 'The miner stopped responding.');
         }
       }
       if (this.otherTabs$.value !== this.peers.size) { this.otherTabs$.next(this.peers.size); }

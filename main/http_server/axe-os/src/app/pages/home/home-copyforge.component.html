@@ -124,7 +124,7 @@
 
     <!-- Insights -->
     <div class="cf-insights">
-      <section class="cf-panel">
+      <section *ngIf="!hid('odds')" class="cf-panel">
         <header class="cf-panel__head"><span>BLOCK ODDS</span><span class="cf-tag">SOLO LUCK</span></header>
         <ng-container *ngIf="netDiff(info) > 0; else noDiff">
           <div class="cf-kv-grid">
@@ -138,7 +138,7 @@
         <ng-template #noDiff><div class="cf-note">Network difficulty not reported by the pool yet.</div></ng-template>
       </section>
 
-      <section class="cf-panel">
+      <section *ngIf="!hid('cost')" class="cf-panel">
         <header class="cf-panel__head"><span>RUNNING COST</span><span class="cf-tag">ESTIMATE</span></header>
         <div class="cf-price">
           <label>Unit price
@@ -165,7 +165,7 @@
         <div class="cf-note">Miner cost is the board's own power reading divided by the PSU efficiency, an estimate of what the wall meter would show (the screen on the miner shows board power; fans and PSU loss add to it). The standing charge is paid whether or not the miner runs, so it is shown separately. Your prices are saved in this browser only.</div>
       </section>
 
-      <section class="cf-panel">
+      <section *ngIf="!hid('health')" class="cf-panel">
         <header class="cf-panel__head"><span>SHARE HEALTH <span class="cf-help" tabindex="0" role="note" aria-label="Help" data-tip="Compares the 1-minute hashrate with the 1-hour average. Steady means they stay within about 3%. Big swings usually mean heat, a weak power supply or a poor Wi-Fi link.">?</span></span>
           <span class="cf-tag" [class.cf-tag--ok]="stabilityTone(stabilityPct(info)) === 'ok'" [class.cf-tag--bad]="stabilityTone(stabilityPct(info)) === 'crit'">{{ stabilityLabel(stabilityPct(info)) }}</span></header>
         <div class="cf-seg" [ngClass]="stabilityTone(stabilityPct(info))" [style.--p]="(100 - clamp100(stabilityPct(info) * 5)) + '%'"></div>
@@ -179,7 +179,7 @@
     </div>
 
     <!-- Chart -->
-    <section class="cf-panel cf-chart">
+    <section *ngIf="!hid('chart')" class="cf-panel cf-chart">
       <header class="cf-panel__head">
         <span>PERFORMANCE OVER TIME</span>
         <span class="cf-chart__ctl">
@@ -200,7 +200,7 @@
     <!-- Detail grid -->
     <div class="cf-grid">
 
-      <section class="cf-panel cf-grid__pool">
+      <section *ngIf="!hid('pool')" class="cf-panel cf-grid__pool">
         <header class="cf-panel__head"><span>{{ 'POOL_INFO.TITLE' | translate }}</span>
           <a class="cf-link" routerLink="/pages/settings" [queryParams]="{ section: 'pool' }">EDIT</a></header>
         <ng-container [ngTemplateOutlet]="cfPool" [ngTemplateOutletContext]="{ pool: (isDualPool ? getPoolInfo(0) : getPoolInfo()), idx: (isDualPool ? 0 : undefined), fallback: info.stratum?.usingFallback }"></ng-container>
@@ -210,14 +210,14 @@
         </ng-container>
       </section>
 
-      <section class="cf-panel">
+      <section *ngIf="!hid('power')" class="cf-panel">
         <header class="cf-panel__head"><span>POWER</span><span class="cf-tag">{{ info.power.watts | number:'1.0-0' }} W</span></header>
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.INPUT_VOLTAGE' | translate), value: (info.power.voltage | number:'1.1-1'), unit: 'V', pct: barPct(info.power.voltage, info.power.voltageMin, info.power.voltageMax), tone: 'ok' }"></ng-container>
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.INPUT_CURRENT' | translate), value: (info.power.currentA | number:'1.2-2'), unit: 'A', pct: barPct(info.power.currentA, (info.power.currentAMin ?? 0), (info.power.currentAMax ?? 6)), tone: 'ok' }"></ng-container>
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.POWER' | translate), value: (info.power.watts | number:'1.1-1'), unit: 'W', pct: barPct(info.power.watts, (info.power.min ?? 0), (info.power.max ?? info.power.watts)), tone: 'ok' }"></ng-container>
       </section>
 
-      <section class="cf-panel">
+      <section *ngIf="!hid('thermal')" class="cf-panel">
         <header class="cf-panel__head"><span>THERMAL</span>
           <span class="cf-tag" [class.cf-tag--bad]="maxAsicTemp(info) >= shutdownTempC(info) * 0.9" [class.cf-tag--ok]="maxAsicTemp(info) < shutdownTempC(info) * 0.7">{{ tv(maxAsicTemp(info)) | number:'1.0-0' }} °{{ tu() }}</span></header>
         <div class="cf-rings">
@@ -234,7 +234,7 @@
         </div>
       </section>
 
-      <section class="cf-panel">
+      <section *ngIf="!hid('asic')" class="cf-panel">
         <header class="cf-panel__head"><span>ASIC</span>
           <a class="cf-link" routerLink="/pages/settings" [queryParams]="{ section: 'asic' }">EDIT</a></header>
         <ng-container *ngTemplateOutlet="cfBar; context: { label: ('PERFORMANCE.ASIC_FREQUENCY' | translate), value: (info.performance.frequency | number:'1.0-0'), unit: 'MHz', pct: barPct(info.performance.frequency, 0, asicFreqMax(info)), tone: 'ok' }"></ng-container>
@@ -244,7 +244,7 @@
         </div>
       </section>
 
-      <section class="cf-panel cf-grid__sys" *ngIf="sysInfo$ | async as sys">
+      <section class="cf-panel cf-grid__sys" *ngIf="!hid('sys') && (sysInfo$ | async) as sys">
         <header class="cf-panel__head"><span>{{ 'SYSTEM.UPTIME' | translate }} / LINK</span><span class="cf-tag cf-tag--ok">{{ sys.network.wifiStatus || 'Connected' }}</span></header>
         <div class="cf-kv-grid">
           <div class="cf-kv"><span class="cf-kv__v">{{ formatUptime(info.system.uptime) }}</span><span class="cf-kv__k">{{ 'SYSTEM.UPTIME' | translate }}</span></div>

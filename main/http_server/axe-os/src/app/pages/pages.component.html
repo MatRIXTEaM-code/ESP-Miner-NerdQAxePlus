@@ -30,6 +30,12 @@
             <span class="cf-health__tabs" *ngIf="health.score$ | async as hs" [class.cf-health__bad]="hs.score < 70" [attr.title]="hs.why.length ? hs.why.join('\n') : 'No problems found'">
                 <span aria-hidden="true">{{ hs.score >= 90 ? '\u2713' : hs.score >= 70 ? '!' : '\u2715' }}</span> HEALTH {{ hs.score }}<span class="cf-sr"> {{ hs.score >= 90 ? 'good' : hs.score >= 70 ? 'check reasons' : 'needs attention' }}</span>
             </span>
+            <a class="cf-health__tabs" *ngIf="maintDue.length" routerLink="/pages/lab" fragment="maintenance" [attr.title]="'Overdue: ' + maintDue.join(', ')">
+                <nb-icon icon="clock-outline"></nb-icon> MAINTENANCE DUE ({{ maintDue.length }})
+            </a>
+            <a class="cf-health__tabs" *ngIf="updateTag" routerLink="/pages/settings" title="A newer release is on GitHub. Back up your settings, then update from Settings.">
+                <nb-icon icon="cloud-download-outline"></nb-icon> UPDATE {{ updateTag }}
+            </a>
             <span class="cf-health__profile" *ngIf="(prefs.prefs$ | async)?.profileBar && profileList.length">
                 <select aria-label="Saved profile" [value]="profileIdx" (focus)="loadProfiles()" (change)="profileIdx = +$any($event.target).value">
                     <option value="-1">Profile...</option>
@@ -92,3 +98,11 @@
         <div class="cf-pal__foot">&uarr;&darr; choose &middot; Enter open &middot; Esc close</div>
     </div>
 </div>
+
+<nav class="cf-bottomnav" *ngIf="isCopyForge" aria-label="Quick navigation">
+    <a routerLink="/pages/home" routerLinkActive="on"><nb-icon icon="home-outline"></nb-icon><span>Home</span></a>
+    <a routerLink="/pages/lab" routerLinkActive="on"><nb-icon icon="flash-outline"></nb-icon><span>Lab</span></a>
+    <a routerLink="/pages/settings" routerLinkActive="on"><nb-icon icon="settings-2-outline"></nb-icon><span>Settings</span></a>
+    <a routerLink="/pages/alert" routerLinkActive="on"><nb-icon icon="bell-outline"></nb-icon><span>Alerts</span></a>
+    <a routerLink="/pages/system" routerLinkActive="on"><nb-icon icon="menu-outline"></nb-icon><span>System</span></a>
+</nav>

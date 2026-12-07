@@ -1,3 +1,6 @@
+import { fileName } from '../../utils/filename';
+import { readChanges } from '../../utils/change-log';
+import { MAINT_TASKS, MaintTask, daysLeft, intervalDays, saveMaint, startMaint } from '../../utils/maintenance';
 import { pollingPaused } from '../../utils/visibility';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NbToastrService } from '@nebular/theme';
@@ -101,7 +104,7 @@ export class LabComponent implements OnInit, OnDestroy {
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
-    a.download = 'miner-history.csv';
+    a.download = fileName('history', 'csv');
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -214,9 +217,40 @@ export class LabComponent implements OnInit, OnDestroy {
   // ── long-term daily log kept on the miner (up to 90 days) ──
   public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; today?: boolean }[] = [];
   public dailyFailed = false;
+  // ── maintenance guide and schedule (dates kept in this browser) ──
+  public maintTasks: MaintTask[] = MAINT_TASKS;
+  public maint = startMaint();
+  public maintLeft(t: MaintTask): number { return daysLeft(t, this.maint); }
+  public maintEvery(t: MaintTask): number { return intervalDays(t, this.maint); }
+  public maintText(t: MaintTask): string {
+    const d = this.maintLeft(t);
+    return d < 0 ? `overdue by ${-d} day${d === -1 ? '' : 's'}` : d === 0 ? 'due today' : `due in ${d} day${d === 1 ? '' : 's'}`;
+  }
+  public maintLast(t: MaintTask): string { const v = this.maint.done[t.id]; return v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'not yet (counting from ' + new Date(this.maint.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ')'; }
+  public maintDone(t: MaintTask): void { this.maint = { ...this.maint, done: { ...this.maint.done, [t.id]: Date.now() } }; saveMaint(this.maint); }
+  public maintSetDays(t: MaintTask, ev: Event): void {
+    const n = Math.round(Number((ev.target as HTMLInputElement).value));
+    if (!(n >= 1 && n <= 1000)) { return; }
+    this.maint = { ...this.maint, days: { ...this.maint.days, [t.id]: n } }; saveMaint(this.maint);
+  }
+  /** Dashed lines on the history charts where settings were changed from this browser. */
+  public marks: { x: number; label: string }[] = [];
+  private computeMarks(): { x: number; label: string }[] {
+    const days = this.daily;
+    if (days.length < 2) { return []; }
+    const keyOf = (t: number) => { const d = new Date(t); const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 86400000); return (d.getFullYear() - 1900) * 1000 + doy; };
+    const out: { x: number; label: string }[] = [];
+    for (const c of readChanges()) {
+      const k = keyOf(c.t);
+      const i = days.findIndex(x => x.d >= k);
+      if (i < 0 || days[i].d > k || days[i].d < days[0].d) { continue; }   // only days that exist in the log
+      out.push({ x: (i / (days.length - 1)) * 300, label: `${c.what}: ${c.from} → ${c.to}` });
+    }
+    return out;
+  }
   public loadDaily(): void {
     this.system.getDaily().subscribe({
-      next: d => { this.daily = d.filter(x => x && x.n >= 5); this.dailyFailed = false; },
+      next: d => { this.daily = d.filter(x => x && x.n >= 5); this.dailyFailed = false; this.marks = this.computeMarks(); },
       error: () => { this.dailyFailed = true; }
     });
   }
@@ -252,7 +286,7 @@ export class LabComponent implements OnInit, OnDestroy {
     try {
       const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));
       const a = document.createElement('a');
-      a.href = url; a.download = 'miner-daily-log.csv'; a.click();
+      a.href = url; a.download = fileName('daily-log', 'csv'); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch { this.toastr.danger('The browser blocked the download.', 'Failed'); }
   }
@@ -615,7 +649,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     const csv = [head, ...rows].map(row => row.join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'nerdqaxe-lab-results.csv';
+    a.href = url; a.download = fileName('lab-results', 'csv');
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

@@ -1,3 +1,4 @@
+import { fileName } from '../../utils/filename';
 import { pollingPaused } from '../../utils/visibility';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription, firstValueFrom, timer } from 'rxjs';
@@ -76,7 +77,7 @@ export class WallComponent implements OnInit, OnDestroy {
     g.fillStyle = '#8b98a5'; g.font = '36px system-ui, sans-serif';
     g.fillText(this.accepted.toLocaleString('en-GB') + ' shares   up ' + this.upDays + 'd ' + this.upHours + 'h   best ' + this.best, 600, 500);
     g.fillText(new Date().toLocaleString('en-GB'), 600, 580);
-    const a = document.createElement('a'); a.download = 'miner-' + new Date().toISOString().slice(0, 10) + '.png'; a.href = c.toDataURL('image/png'); a.click();
+    const a = document.createElement('a'); a.download = fileName('wall', 'png'); a.href = c.toDataURL('image/png'); a.click();
   }
   public awake = '';
   private wakeLock: any = null;

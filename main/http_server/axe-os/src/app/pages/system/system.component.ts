@@ -1,3 +1,4 @@
+import { fileName } from '../../utils/filename';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -189,8 +190,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
         await navigator.clipboard.writeText(text);
         this.toastrService.success('Diagnostics report copied. Secrets are removed.', 'Copied');
       } else {
-        const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
-        const name = `nerdqaxe-diagnostics-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.txt`;
+        const name = fileName('diagnostics', 'txt');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
         a.download = name;

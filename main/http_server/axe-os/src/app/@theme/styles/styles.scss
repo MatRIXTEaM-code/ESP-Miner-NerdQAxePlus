@@ -200,6 +200,7 @@ mat-icon{
     font-size: 0.72rem;
     font-weight: 600;
     clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    &:not(.appearance-filled) { clip-path: none; }
 
     &[status='primary'], &.appearance-filled.status-primary {
       background: var(--cf-cyan);
@@ -336,7 +337,6 @@ mat-icon{
     font: inherit; font-family: var(--cf-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
     display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; cursor: pointer;
     background: transparent; color: #7fd8e8; border: 1px solid var(--cf-line);
-    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
     nb-icon { font-size: 1rem; }
     &:hover { background: rgba(34, 211, 238, 0.12); color: #fff; }
     &.is-active { background: var(--cf-cyan); color: #04222a; border-color: var(--cf-cyan); font-weight: 700; }
@@ -501,3 +501,19 @@ mat-icon{
 .cf-help:focus-visible { outline: 2px solid #26d4ff; outline-offset: 2px; opacity: 1; }
 .cf-skip { position: absolute; left: -9999px; top: 0; z-index: 100000; background: #0b0f14; color: #26d4ff; border: 1px solid #26d4ff; padding: 6px 12px; }
 .cf-skip:focus { left: 8px; top: 8px; }
+
+/* Phone bottom navigation (CopyForge theme) */
+.cf-bottomnav { display: none; }
+@media (max-width: 767px) {
+  .cf-bottomnav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+    background: #0b1620; border-top: 1px solid #1f4150; padding-bottom: env(safe-area-inset-bottom);
+  }
+  .cf-bottomnav a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 6px;
+    color: #7fd8e8; text-decoration: none; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; min-height: 48px;
+  }
+  .cf-bottomnav a nb-icon { font-size: 1.35rem; }
+  .cf-bottomnav a.on { color: #22d3ee; box-shadow: inset 0 2px 0 #22d3ee; }
+  nb-layout .layout .layout-container .content .columns nb-layout-column { padding-bottom: 72px; }
+}

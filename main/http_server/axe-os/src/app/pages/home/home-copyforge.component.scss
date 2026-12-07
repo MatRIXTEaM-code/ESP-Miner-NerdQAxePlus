@@ -42,7 +42,6 @@
 .cf-btn {
   font: inherit; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
   padding: 0.25rem 0.7rem; background: transparent; color: var(--cf-cyan-dim); border: 1px solid var(--cf-line);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 .cf-btn:hover { background: rgba(34,211,238,0.12); color: #fff; }
 .cf-btn.is-active { background: var(--cf-cyan); color: #04222a; border-color: var(--cf-cyan); font-weight: 700; }

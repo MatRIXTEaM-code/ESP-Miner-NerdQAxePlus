@@ -65,7 +65,7 @@
 .lab-actions .lab-btn { margin-top: 0; }
 .lab-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.8rem; }
 .lab-btnrow .lab-btn { margin-top: 0; }
-.lab-btn--ghost { clip-path: none; }
+.lab-btn--ghost, .lab-btn:not(.lab-btn--go):not(.lab-btn--stop):not(.lab-btn--warn) { clip-path: none; }   /* outlined buttons keep their full frame; only filled ones are chamfered */
 .lab-link { font: inherit; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; background: transparent; border: 1px solid var(--lab-line); color: var(--lab-cyan); padding: 0.15rem 0.5rem; cursor: pointer; }
 .lab-link:hover:not(:disabled) { background: rgba(34,211,238,.12); } .lab-link:disabled { opacity: .4; }
 
@@ -129,3 +129,13 @@
 .lab-glossary dt { font-weight: 600; margin-top: .5rem; }
 .lab-glossary dd { margin: 0 0 0 .5rem; opacity: .85; }
 details > summary { cursor: pointer; }
+
+.lab-maint { border-top: 1px solid var(--lab-line); padding: 0.6rem 0; }
+.lab-maint__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.lab-maint__name { flex: 1 1 260px; display: flex; flex-direction: column; }
+.lab-maint__name small { color: var(--lab-hint); }
+.lab-maint__every { font-size: 0.8rem; color: var(--lab-hint); }
+.lab-maint__every input { width: 4.2rem; background: transparent; color: inherit; border: 1px solid var(--lab-line); padding: 0.15rem 0.3rem; }
+.lab-maint details { margin-top: 0.3rem; }
+.lab-maint summary { cursor: pointer; color: var(--lab-hint); font-size: 0.8rem; }
+.lab-maint ol { margin: 0.3rem 0 0.2rem 1.1rem; padding: 0; font-size: 0.85rem; }

@@ -390,8 +390,9 @@
       </div>
       <div class="lab-spark" *ngFor="let m of [{k:'jth', n:'Efficiency (J/TH, lower is better)'}, {k:'hr', n:'Hashrate (GH/s)'}, {k:'t', n:'Hottest ASIC (\u00B0C)'}]">
         <small>{{ m.n }}: {{ dayDate(daily[0].d) }} to {{ dayDate(daily[daily.length - 1].d) }}</small>
-        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" [attr.aria-label]="m.n"><polyline [attr.points]="spark($any(m.k))" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" [attr.aria-label]="m.n"><polyline [attr.points]="spark($any(m.k))" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /><line *ngFor="let c of marks" [attr.x1]="c.x" [attr.x2]="c.x" y1="0" y2="60" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"><title>{{ c.label }}</title></line></svg>
       </div>
+      <small class="lab-note" *ngIf="marks.length">Dashed lines mark settings you saved from this browser (hover for details).</small>
     </ng-container>
     <ng-template #dailyNone><div class="lab-note">{{ dailyFailed ? 'The long-term log needs the matching firmware.' : 'The log starts filling after the first full day of running with a synced clock. Check back tomorrow.' }}</div></ng-template>
     <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">Refresh</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">Download CSV</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="printReport()">Print report</button></div>
@@ -443,6 +444,20 @@
     <div class="lab-note" *ngIf="eco.enabled && eco.freq > 0">Inside the eco window the miner is assumed to draw about {{ ecoWatts | number:'1.0-0' }} W (from a Lab result at that setting if you have one, otherwise estimated).</div>
   </section>
 
+  <section class="lab-panel" id="maintenance">
+    <header class="lab-panel__head"><span>Maintenance guide and schedule</span><span class="lab-tag">kept in this browser</span></header>
+    <p class="lab-help">A short routine keeps a miner efficient and quiet. For the full picture see the <a href="#/pages/guide">Care guide</a>. The days are cautious defaults: change them to suit your room. Press Done after each job. Overdue jobs show a chip in the top bar.</p>
+    <div class="lab-maint" *ngFor="let t of maintTasks">
+      <div class="lab-maint__row">
+        <div class="lab-maint__name"><b>{{ t.name }}</b><small>Last done: {{ maintLast(t) }}</small></div>
+        <span class="lab-tag" [class.bad]="maintLeft(t) < 0" [class.ok]="maintLeft(t) > 7">{{ maintText(t) }}</span>
+        <label class="lab-maint__every">every <input type="number" min="1" max="1000" [value]="maintEvery(t)" (change)="maintSetDays(t, $event)" [attr.aria-label]="'Days between jobs: ' + t.name"> days</label>
+        <button class="lab-btn lab-btn--ghost" (click)="maintDone(t)">Done</button>
+      </div>
+      <details><summary>How</summary><p class="lab-help">{{ t.why }}</p><ol><li *ngFor="let h of t.how">{{ h }}</li></ol></details>
+    </div>
+    <p class="lab-note">Thermal paste: choose a non-conductive, non-curing paste (for example Arctic MX-6 or Noctua NT-H2). Avoid liquid metal and conductive pastes. Some makers use a phase-change pad (PTM7950) instead for longer life. Power off before opening the miner.</p>
+  </section>
   <section class="lab-panel">
     <header class="lab-panel__head"><span>Octopus Agile prices</span><span class="lab-tag">UK, optional</span></header>
     <p class="lab-help">For Octopus Agile customers. Pressing the button makes this browser ask api.octopus.energy for the public half-hourly prices of the next 24 hours. Nothing is sent from the miner and no account or key is needed. Prices include VAT.</p>

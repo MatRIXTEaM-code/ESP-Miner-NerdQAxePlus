@@ -66,6 +66,8 @@ export class HomeCopyForgeComponent extends HomeGaiaComponent {
   public setupOpen(info: IDashboardV2): boolean {
     return !this.cfPrefsSvc.value.setupHidden && this.setupItems(info).some(i => !i.ok);
   }
+  /** True when the user switched this dashboard panel off in Settings. */
+  public hid(id: string): boolean { return (this.cfPrefsSvc.value.hiddenPanels || []).includes(id); }
   public hideSetup(): void { this.cfPrefsSvc.set('setupHidden', true); }
   // Fan channels that have ever reported a speed signal. A channel that never has is
   // shown as "no fan detected" (single-fan boards still report two channels).

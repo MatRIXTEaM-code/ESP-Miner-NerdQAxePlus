@@ -23,6 +23,11 @@ export const MENU_ITEMS: NbMenuItem[] = [
     link: '/pages/wall',
   },
   {
+    title: 'Care guide',
+    icon: 'book-open-outline',
+    link: '/pages/guide',
+  },
+  {
     title: 'Settings',
     icon: 'settings-2-outline',
     link: '/pages/settings',

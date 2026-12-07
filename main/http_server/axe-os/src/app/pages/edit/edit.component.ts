@@ -1,3 +1,4 @@
+import { fileName } from '../../utils/filename';
 import { confirmRestart } from '../../utils/confirm';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Input, OnInit, TemplateRef, OnDestroy } from '@angular/core';
@@ -173,7 +174,7 @@ export class EditComponent implements OnInit, OnDestroy {
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nerdqaxe-settings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = fileName('settings', 'json');
     a.click();
     URL.revokeObjectURL(url);
     this.toastrService.success('Settings file downloaded (passwords are not included).', 'Backup');

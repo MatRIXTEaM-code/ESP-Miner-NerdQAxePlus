@@ -1,3 +1,5 @@
+import { setMinerName } from '../utils/filename';
+import { overdueTasks } from '../utils/maintenance';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
@@ -36,6 +38,7 @@ import { getAppVersion } from '../app.module';
         influxdb: { key: 'NAVIGATION.INFLUXDB', sub: 'Stream miner telemetry into InfluxDB', icon: 'archive' },
         alert:    { key: 'NAVIGATION.ALERTS', sub: 'Get notified when something needs attention', icon: 'bell-outline' },
         security: { key: 'NAVIGATION.SECURITY', sub: 'One-time passwords and trusted sessions', icon: 'shield-outline' },
+        guide:    { key: '', sub: 'How to look after your miner: routine, normal readings, paste and troubleshooting', icon: 'book-open-outline' },
         lab:      { key: '', sub: 'Find the most efficient frequency and voltage for your miner, safely', icon: 'flash-outline' },
         'can-fleet': { key: '', sub: 'CAN bus fleet overview', icon: 'share-outline' },
     };
@@ -44,6 +47,38 @@ import { getAppVersion } from '../app.module';
     minerName = '';
     minerHost = window.location.hostname;
     minerPool = '';
+    /** maintenance jobs that are overdue (schedule is kept in the Lab, in this browser) */
+    maintDue: string[] = [];
+    private refreshMaint(): void { this.maintDue = overdueTasks().map(t => t.name); }
+    /** newer release on GitHub (only when the user switched the check on) */
+    updateTag = '';
+    private static parseVer(v: string): number[] | null {
+        const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-cf(\d+))?/.exec(v || '');
+        return m ? [+m[1], +m[2], +m[3], m[4] ? +m[4] : 0] : null;
+    }
+    private checkUpdate(fw: string): void {
+        if (!this.prefs.value.updateCheck) { return; }
+        const cur = PagesComponent.parseVer(fw);
+        if (!cur) { return; }   // branch builds report a commit id, so there is nothing to compare
+        const KEY = 'cfUpdateCheck';
+        const verdict = (tag: string) => {
+            const nv = PagesComponent.parseVer(tag);
+            if (nv && nv.some((n, i) => n !== cur[i]) && (nv[0] - cur[0] || nv[1] - cur[1] || nv[2] - cur[2] || nv[3] - cur[3]) > 0) { this.updateTag = tag; }
+        };
+        try {
+            const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+            if (c && Date.now() - c.t < 6 * 3600 * 1000) { verdict(c.tag); return; }
+        } catch { /* ignore */ }
+        this.http.get<any[]>('https://api.github.com/repos/MatRIXTEaM-code/ESP-Miner-NerdQAxePlus/releases?per_page=8').pipe(catchError(() => of(null))).subscribe(list => {
+            const rel = (list || []).filter(r => !r.draft && PagesComponent.parseVer(r.tag_name)).sort((a, b) => {
+                const x = PagesComponent.parseVer(a.tag_name)!, y = PagesComponent.parseVer(b.tag_name)!;
+                return (y[0] - x[0]) || (y[1] - x[1]) || (y[2] - x[2]) || (y[3] - x[3]);
+            })[0];
+            if (!rel) { return; }
+            try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), tag: rel.tag_name })); } catch { /* ignore */ }
+            verdict(rel.tag_name);
+        });
+    }
     /** firmware and web UI built from different commits: shown on every page */
     verMismatch = '';
     /** keyboard shortcut past the top bar: moves focus to the page body */
@@ -109,6 +144,8 @@ import { getAppVersion } from '../app.module';
         { label: 'Dashboard', hint: 'Live hashrate, shares, health', link: '/pages/home' },
         { label: 'Efficiency Lab', hint: 'Find your best frequency and voltage', link: '/pages/lab' },
         { label: 'Wall display', hint: 'Full-screen read-only view', link: '/pages/wall' },
+        { label: 'Care guide', hint: 'How to look after your miner', link: '/pages/guide' },
+        { label: 'Maintenance schedule', hint: 'Cleaning, paste, firmware reminders', link: '/pages/lab', jump: 'maintenance' },
         { label: 'Settings', hint: 'Wi-Fi, pools, ASIC, fans, display', link: '/pages/settings' },
         { label: 'Wi-Fi and backup Wi-Fi', hint: 'Settings', link: '/pages/settings', jump: 'cfg-wifi' },
         { label: 'Pools and coinbase check', hint: 'Settings', link: '/pages/settings', jump: 'cfg-pool' },
@@ -188,7 +225,9 @@ import { getAppVersion } from '../app.module';
 
         this.http.get<any>('/api/v2/system').pipe(catchError(() => of(null))).subscribe(sys => {
             this.minerName = sys?.network?.hostname || '';
+            setMinerName(this.minerName);
             const fw = String(sys?.version || ''), web = String(getAppVersion() || '');
+            this.checkUpdate(fw);
             this.verMismatch = fw && web && fw !== web ? `Firmware ${fw} and web UI ${web} do not match. Flash both files from the same build.` : '';
         });
         this.http.get<any>('/api/v2/dashboard').pipe(catchError(() => of(null))).subscribe(d => {
@@ -205,7 +244,8 @@ import { getAppVersion } from '../app.module';
         // the current route can be lost. Re-mark the active item on navigation.
         this.routerSub = this.router.events.pipe(
             filter(e => e instanceof NavigationEnd),
-        ).subscribe(() => { this.markActiveItem(); this.updateHero(); });
+        ).subscribe(() => { this.markActiveItem(); this.updateHero(); this.refreshMaint(); });
+        this.refreshMaint();
     }
 
     ngOnDestroy(): void {
@@ -229,7 +269,7 @@ import { getAppVersion } from '../app.module';
         const h = PagesComponent.HERO[seg];
         this.showHero = !!h;
         if (h) {
-            this.heroTitle = h.key ? this.translateService.instant(h.key) : (seg === 'lab' ? 'Efficiency Lab' : 'CAN Fleet');
+            this.heroTitle = h.key ? this.translateService.instant(h.key) : (seg === 'lab' ? 'Efficiency Lab' : seg === 'guide' ? 'Care guide' : 'CAN Fleet');
             this.heroSub = h.sub;
             this.heroIcon = h.icon;
         }

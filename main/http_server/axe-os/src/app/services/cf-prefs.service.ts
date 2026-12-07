@@ -13,10 +13,12 @@ export interface CfPrefs {
   market: boolean;          // fetch price and retarget data from mempool.space in this browser
   fahrenheit: boolean;      // show temperatures in °F (charts and the Lab stay in °C)
   setupHidden: boolean;     // hide the setup checklist on the dashboard
+  updateCheck: boolean;     // top-bar chip when a newer release exists (this browser asks GitHub, at most every 6 hours)
+  hiddenPanels: string[];   // dashboard panels the user switched off
 }
 
 const KEY = 'cfPrefs';
-const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, problems: true, profileBar: true, market: false, fahrenheit: false, setupHidden: false };
+const DEFAULTS: CfPrefs = { celebrate: true, sound: false, notifyBest: true, notifyProblems: true, chips: true, problems: true, profileBar: true, market: false, fahrenheit: false, setupHidden: false, updateCheck: false, hiddenPanels: [] };
 
 @Injectable({ providedIn: 'root' })
 export class CfPrefsService {
