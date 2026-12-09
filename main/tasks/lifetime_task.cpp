@@ -87,8 +87,19 @@ void lifetime_task(void *pvParameters)
                     Config::setLkg(cf, cv);
                 }
             }
+            double worstCe = -1.0;
+            if (!sd) {
+                Board *bd = SYSTEM_MODULE.getBoard();
+                int nch = bd ? bd->getAsicCount() : 0;
+                if (nch > 0 && nch <= 16) {
+                    for (int ci = 0; ci < nch; ci++) {
+                        double ok = HASHRATE_MONITOR.getChipHashrate(ci), bad = HASHRATE_MONITOR.getChipErrorRate(ci);
+                        if (ok + bad > 0.0) { double pc = bad / (ok + bad) * 100.0; if (pc > worstCe) { worstCe = pc; } }
+                    }
+                }
+            }
             daily_log_tick(sd ? 0.0 : (double) POWER_MANAGEMENT_MODULE.getPower(), (hist && !sd) ? hist->getCurrentHashrate1m() : 0.0,
-                           (double) POWER_MANAGEMENT_MODULE.getChipTempMax(), dt, STRATUM_MANAGER ? STRATUM_MANAGER->getSharesAccepted() : 0);
+                           (double) POWER_MANAGEMENT_MODULE.getChipTempMax(), dt, STRATUM_MANAGER ? STRATUM_MANAGER->getSharesAccepted() : 0, worstCe);
         }
         if (STRATUM_MANAGER) {
             double b = (double) STRATUM_MANAGER->getBestDiff();

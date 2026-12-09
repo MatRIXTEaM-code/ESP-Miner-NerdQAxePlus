@@ -24,7 +24,13 @@ struct dl_t {
     int16_t  t10;      // hottest ASIC temperature, C x 10
     uint16_t wh;       // energy, Wh
     uint16_t n;        // minutes sampled
+    uint16_t ce10;     // average of the worst chip's hardware-error share, % x 10 (0xFFFF = not recorded)
 };
+// Layout stored by firmware before the chip-error field existed; read once and converted, never written.
+struct dl_v1_t {
+    uint32_t key; uint32_t shares; uint16_t hr; uint16_t jth100; uint16_t w10; int16_t t10; uint16_t wh; uint16_t n;
+};
+#define DL_NOCE 0xFFFF
 
 static dl_t s_ring[DL_MAX];
 static uint32_t s_count = 0;
@@ -35,7 +41,8 @@ static TaskHandle_t s_flushTask = NULL;
 
 // today's accumulators
 static uint32_t s_curKey = 0;
-static double s_sumW = 0, s_sumGh = 0, s_wh = 0, s_thh = 0, s_tMax = 0;
+static double s_sumW = 0, s_sumGh = 0, s_wh = 0, s_thh = 0, s_tMax = 0, s_sumCe = 0;
+static uint32_t s_nCe = 0;
 static uint32_t s_n = 0;
 static uint64_t s_shares = 0, s_lastShares = 0;
 static bool s_haveLast = false;
@@ -46,7 +53,8 @@ static void unlock() { xSemaphoreGive(s_mtx); }
 static void reset_today(uint32_t key)
 {
     s_curKey = key;
-    s_sumW = s_sumGh = s_wh = s_thh = s_tMax = 0;
+    s_sumW = s_sumGh = s_wh = s_thh = s_tMax = s_sumCe = 0;
+    s_nCe = 0;
     s_n = 0;
     s_shares = 0;
 }
@@ -65,6 +73,8 @@ static bool make_entry(dl_t *e)
     e->t10 = (int16_t) (s_tMax * 10);
     e->wh = s_wh > 65000 ? 65000 : (uint16_t) (s_wh + 0.5);
     e->n = s_n > 65000 ? 65000 : (uint16_t) s_n;
+    if (s_nCe >= 5) { double ce = s_sumCe / s_nCe * 10.0; e->ce10 = ce > 1000.0 ? 1000 : (uint16_t) (ce + 0.5); }
+    else { e->ce10 = DL_NOCE; }
     return true;
 }
 
@@ -104,6 +114,25 @@ void daily_log_init()
         uint8_t n = 0;
         if (nvs_get_u8(h, "n", &n) == ESP_OK && n <= DL_MAX && nvs_get_blob(h, "d", s_ring, &len) == ESP_OK && len == sizeof(s_ring)) {
             s_count = n;
+        } else if (n <= DL_MAX) {
+            // older firmware stored the log without the chip-error field: convert it so the history is kept
+            len = sizeof(dl_v1_t) * DL_MAX;
+            dl_v1_t *old = (dl_v1_t *) heap_caps_malloc(len, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            if (old) {
+                size_t got = len;
+                memset(s_ring, 0, sizeof(s_ring));
+                if (nvs_get_u8(h, "n", &n) == ESP_OK && nvs_get_blob(h, "d", old, &got) == ESP_OK && got == len) {
+                    for (uint8_t i = 0; i < n; i++) {
+                        dl_t &d = s_ring[i];
+                        memset(&d, 0, sizeof(d));
+                        d.key = old[i].key; d.shares = old[i].shares; d.hr = old[i].hr; d.jth100 = old[i].jth100;
+                        d.w10 = old[i].w10; d.t10 = old[i].t10; d.wh = old[i].wh; d.n = old[i].n; d.ce10 = DL_NOCE;
+                    }
+                    s_count = n;
+                    ESP_LOGI(TAG, "converted %u days of history to the new layout", (unsigned) n);
+                }
+                free(old);
+            }
         }
         nvs_close(h);
     }
@@ -111,7 +140,7 @@ void daily_log_init()
     xTaskCreate(flush_task, "dl_flush", 3072, NULL, 1, &s_flushTask);
 }
 
-void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSeconds, uint64_t sharesAccepted)
+void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSeconds, uint64_t sharesAccepted, double worstChipErrPct)
 {
     if (!s_ready) { return; }
     time_t now = time(NULL);
@@ -138,6 +167,7 @@ void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSecon
         s_wh += watts * dtSeconds / 3600.0;
         s_thh += (ghs / 1000.0) * dtSeconds / 3600.0;
         if (asicTempMax > s_tMax) { s_tMax = asicTempMax; }
+        if (worstChipErrPct >= 0.0) { s_sumCe += worstChipErrPct; s_nCe++; }
     }
     if (!s_haveLast || sharesAccepted < s_lastShares) { s_lastShares = sharesAccepted; s_haveLast = true; }
     s_shares += sharesAccepted - s_lastShares;
@@ -147,9 +177,9 @@ void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSecon
 
 static int put(char *buf, size_t cap, size_t len, const dl_t &e, bool today)
 {
-    return snprintf(buf + len, cap - len, "%s{\"d\":%lu,\"hr\":%u,\"jth\":%.2f,\"w\":%.1f,\"t\":%.1f,\"wh\":%u,\"sh\":%lu,\"n\":%u%s}",
+    return snprintf(buf + len, cap - len, "%s{\"d\":%lu,\"hr\":%u,\"jth\":%.2f,\"w\":%.1f,\"t\":%.1f,\"wh\":%u,\"sh\":%lu,\"n\":%u,\"ce\":%.1f%s}",
                     len > 1 ? "," : "", (unsigned long) e.key, e.hr, e.jth100 / 100.0, e.w10 / 10.0, e.t10 / 10.0, e.wh,
-                    (unsigned long) e.shares, e.n, today ? ",\"today\":true" : "");
+                    (unsigned long) e.shares, e.n, e.ce10 == DL_NOCE ? -1.0 : e.ce10 / 10.0, today ? ",\"today\":true" : "");
 }
 
 size_t daily_log_to_json(char *buf, size_t cap)

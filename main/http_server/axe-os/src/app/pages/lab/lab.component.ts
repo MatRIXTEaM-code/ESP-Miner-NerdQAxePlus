@@ -215,7 +215,13 @@ export class LabComponent implements OnInit, OnDestroy {
     finally { this.pauseBusy = false; setTimeout(() => this.loadLive(), 4000); }
   }
   // ── long-term daily log kept on the miner (up to 90 days) ──
-  public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; today?: boolean }[] = [];
+  public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; ce?: number; today?: boolean }[] = [];
+  /** The charts under Long-term history. The worst-chip chart only appears once the miner has recorded chip errors (newer firmware). */
+  public get sparks(): { k: string; n: string }[] {
+    const s = [{ k: 'jth', n: 'Efficiency (J/TH, lower is better)' }, { k: 'hr', n: 'Hashrate (GH/s)' }, { k: 't', n: 'Hottest ASIC (\u00B0C)' }];
+    if (this.daily.filter(x => (x.ce ?? -1) >= 0).length >= 2) { s.push({ k: 'ce', n: 'Worst chip hardware errors (%)' }); }
+    return s;
+  }
   public dailyFailed = false;
   // ── maintenance guide and schedule (dates kept in this browser) ──
   public maintTasks: MaintTask[] = MAINT_TASKS;
@@ -259,8 +265,8 @@ export class LabComponent implements OnInit, OnDestroy {
     return new Date(y, 0, 1 + doy).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   }
   /** SVG polyline points for one metric, scaled into a 300 x 60 box. */
-  public spark(metric: 'hr' | 'jth' | 'wh' | 't'): string {
-    const v = this.daily.map(x => Number(x[metric]) || 0);
+  public spark(metric: 'hr' | 'jth' | 'wh' | 't' | 'ce'): string {
+    const v = this.daily.map(x => Math.max(0, Number(x[metric]) || 0));
     if (v.length < 2) { return ''; }
     const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
     return v.map((y, i) => `${(i / (v.length - 1)) * 300},${58 - ((y - lo) / span) * 54}`).join(' ');
@@ -276,12 +282,12 @@ export class LabComponent implements OnInit, OnDestroy {
   }
   /** Download the daily log as a spreadsheet file. Cost uses the normal price per kWh set on this page (flat rate). */
   public downloadDailyCsv(): void {
-    const rows = ['date,avg_hashrate_GHs,efficiency_J_per_TH,avg_power_W,hottest_asic_C,energy_Wh,shares,minutes_sampled,cost_at_normal_price'];
+    const rows = ['date,avg_hashrate_GHs,efficiency_J_per_TH,avg_power_W,hottest_asic_C,energy_Wh,shares,minutes_sampled,cost_at_normal_price,worst_chip_error_pct'];
     for (const x of this.daily) {
       const y = 1900 + Math.floor(x.d / 1000), doy = x.d % 1000;
       const dt = new Date(y, 0, 1 + doy);
       const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      rows.push([iso, x.hr, x.jth, x.w, x.t, x.wh, x.sh, x.n, (x.wh / 1000 * this.price).toFixed(3)].join(','));
+      rows.push([iso, x.hr, x.jth, x.w, x.t, x.wh, x.sh, x.n, (x.wh / 1000 * this.price).toFixed(3), (x.ce ?? -1) >= 0 ? x.ce : ''].join(','));
     }
     try {
       const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));

@@ -389,7 +389,7 @@
         <div class="lab-tile" *ngIf="dailyTrend as tr"><span>Efficiency, latest week vs first</span><b [style.color]="tr.jthPct > 3 ? '#ff6b6b' : 'inherit'">{{ tr.jthPct > 0 ? '+' : '' }}{{ tr.jthPct | number:'1.1-1' }}%</b></div>
         <div class="lab-tile" *ngIf="dailyTrend as tr"><span>Hashrate, latest week vs first</span><b>{{ tr.hrPct > 0 ? '+' : '' }}{{ tr.hrPct | number:'1.1-1' }}%</b></div>
       </div>
-      <div class="lab-spark" *ngFor="let m of [{k:'jth', n:'Efficiency (J/TH, lower is better)'}, {k:'hr', n:'Hashrate (GH/s)'}, {k:'t', n:'Hottest ASIC (\u00B0C)'}]">
+      <div class="lab-spark" *ngFor="let m of sparks">
         <small>{{ m.n }}: {{ dayDate(daily[0].d) }} to {{ dayDate(daily[daily.length - 1].d) }}</small>
         <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" [attr.aria-label]="m.n"><polyline [attr.points]="spark($any(m.k))" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /><line *ngFor="let c of marks" [attr.x1]="c.x" [attr.x2]="c.x" y1="0" y2="60" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"><title>{{ c.label }}</title></line></svg>
       </div>
