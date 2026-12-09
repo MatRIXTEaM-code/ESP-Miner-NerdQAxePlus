@@ -85,6 +85,7 @@
 #define NVS_CONFIG_MQTT_TOPIC "mqtt_topic"   // base topic, empty = nerdqaxe/<hostname>
 #define NVS_CONFIG_MQTT_SECS  "mqtt_secs"    // publish interval, seconds
 #define NVS_CONFIG_MQTT_HA    "mqtt_ha"      // 1 = Home Assistant auto-discovery
+#define NVS_CONFIG_MQTT_CTL   "mqtt_ctl"     // 1 = accept the power cap from the MQTT broker (off by default)
 #define NVS_CONFIG_ETH_KEEPWIFI "eth_keepwifi"   // 1 = keep Wi-Fi connected as a backup while Ethernet is up
 #define NVS_CONFIG_ALERT_FORMAT "alrt_fmt"   // 0 = Discord, 1 = {"text"} (Slack, Telegram, Mattermost), 2 = plain text (ntfy)
 
@@ -420,6 +421,8 @@ namespace Config {
     inline void setMqttSeconds(uint16_t v) { cfgSetU16(NVS_CONFIG_MQTT_SECS, (v < 5 || v > 3600) ? 30 : v); }
     inline bool isMqttHa() { return cfgGetU16(NVS_CONFIG_MQTT_HA, 1) != 0; }
     inline void setMqttHa(bool v) { cfgSetU16(NVS_CONFIG_MQTT_HA, v ? 1 : 0); }
+    inline bool isMqttCtl() { return cfgGetU16(NVS_CONFIG_MQTT_CTL, 0) != 0; }
+    inline void setMqttCtl(bool v) { cfgSetU16(NVS_CONFIG_MQTT_CTL, v ? 1 : 0); }
     inline bool isEthKeepWifi() { return cfgGetU16(NVS_CONFIG_ETH_KEEPWIFI, 0) != 0; }
     inline void setEthKeepWifi(bool v) { cfgSetU16(NVS_CONFIG_ETH_KEEPWIFI, v ? 1 : 0); }
     inline uint16_t getAlertFormat() { uint16_t v = cfgGetU16(NVS_CONFIG_ALERT_FORMAT, 0); return v > 2 ? 0 : v; }

@@ -12,6 +12,7 @@
 
 #include "crt_bundle.h"
 #include "global_state.h"
+#include "events.h"
 #include "history.h"
 #include "lifetime_task.h"
 #include "nvs_config.h"
@@ -21,6 +22,8 @@ static const char *TAG = "mqtt";
 static esp_mqtt_client_handle_t s_client = NULL;
 static volatile bool s_connected = false;
 static volatile bool s_needDiscovery = false;
+static volatile int s_pendingCap = -1;       // power cap (W) received from the broker, applied by the task loop; -1 = none
+static char s_capTopic[160] = {0};           // <base>/set/power_cap
 
 bool mqtt_connected() { return s_connected; }
 
@@ -50,12 +53,25 @@ static const Sensor SENSORS[] = {
 
 static char *dupstr(const char *s) { return strdup(s ? s : ""); }
 
-static void on_event(void *, esp_event_base_t, int32_t id, void *)
+static void on_event(void *, esp_event_base_t, int32_t id, void *event_data)
 {
     if (id == MQTT_EVENT_CONNECTED) {
         s_connected = true;
         s_needDiscovery = true;
         ESP_LOGI(TAG, "connected");
+    } else if (id == MQTT_EVENT_DATA) {
+        // only the power cap topic is accepted, only when the owner switched control on, and only complete short messages
+        esp_mqtt_event_handle_t ev = (esp_mqtt_event_handle_t) event_data;
+        if (ev && s_capTopic[0] && ev->topic && ev->topic_len == (int) strlen(s_capTopic) && strncmp(ev->topic, s_capTopic, ev->topic_len) == 0
+            && ev->current_data_offset == 0 && ev->data_len > 0 && ev->data_len < 8 && ev->data_len == ev->total_data_len) {
+            char tmp[8];
+            memcpy(tmp, ev->data, ev->data_len);
+            tmp[ev->data_len] = 0;
+            char *end = NULL;
+            long v = strtol(tmp, &end, 10);
+            if (end && *end == 0 && end != tmp && (v == 0 || (v >= 15 && v <= 300))) { s_pendingCap = (int) v; }
+            else { ESP_LOGW(TAG, "ignored power cap value '%s'", tmp); }
+        }
     } else if (id == MQTT_EVENT_DISCONNECTED) {
         s_connected = false;
         ESP_LOGW(TAG, "disconnected");
@@ -131,6 +147,18 @@ static void publish_discovery(const char *base)
         "\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\",\"mf\":\"NerdQAxe\",\"mdl\":\"%s\"}}",
         uid, base, base, uid, host ? host : "miner", model);
     esp_mqtt_client_publish(s_client, topic, buf, 0, 1, 1);
+    // power cap as a number the user can change from Home Assistant; removed again when control is switched off
+    snprintf(topic, 160, "homeassistant/number/%s/power_cap/config", uid);
+    if (Config::isMqttCtl()) {
+        snprintf(buf, 1024,
+            "{\"name\":\"Power cap\",\"uniq_id\":\"%s_power_cap\",\"stat_t\":\"%s/state\",\"val_tpl\":\"{{ value_json.power_cap }}\","
+            "\"cmd_t\":\"%s/set/power_cap\",\"min\":0,\"max\":300,\"step\":5,\"mode\":\"box\",\"unit_of_meas\":\"W\",\"dev_cla\":\"power\","
+            "\"avty_t\":\"%s/status\",\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\",\"mf\":\"NerdQAxe\",\"mdl\":\"%s\"}}",
+            uid, base, base, base, uid, host ? host : "miner", model);
+        esp_mqtt_client_publish(s_client, topic, buf, 0, 1, 1);
+    } else {
+        esp_mqtt_client_publish(s_client, topic, "", 0, 1, 1);
+    }
     free(buf); free(topic); free(host);
 }
 
@@ -151,7 +179,7 @@ static void publish_state(const char *base)
         "\"input_voltage\":%.2f,\"input_current\":%.2f,\"core_voltage\":%.3f,\"frequency\":%.0f,"
         "\"asic_temp\":%.1f,\"vr_temp\":%.1f,\"fan1_rpm\":%u,\"fan2_rpm\":%u,"
         "\"shares_accepted\":%llu,\"shares_rejected\":%llu,\"best_difficulty\":%llu,"
-        "\"uptime\":%lld,\"lifetime_energy\":%.1f,\"wifi_rssi\":%d,\"shutdown\":\"%d\"}",
+        "\"uptime\":%lld,\"lifetime_energy\":%.1f,\"wifi_rssi\":%d,\"power_cap\":%u,\"shutdown\":\"%d\"}",
         ghs, !shutdown ? history->getCurrentHashrate10m() : 0.0, !shutdown ? history->getCurrentHashrate1h() : 0.0,
         watts, ghs > 0 ? watts / (ghs / 1000.0) : 0.0,
         POWER_MANAGEMENT_MODULE.getVoltage() / 1000.0, POWER_MANAGEMENT_MODULE.getCurrent() / 1000.0,
@@ -161,7 +189,7 @@ static void publish_state(const char *base)
         (unsigned long long) STRATUM_MANAGER->getSharesAccepted(), (unsigned long long) STRATUM_MANAGER->getSharesRejected(),
         (unsigned long long) STRATUM_MANAGER->getBestDiff(),
         (long long) ((esp_timer_get_time() - SYSTEM_MODULE.getStartTime()) / 1000000), lifetime_energy_wh(),
-        SYSTEM_MODULE.get_wifi_rssi(), shutdown ? 1 : 0);
+        SYSTEM_MODULE.get_wifi_rssi(), (unsigned) Config::getPowerCap(), shutdown ? 1 : 0);
     snprintf(topic, 160, "%s/state", base);
     esp_mqtt_client_publish(s_client, topic, buf, 0, 0, 0);
     free(buf); free(topic);
@@ -175,6 +203,8 @@ static void stop_client()
         s_client = NULL;
     }
     s_connected = false;
+    s_capTopic[0] = 0;
+    s_pendingCap = -1;
 }
 
 void mqtt_task(void *pvParameters)
@@ -235,10 +265,40 @@ void mqtt_task(void *pvParameters)
 
         if (s_needDiscovery) {
             s_needDiscovery = false;
+            s_capTopic[0] = 0;   // a new connection starts without subscriptions: subscribe again below
             snprintf(statusTopic, 160, "%s/status", curBase);
             esp_mqtt_client_publish(s_client, statusTopic, "online", 0, 1, 1);
             if (Config::isMqttHa()) { publish_discovery(curBase); }
             lastPublish = 0;
+        }
+
+        // power cap control: subscribe only while the owner has switched it on
+        {
+            bool ctl = Config::isMqttCtl();
+            if (ctl && !s_capTopic[0]) {
+                snprintf(s_capTopic, sizeof(s_capTopic), "%s/set/power_cap", curBase);
+                esp_mqtt_client_subscribe(s_client, s_capTopic, 1);
+                ESP_LOGI(TAG, "control on: listening on %s", s_capTopic);
+            } else if (!ctl && s_capTopic[0]) {
+                esp_mqtt_client_unsubscribe(s_client, s_capTopic);
+                s_capTopic[0] = 0;
+                s_pendingCap = -1;
+            }
+            int want = s_pendingCap;
+            if (want >= 0) {
+                s_pendingCap = -1;
+                static int64_t lastCapWrite = 0;
+                int64_t nowS = esp_timer_get_time() / 1000000;
+                if (ctl && (uint16_t) want != Config::getPowerCap() && (lastCapWrite == 0 || nowS - lastCapWrite >= 60)) {
+                    Config::setPowerCap((uint16_t) want);
+                    Config::flush();
+                    lastCapWrite = nowS;
+                    char t[48];
+                    snprintf(t, sizeof(t), "Power cap set to %d W from MQTT", want);
+                    events_add("setting", t);
+                    lastPublish = 0;   // report the new value at once
+                }
+            }
         }
 
         int64_t now = esp_timer_get_time() / 1000000;

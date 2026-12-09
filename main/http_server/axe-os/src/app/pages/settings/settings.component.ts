@@ -251,7 +251,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       const influx: any = {};
       try { const i: any = await firstValueFrom(this.systemService.getInfluxInfo()); for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (i[k] !== undefined) { influx[k] = i[k]; } } } catch { /* optional */ }
       const mqtt: any = {};
-      try { const m: any = await firstValueFrom(this.systemService.getMqtt()); for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha']) { if (m[k] !== undefined) { mqtt[k] = m[k]; } } } catch { /* optional */ }
+      try { const m: any = await firstValueFrom(this.systemService.getMqtt()); for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl']) { if (m[k] !== undefined) { mqtt[k] = m[k]; } } } catch { /* optional */ }
       const browser: any = {};
       for (const k of SettingsComponent.BACKUP_LS) { try { const v = localStorage.getItem(k); if (v !== null) { browser[k] = v; } } catch { /* ignore */ } }
       const doc = { kind: 'nerdqaxe-settings-backup', version: 2, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, alerts, influx, mqtt, browser,
@@ -296,7 +296,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       }
       if (doc.mqtt && typeof doc.mqtt === 'object') {
         const mu: any = {};
-        for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha']) { if (doc.mqtt[k] !== undefined) { mu[k] = k === 'enabled' || k === 'ha' ? !!doc.mqtt[k] : doc.mqtt[k]; } }
+        for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl']) { if (doc.mqtt[k] !== undefined) { mu[k] = k === 'enabled' || k === 'ha' || k === 'ctl' ? !!doc.mqtt[k] : doc.mqtt[k]; } }
         if (Object.keys(mu).length) { try { await firstValueFrom(this.systemService.updateMqtt('', mu)); } catch { /* keep going */ } }
       }
       for (const k of SettingsComponent.BACKUP_LS) {
@@ -310,13 +310,13 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   // ── MQTT output (Home Assistant auto-discovery) ──
-  public mqtt: any = { enabled: false, uri: '', user: '', hasPassword: false, topic: '', seconds: 30, ha: true, connected: 0 };
+  public mqtt: any = { enabled: false, uri: '', user: '', hasPassword: false, topic: '', seconds: 30, ha: true, ctl: false, connected: 0 };
   public mqttPass = '';
   public mqttLoaded = false;
   public mqttBusy = false;
   public loadMqtt(): void {
     this.systemService.getMqtt().subscribe({
-      next: m => { this.mqtt = { ...this.mqtt, ...m, enabled: !!m.enabled, ha: !!m.ha }; this.mqttLoaded = true; },
+      next: m => { this.mqtt = { ...this.mqtt, ...m, enabled: !!m.enabled, ha: !!m.ha, ctl: !!m.ctl }; this.mqttLoaded = true; },
       error: () => { this.mqttLoaded = false; }
     });
   }
@@ -325,7 +325,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.mqtt[k] = el.type === 'checkbox' ? el.checked : (k === 'seconds' ? Number(el.value) : el.value);
   }
   public saveMqtt(): void {
-    const body: any = { enabled: !!this.mqtt.enabled, uri: (this.mqtt.uri || '').trim(), user: this.mqtt.user || '', topic: (this.mqtt.topic || '').trim(), seconds: Math.min(3600, Math.max(5, Number(this.mqtt.seconds) || 30)), ha: !!this.mqtt.ha };
+    const body: any = { enabled: !!this.mqtt.enabled, uri: (this.mqtt.uri || '').trim(), user: this.mqtt.user || '', topic: (this.mqtt.topic || '').trim(), seconds: Math.min(3600, Math.max(5, Number(this.mqtt.seconds) || 30)), ha: !!this.mqtt.ha, ctl: !!this.mqtt.ctl };
     if (this.mqttPass) { body.password = this.mqttPass; }
     this.otpAuth.ensureOtp$('', this.translate.instant('SECURITY.OTP_TITLE'), this.translate.instant('SECURITY.OTP_FW_HINT')).pipe(
       switchMap(({ totp }: EnsureOtpResult) => { this.mqttBusy = true; return this.systemService.updateMqtt('', body, totp); })

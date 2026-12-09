@@ -67,6 +67,8 @@ Web-UI: {{ currentWebVersion }}<br/>
         <label for="mqttSecs">Send every (seconds)</label><input nbInput fullWidth id="mqttSecs" type="number" min="5" max="3600" [value]="mqtt.seconds" (input)="mqttSet('seconds', $event)">
       </div>
       <label style="display:block; margin:10px 0 8px;"><input type="checkbox" [checked]="mqtt.ha" (change)="mqttSet('ha', $event)"> Home Assistant auto-discovery</label>
+      <label style="display:block; margin:0 0 8px;"><input type="checkbox" [checked]="mqtt.ctl" (change)="mqttSet('ctl', $event)"> Let Home Assistant set the power cap (off by default)</label>
+      <div class="cf-note" *ngIf="mqtt.ctl">Anyone who can publish to your MQTT broker can then change this miner's power cap, from 15 to 300 W or off. Use a broker password and keep it on your home network. Changes are limited to one a minute and are shown in the event log.</div>
       <button nbButton status="primary" size="small" [disabled]="mqttBusy" (click)="saveMqtt()">Save MQTT settings</button>
       <button nbButton status="basic" size="small" style="margin-left:8px;" *ngIf="mqtt.hasPassword" [disabled]="mqttBusy" (click)="clearMqttPass()">Remove saved password</button>
       <small style="display:block; margin-top:8px; opacity:.8;">Use <code>mqtts://</code> for an encrypted connection. The miner publishes JSON to <code>&lt;base topic&gt;/state</code> and <code>online</code> or <code>offline</code> to <code>&lt;base topic&gt;/status</code>. The password is never shown again after saving.</small>

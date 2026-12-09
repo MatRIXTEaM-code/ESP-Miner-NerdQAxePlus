@@ -40,6 +40,7 @@ esp_err_t GET_mqtt_info(httpd_req_t *req)
     doc["topic"] = topic ? topic : "";
     doc["seconds"] = Config::getMqttSeconds();
     doc["ha"] = Config::isMqttHa() ? 1 : 0;
+    doc["ctl"] = Config::isMqttCtl() ? 1 : 0;
     doc["connected"] = mqtt_connected() ? 1 : 0;
 
     esp_err_t ret = sendJsonResponse(req, doc);
@@ -102,6 +103,7 @@ esp_err_t PATCH_mqtt(httpd_req_t *req)
         Config::setMqttSeconds(s);
     }
     if (doc["ha"].is<bool>()) { Config::setMqttHa(doc["ha"].as<bool>()); }
+    if (doc["ctl"].is<bool>()) { Config::setMqttCtl(doc["ctl"].as<bool>()); }
     if (doc["enabled"].is<bool>()) { Config::setMqttEnabled(doc["enabled"].as<bool>()); }
 
     doc.clear();
