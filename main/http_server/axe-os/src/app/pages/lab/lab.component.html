@@ -4,18 +4,18 @@
   <div class="lab-warn" *ngIf="pending && !isRunning">
     <nb-icon icon="alert-triangle-outline"></nb-icon>
     <div>
-      <b>A sweep did not finish.</b> The miner may still be on a test setting. Your starting values were
+      <b>{{ 'LAB.A_SWEEP_DID_NOT_FINISH' | translate }}</b> The miner may still be on a test setting. Your starting values were
       {{ pending.freq }} MHz / {{ pending.volt }} mV.
     </div>
-    <button type="button" class="lab-btn lab-btn--warn" [disabled]="busy" (click)="restoreStart()">Restore them</button>
+    <button type="button" class="lab-btn lab-btn--warn" [disabled]="busy" (click)="restoreStart()">{{ 'LAB.RESTORE_THEM' | translate }}</button>
   </div>
   <div class="lab-warn lab-warn--bad" *ngIf="offline">
-    <nb-icon icon="alert-triangle-outline"></nb-icon><div>The miner is not answering right now.</div>
+    <nb-icon icon="alert-triangle-outline"></nb-icon><div>{{ 'LAB.THE_MINER_IS_NOT_ANSWERING_RIGHT_NOW' | translate }}</div>
   </div>
 
   <!-- live readout -->
   <section class="lab-panel lab-panel--accent">
-    <header class="lab-panel__head"><span>Live efficiency</span><span class="lab-tag">power from the miner's own sensors, no smart plug</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.LIVE_EFFICIENCY' | translate }}</span><span class="lab-tag">power from the miner's own sensors, no smart plug</span></header>
     <div class="lab-live">
       <div class="lab-ring" [ngClass]="jthTone(jth)">
         <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -25,18 +25,18 @@
         <div class="lab-ring__c"><span class="lab-ring__v">{{ jth > 0 ? (jth | number:'1.2-2') : '—' }}</span><span class="lab-ring__u">J/TH</span></div>
       </div>
       <div class="lab-tiles">
-        <div class="lab-tile"><span>Power</span><b>{{ watts | number:'1.1-1' }}<i> W</i></b></div>
-        <div class="lab-tile"><span>Hashrate</span><b>{{ ths | number:'1.2-2' }}<i> TH/s</i></b></div>
-        <div class="lab-tile"><span>ASIC temp</span><b>{{ asic | number:'1.0-1' }}<i> °C</i></b></div>
-        <div class="lab-tile"><span>VR temp</span><b>{{ vr | number:'1.0-1' }}<i> °C</i></b></div>
-        <div class="lab-tile"><span>Rejects</span><b>{{ rejPct | number:'1.2-2' }}<i> %</i></b></div>
-        <div class="lab-tile" title="Errors made inside the ASIC chips. Rises before hashrate drops when voltage is too low."><span>ASIC errors</span><b>{{ hwErr !== undefined ? (hwErr | number:'1.2-2') : '-' }}<i> %</i></b></div>
-        <div class="lab-tile" *ngIf="healthPct > 0" title="Delivered hashrate as a share of the theoretical maximum for this frequency (frequency x cores x chips). Healthy is 95% or more. A low value with no errors can mean the chips are being starved of voltage."><span>Hashrate health</span><b>{{ healthPct | number:'1.0-0' }}<i> %</i></b></div>
-        <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
-        <div class="lab-tile"><span>Energy cost</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
-        <div class="lab-tile" title="Every watt the miner uses ends up as heat in the room"><span>Heat given off</span><b>{{ watts / wallFactor | number:'1.0-0' }}<i> W</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.POWER' | translate }}</span><b>{{ watts | number:'1.1-1' }}<i> W</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.HASHRATE' | translate }}</span><b>{{ ths | number:'1.2-2' }}<i> TH/s</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.ASIC_TEMP' | translate }}</span><b>{{ asic | number:'1.0-1' }}<i> °C</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.VR_TEMP' | translate }}</span><b>{{ vr | number:'1.0-1' }}<i> °C</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.REJECTS' | translate }}</span><b>{{ rejPct | number:'1.2-2' }}<i> %</i></b></div>
+        <div class="lab-tile" title="Errors made inside the ASIC chips. Rises before hashrate drops when voltage is too low."><span>{{ 'LAB.ASIC_ERRORS' | translate }}</span><b>{{ hwErr !== undefined ? (hwErr | number:'1.2-2') : '-' }}<i> %</i></b></div>
+        <div class="lab-tile" *ngIf="healthPct > 0" title="Delivered hashrate as a share of the theoretical maximum for this frequency (frequency x cores x chips). Healthy is 95% or more. A low value with no errors can mean the chips are being starved of voltage."><span>{{ 'LAB.HASHRATE_HEALTH' | translate }}</span><b>{{ healthPct | number:'1.0-0' }}<i> %</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.ENERGY_COST' | translate }}</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.ENERGY_COST' | translate }}</span><b>{{ currency }}{{ costMonth | number:'1.2-2' }}<i> /month</i></b></div>
+        <div class="lab-tile" title="Every watt the miner uses ends up as heat in the room"><span>{{ 'LAB.HEAT_GIVEN_OFF' | translate }}</span><b>{{ watts / wallFactor | number:'1.0-0' }}<i> W</i></b></div>
         <div class="lab-tile" title="Radiators are often rated in BTU per hour. 1 W = 3.412 BTU/h"><span>Same heat as a radiator of</span><b>{{ watts / wallFactor * 3.412 | number:'1.0-0' }}<i> BTU/h</i></b></div>
-        <div class="lab-tile" *ngIf="heatPrice > 0"><span>Net cost after heating</span><b>{{ currency }}{{ costMonth - heatValueMonth | number:'1.2-2' }}<i> /month</i></b></div>
+        <div class="lab-tile" *ngIf="heatPrice > 0"><span>{{ 'LAB.NET_COST_AFTER_HEATING' | translate }}</span><b>{{ currency }}{{ costMonth - heatValueMonth | number:'1.2-2' }}<i> /month</i></b></div>
         <div class="lab-tile lab-tile--in"><span>Your heating cost per kWh of heat</span><b><input type="number" min="0" step="0.01" [ngModel]="heatPrice || null" (ngModelChange)="setHeatPrice($event)" placeholder="0 = ignore" /></b></div>
       </div>
     </div>
@@ -44,17 +44,17 @@
       Running at <b>{{ start?.frequency }} MHz / {{ start?.coreVoltage }} mV</b>
       <span *ngIf="defaults.freq"> · stock is {{ defaults.freq }} MHz / {{ defaults.volt }} mV</span>.
       J/TH uses the board's own power reading, the same figure the miner's screen shows. Money figures assume {{ psuEff }}% PSU efficiency (set on the dashboard).
-      <button type="button" class="lab-link" *ngIf="defaults.freq && !isRunning" (click)="stock()" [disabled]="busy">Back to stock</button>
+      <button type="button" class="lab-link" *ngIf="defaults.freq && !isRunning" (click)="stock()" [disabled]="busy">{{ 'LAB.BACK_TO_STOCK' | translate }}</button>
     </div>
   </section>
   <section class="lab-panel" *ngIf="watts > 0">
-    <header class="lab-panel__head"><span>Power supply</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.POWER_SUPPLY' | translate }}</span></header>
     <div class="lab-tiles">
-      <div class="lab-tile"><span>Board power</span><b>{{ watts | number:'1.1-1' }}<i> W</i></b></div>
+      <div class="lab-tile"><span>{{ 'LAB.BOARD_POWER' | translate }}</span><b>{{ watts | number:'1.1-1' }}<i> W</i></b></div>
       <div class="lab-tile lab-tile--in"><span>PSU rating (W, from label)</span><b><input type="number" min="0" step="1" [ngModel]="psuRated || null" (ngModelChange)="setPsu('psuRated', $event)" placeholder="e.g. 150" /></b></div>
-      <div class="lab-tile" *ngIf="psuRated > 0"><span>PSU load</span><b>{{ psuLoadPct | number:'1.0-0' }}<i> %</i></b></div>
+      <div class="lab-tile" *ngIf="psuRated > 0"><span>{{ 'LAB.PSU_LOAD' | translate }}</span><b>{{ psuLoadPct | number:'1.0-0' }}<i> %</i></b></div>
       <div class="lab-tile lab-tile--in"><span>Wall meter reading (W)</span><b><input type="number" min="0" step="0.1" [ngModel]="psuWall || null" (ngModelChange)="setPsu('psuWall', $event)" placeholder="optional" /></b></div>
-      <div class="lab-tile" *ngIf="psuMeasuredEff"><span>Measured PSU efficiency</span><b>{{ psuMeasuredEff | number:'1.1-1' }}<i> %</i></b></div>
+      <div class="lab-tile" *ngIf="psuMeasuredEff"><span>{{ 'LAB.MEASURED_PSU_EFFICIENCY' | translate }}</span><b>{{ psuMeasuredEff | number:'1.1-1' }}<i> %</i></b></div>
     </div>
     <div class="lab-note" *ngIf="psuRated > 0">{{ psuLoadNote }}</div>
     <div class="lab-note" *ngIf="psuMeasuredEff">
@@ -72,13 +72,13 @@
   <div class="lab-cols">
     <!-- setup -->
     <section class="lab-panel">
-      <header class="lab-panel__head"><span>Sweep setup</span></header>
+      <header class="lab-panel__head"><span>{{ 'LAB.SWEEP_SETUP' | translate }}</span></header>
       <div class="lab-seg">
-        <button type="button" [class.on]="cfg.mode==='voltage'" [disabled]="isRunning" (click)="setMode('voltage')">Lower voltage</button>
-        <button type="button" [class.on]="cfg.mode==='frequency'" [disabled]="isRunning" (click)="setMode('frequency')">Lower frequency</button>
-        <button type="button" [class.on]="cfg.mode==='both'" [disabled]="isRunning" (click)="setMode('both')">Lower both</button>
-        <button type="button" [class.on]="cfg.mode==='map'" [disabled]="isRunning" (click)="setMode('map')">Map</button>
-        <button type="button" [class.on]="cfg.mode==='measure'" [disabled]="isRunning" (click)="setMode('measure')">Measure only</button>
+        <button type="button" [class.on]="cfg.mode==='voltage'" [disabled]="isRunning" (click)="setMode('voltage')">{{ 'LAB.LOWER_VOLTAGE' | translate }}</button>
+        <button type="button" [class.on]="cfg.mode==='frequency'" [disabled]="isRunning" (click)="setMode('frequency')">{{ 'LAB.LOWER_FREQUENCY' | translate }}</button>
+        <button type="button" [class.on]="cfg.mode==='both'" [disabled]="isRunning" (click)="setMode('both')">{{ 'LAB.LOWER_BOTH' | translate }}</button>
+        <button type="button" [class.on]="cfg.mode==='map'" [disabled]="isRunning" (click)="setMode('map')">{{ 'LAB.MAP' | translate }}</button>
+        <button type="button" [class.on]="cfg.mode==='measure'" [disabled]="isRunning" (click)="setMode('measure')">{{ 'LAB.MEASURE_ONLY' | translate }}</button>
       </div>
       <p class="lab-help" *ngIf="cfg.mode==='voltage'">Steps the core voltage down at your current frequency. This is where most of the saving is: same hashrate, less power.</p>
       <p class="lab-help" *ngIf="cfg.mode==='frequency'">Steps the frequency down at your current voltage. Lower clocks can improve J/TH but cost hashrate.</p>
@@ -87,17 +87,17 @@
       <p class="lab-help" *ngIf="cfg.mode==='measure'">Measures only your current settings and logs the result. Nothing is changed.</p>
 
       <div class="lab-form">
-        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">Step (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">{{ 'LAB.STEP_MV' | translate }}
           <select [(ngModel)]="cfg.stepMv" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="5">5</option><option [ngValue]="10">10</option><option [ngValue]="20">20</option></select></label>
-        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">Lowest voltage (mV)
+        <label *ngIf="cfg.mode==='voltage' || cfg.mode==='both' || cfg.mode==='map'">{{ 'LAB.LOWEST_VOLTAGE_MV' | translate }}
           <input type="number" [(ngModel)]="cfg.floorMv" [disabled]="isRunning" (change)="saveCfg()" [min]="start?.absMinCoreVoltage"></label>
-        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">Step (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">{{ 'LAB.STEP_MHZ' | translate }}
           <select [(ngModel)]="cfg.stepMhz" [disabled]="isRunning" (change)="saveCfg()"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label>
-        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">Lowest frequency (MHz)
+        <label *ngIf="cfg.mode==='frequency' || cfg.mode==='both' || cfg.mode==='map'">{{ 'LAB.LOWEST_FREQUENCY_MHZ' | translate }}
           <input type="number" [(ngModel)]="cfg.floorMhz" [disabled]="isRunning" (change)="saveCfg()"></label>
-        <label>Test length
+        <label>{{ 'LAB.TEST_LENGTH' | translate }}
           <select [(ngModel)]="cfg.preset" [disabled]="isRunning" (change)="saveCfg()"><option *ngFor="let k of presetKeys" [ngValue]="k">{{ presets[k].label }}</option></select></label>
-        <label>Stop if ASIC reaches (°C)
+        <label>{{ 'LAB.STOP_IF_ASIC_REACHES_C' | translate }}
           <input type="number" [(ngModel)]="cfg.tempLimit" [disabled]="isRunning" (change)="saveCfg()" min="45" max="75"></label>
       </div>
 
@@ -115,13 +115,13 @@
       <div class="lab-actions">
         <button type="button" class="lab-btn lab-btn--go" *ngIf="!isRunning" [disabled]="!start || offline || busy" (click)="begin()">
           {{ cfg.mode==='measure' ? 'Measure now' : 'Start sweep' }}</button>
-        <button type="button" class="lab-btn lab-btn--stop" *ngIf="isRunning" (click)="end()">Stop and restore</button>
+        <button type="button" class="lab-btn lab-btn--stop" *ngIf="isRunning" (click)="end()">{{ 'LAB.STOP_AND_RESTORE' | translate }}</button>
       </div>
     </section>
 
     <!-- progress -->
     <section class="lab-panel">
-      <header class="lab-panel__head"><span>Progress</span>
+      <header class="lab-panel__head"><span>{{ 'LAB.PROGRESS' | translate }}</span>
         <span class="lab-tag" [ngClass]="{ ok: state.phase==='done', bad: state.phase==='error' || state.phase==='stopped' }">{{ state.phase | uppercase }}</span></header>
       <div class="lab-idle" *ngIf="state.phase==='idle'">No sweep running. Pick a mode and press start.</div>
       <ng-container *ngIf="state.phase!=='idle'">
@@ -130,8 +130,8 @@
         <div class="lab-note" *ngIf="isRunning">{{ state.phase==='settle' ? 'Settling' : 'Measuring' }}: {{ fmtSec(phaseLeft) }} left</div>
         <div class="lab-msg">{{ state.message }}</div>
         <div class="lab-tiles lab-tiles--sm" *ngIf="isRunning && state.live">
-          <div class="lab-tile"><span>Power</span><b>{{ state.live.watts / (psuEff/100) | number:'1.1-1' }}<i> W</i></b></div>
-          <div class="lab-tile"><span>Hashrate</span><b>{{ state.live.ths | number:'1.2-2' }}<i> TH/s</i></b></div>
+          <div class="lab-tile"><span>{{ 'LAB.POWER' | translate }}</span><b>{{ state.live.watts / (psuEff/100) | number:'1.1-1' }}<i> W</i></b></div>
+          <div class="lab-tile"><span>{{ 'LAB.HASHRATE' | translate }}</span><b>{{ state.live.ths | number:'1.2-2' }}<i> TH/s</i></b></div>
           <div class="lab-tile"><span>ASIC</span><b>{{ state.live.temp | number:'1.0-1' }}<i> °C</i></b></div>
         </div>
       </ng-container>
@@ -150,13 +150,13 @@
             <b>{{ currency }}{{ s.perMonth | number:'1.2-2' }}</b> a month at {{ currency }}{{ price }}/kWh</div>
         </ng-container>
         <div class="lab-btnrow">
-          <button type="button" class="lab-link" (click)="saveBestProfile()">Save as profile</button>
-          <button type="button" class="lab-btn lab-btn--go" *ngIf="!isCurrent(b)" [disabled]="isRunning || busy" (click)="apply(b)">Apply this setting</button>
-          <button type="button" class="lab-btn lab-btn--ghost" *ngIf="!isCurrent(b) && !soak.active" [disabled]="isRunning || busy" (click)="applyAndSoak(b)">Apply and watch for 1 hour</button>
+          <button type="button" class="lab-link" (click)="saveBestProfile()">{{ 'LAB.SAVE_AS_PROFILE' | translate }}</button>
+          <button type="button" class="lab-btn lab-btn--go" *ngIf="!isCurrent(b)" [disabled]="isRunning || busy" (click)="apply(b)">{{ 'LAB.APPLY_THIS_SETTING' | translate }}</button>
+          <button type="button" class="lab-btn lab-btn--ghost" *ngIf="!isCurrent(b) && !soak.active" [disabled]="isRunning || busy" (click)="applyAndSoak(b)">{{ 'LAB.APPLY_AND_WATCH_FOR_1_HOUR' | translate }}</button>
         </div>
         <div class="lab-note" *ngIf="soak.active">Watching {{ soak.r?.freq }} MHz / {{ soak.r?.volt }} mV, {{ soakLeft }} min left. {{ soak.msg }}
-          If it keeps misbehaving it puts {{ soak.prev?.freq }} / {{ soak.prev?.volt }} back. Keep this page open. <button type="button" class="lab-link" (click)="stopSoak()">Stop watching</button></div>
-        <div class="lab-note" *ngIf="isCurrent(b)">You are already running this.</div>
+          If it keeps misbehaving it puts {{ soak.prev?.freq }} / {{ soak.prev?.volt }} back. Keep this page open. <button type="button" class="lab-link" (click)="stopSoak()">{{ 'LAB.STOP_WATCHING' | translate }}</button></div>
+        <div class="lab-note" *ngIf="isCurrent(b)">{{ 'LAB.YOU_ARE_ALREADY_RUNNING_THIS' | translate }}</div>
         <div class="lab-note">After applying, leave it 24 hours and check hashrate and rejects before you trust it.</div>
       </div>
     </section>
@@ -164,11 +164,11 @@
 
   <!-- results -->
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Results log</span>
-      <button type="button" class="lab-link" *ngIf="results.length" (click)="exportCsv()">Download CSV</button> <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">Clear log</button></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.RESULTS_LOG' | translate }}</span>
+      <button type="button" class="lab-link" *ngIf="results.length" (click)="exportCsv()">{{ 'LAB.DOWNLOAD_CSV' | translate }}</button> <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">{{ 'LAB.CLEAR_LOG' | translate }}</button></header>
     <div class="lab-idle" *ngIf="!results.length">Nothing logged yet. Every measurement is kept in this browser.</div>
     <div class="lab-table" *ngIf="results.length">
-      <div class="lab-row lab-row--h"><span>When</span><span>Setting</span><span>Power</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>Rejects</span><span>HW err</span><span>Steady</span><span>Result</span><span></span></div>
+      <div class="lab-row lab-row--h"><span>{{ 'LAB.WHEN' | translate }}</span><span>{{ 'LAB.SETTING' | translate }}</span><span>{{ 'LAB.POWER' | translate }}</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>{{ 'LAB.REJECTS' | translate }}</span><span>HW err</span><span>{{ 'LAB.STEADY' | translate }}</span><span>{{ 'LAB.RESULT' | translate }}</span><span></span></div>
       <div class="lab-row" *ngFor="let r of recent" [class.best]="r === best">
         <span class="mute">{{ fmtDate(r.ts) }}</span>
         <span>{{ r.freq }} / {{ r.volt }}</span>
@@ -180,20 +180,20 @@
         <span>{{ r.hwErrPct !== undefined ? (r.hwErrPct | number:'1.1-1') + '%' : '-' }}</span>
         <span [class.bad]="r.cvPct !== undefined && r.cvPct > 5" title="Hashrate spread during the measurement. Under 5% is steady.">{{ r.cvPct !== undefined ? '±' + (r.cvPct | number:'1.1-1') + '%' : '-' }}</span>
         <span class="lab-v" [ngClass]="verdictTone(r.verdict)">{{ verdictText(r.verdict) }}</span>
-        <span><button type="button" class="lab-link" *ngIf="(r.verdict==='ok' || r.verdict==='baseline') && !isCurrent(r)" [disabled]="isRunning || busy" (click)="apply(r)">Apply</button></span>
+        <span><button type="button" class="lab-link" *ngIf="(r.verdict==='ok' || r.verdict==='baseline') && !isCurrent(r)" [disabled]="isRunning || busy" (click)="apply(r)">{{ 'LAB.APPLY' | translate }}</button></span>
       </div>
     </div>
   </section>
 
   <section class="lab-panel" *ngIf="quickPresets.length">
-    <header class="lab-panel__head"><span>Quick presets</span><span class="lab-tag">from your own sweep results</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.QUICK_PRESETS' | translate }}</span><span class="lab-tag">from your own sweep results</span></header>
     <div class="lab-tiles">
       <div class="lab-tile" *ngFor="let p of quickPresets">
         <span>{{ p.name }}</span>
         <b>{{ p.r.freq }}<i> MHz</i> / {{ p.r.volt }}<i> mV</i></b>
         <span>{{ p.r.ths | number:'1.2-2' }} TH/s &middot; {{ p.r.watts | number:'1.0-0' }} W &middot; {{ jthOf(p.r) | number:'1.1-1' }} J/TH</span>
         <small>{{ p.why }}</small>
-        <button type="button" class="lab-link" [disabled]="isRunning || busy" (click)="applyPreset(p)">Apply</button>
+        <button type="button" class="lab-link" [disabled]="isRunning || busy" (click)="applyPreset(p)">{{ 'LAB.APPLY' | translate }}</button>
       </div>
     </div>
   </section>
@@ -201,48 +201,48 @@
   <!-- profiles + eco window -->
   <div class="lab-cols">
     <section class="lab-panel">
-      <header class="lab-panel__head"><span>Saved profiles</span><span class="lab-tag">kept in this browser</span></header>
+      <header class="lab-panel__head"><span>{{ 'LAB.SAVED_PROFILES' | translate }}</span><span class="lab-tag">kept in this browser</span></header>
       <div class="lab-idle" *ngIf="!profiles.length">No profiles yet. Save your current setting, or save the best result from a sweep.</div>
       <div class="lab-prof" *ngFor="let p of profiles; let i = index" [class.on]="isActiveProfile(p)">
         <div><b>{{ p.name }}</b><div class="lab-note">{{ p.freq }} MHz / {{ p.volt }} mV</div></div>
         <div class="lab-prof__act">
           <span class="lab-tag ok" *ngIf="isActiveProfile(p)">ACTIVE</span>
-          <button type="button" class="lab-link" *ngIf="!isActiveProfile(p)" [disabled]="isRunning || busy" (click)="applyProfile(p)">Apply</button>
-          <button type="button" class="lab-link" (click)="removeProfile(i)">Delete</button>
+          <button type="button" class="lab-link" *ngIf="!isActiveProfile(p)" [disabled]="isRunning || busy" (click)="applyProfile(p)">{{ 'LAB.APPLY' | translate }}</button>
+          <button type="button" class="lab-link" (click)="removeProfile(i)">{{ 'LAB.DELETE' | translate }}</button>
         </div>
       </div>
       <div class="lab-prof-add">
         <input type="text" maxlength="20" placeholder="Name, e.g. Eco" [(ngModel)]="newName" />
-        <button type="button" class="lab-btn" [disabled]="!start" (click)="saveCurrentProfile()">Save current setting</button>
+        <button type="button" class="lab-btn" [disabled]="!start" (click)="saveCurrentProfile()">{{ 'LAB.SAVE_CURRENT_SETTING' | translate }}</button>
       </div>
     </section>
 
     <section class="lab-panel">
-      <header class="lab-panel__head"><span>Eco window</span><span class="lab-tag" [class.ok]="eco.active">{{ eco.active ? 'ACTIVE NOW' : 'runs on the miner' }}</span></header>
+      <header class="lab-panel__head"><span>{{ 'LAB.ECO_WINDOW' | translate }}</span><span class="lab-tag" [class.ok]="eco.active">{{ eco.active ? 'ACTIVE NOW' : 'runs on the miner' }}</span></header>
       <p class="lab-help">Run a lower setting during set hours, such as when electricity is dearest, then return to your normal setting by itself. It keeps working with this page closed. Needs the miner clock to be set.</p>
-      <label class="lab-check-line"><input type="checkbox" [(ngModel)]="eco.enabled" /> Use the eco window</label>
+      <label class="lab-check-line"><input type="checkbox" [(ngModel)]="eco.enabled" /> {{ 'LAB.USE_THE_ECO_WINDOW' | translate }}</label>
       <div class="lab-form">
-        <label>From <input type="time" [(ngModel)]="eco.start" /></label>
-        <label>Until <input type="time" [(ngModel)]="eco.end" /></label>
+        <label>{{ 'LAB.FROM' | translate }} <input type="time" [(ngModel)]="eco.start" /></label>
+        <label>{{ 'LAB.UNTIL' | translate }} <input type="time" [(ngModel)]="eco.end" /></label>
         <label class="lab-span">Setting inside the window
           <select [ngModel]="eco.idx" (ngModelChange)="pickEco($event)">
-            <option [ngValue]="-1" disabled>Pick a saved profile</option>
+            <option [ngValue]="-1" disabled>{{ 'LAB.PICK_A_SAVED_PROFILE' | translate }}</option>
             <option *ngFor="let p of profiles; let i = index" [ngValue]="i">{{ p.name }} ({{ p.freq }} / {{ p.volt }})</option>
           </select>
         </label>
       </div>
-      <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveEco()">Save eco window</button>
+      <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveEco()">{{ 'LAB.SAVE_ECO_WINDOW' | translate }}</button>
       <div class="lab-note">While it is active, changes you make by hand are put back to your normal setting when the window ends.</div>
     </section>
   </div>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Odds and lifetime</span><span class="lab-tag">solo mining</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.ODDS_AND_LIFETIME' | translate }}</span><span class="lab-tag">solo mining</span></header>
     <p class="lab-help" *ngIf="netDiff > 0">Mining alone is a lottery. At your current hashrate the chance of finding a whole block is tiny, and every share you send is still a ticket. This is the honest arithmetic.</p>
     <div class="lab-tiles" *ngIf="netDiff > 0">
-      <div class="lab-tile"><span>Chance per day</span><b>1 in {{ oddsDay }}</b></div>
-      <div class="lab-tile"><span>Chance per year</span><b>1 in {{ oddsYear }}</b></div>
-      <div class="lab-tile"><span>Average wait</span><b>{{ yearsToBlock }}<i> years</i></b></div>
+      <div class="lab-tile"><span>{{ 'LAB.CHANCE_PER_DAY' | translate }}</span><b>1 in {{ oddsDay }}</b></div>
+      <div class="lab-tile"><span>{{ 'LAB.CHANCE_PER_YEAR' | translate }}</span><b>1 in {{ oddsYear }}</b></div>
+      <div class="lab-tile"><span>{{ 'LAB.AVERAGE_WAIT' | translate }}</span><b>{{ yearsToBlock }}<i> years</i></b></div>
       <div class="lab-tile" title="Your best share ever as a percentage of what a block needs."><span>Best share vs block</span><b>{{ bestVsNetwork | number:'1.4-4' }}<i> %</i></b></div>
     </div>
     <div class="lab-jackpot" *ngIf="netDiff > 0 && bestDiffNow > 0" title="Log scale from the pool's share difficulty up to the difficulty of a whole block">
@@ -252,68 +252,68 @@
     <ng-container *ngIf="(prefs.prefs$ | async)?.market; else marketOff">
       <div class="lab-tiles" *ngIf="btcPrice > 0 || (market.retarget$ | async)">
         <div class="lab-tile" *ngIf="btcPrice > 0" title="Average expected return per day: your chance of a block each day times the block reward, at today's price. It is an average over a very long time, not what you will see in practice."><span>Expected return per day</span><b>{{ fiat.symbol }}{{ expectedReturnDay | number:'1.4-4' }}</b></div>
-        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0"><span>Electricity per day</span><b>{{ currency }}{{ costDay | number:'1.2-2' }}</b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0"><span>{{ 'LAB.ELECTRICITY_PER_DAY' | translate }}</span><b>{{ currency }}{{ costDay | number:'1.2-2' }}</b></div>
         <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0" title="Expected return as a percentage of what the electricity costs"><span>Return vs cost</span><b>{{ returnVsCostPct | number:'1.4-4' }}<i> %</i></b></div>
-        <div class="lab-tile" *ngIf="btcPrice > 0"><span>Bitcoin price</span><b>{{ fiat.symbol }}{{ btcPrice | number:'1.0-0' }}</b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0"><span>{{ 'LAB.BITCOIN_PRICE' | translate }}</span><b>{{ fiat.symbol }}{{ btcPrice | number:'1.0-0' }}</b></div>
         <ng-container *ngIf="market.retarget$ | async as rt">
-          <div class="lab-tile"><span>Next difficulty change</span><b>{{ rt.difficultyChange > 0 ? '+' : '' }}{{ rt.difficultyChange | number:'1.1-1' }}<i> %</i></b></div>
-          <div class="lab-tile"><span>Retarget in</span><b>{{ retargetText(rt.remainingTime) }}</b></div>
+          <div class="lab-tile"><span>{{ 'LAB.NEXT_DIFFICULTY_CHANGE' | translate }}</span><b>{{ rt.difficultyChange > 0 ? '+' : '' }}{{ rt.difficultyChange | number:'1.1-1' }}<i> %</i></b></div>
+          <div class="lab-tile"><span>{{ 'LAB.RETARGET_IN' | translate }}</span><b>{{ retargetText(rt.remainingTime) }}</b></div>
         </ng-container>
       </div>
       <div class="lab-note" *ngIf="market.failed$ | async">Could not reach the market data service from this browser.</div>
     </ng-container>
     <ng-template #marketOff><div class="lab-note">Price, expected return and the difficulty countdown are off. Turn them on under Settings &rarr; Display and notifications.</div></ng-template>
     <div class="lab-tiles" *ngIf="(dash?.system?.lifetimeUptime || 0) > 0">
-      <div class="lab-tile"><span>Total running time</span><b>{{ lifeDays | number:'1.1-1' }}<i> days</i></b></div>
+      <div class="lab-tile"><span>{{ 'LAB.TOTAL_RUNNING_TIME' | translate }}</span><b>{{ lifeDays | number:'1.1-1' }}<i> days</i></b></div>
       <div class="lab-tile"><span>Shares accepted, ever</span><b>{{ (dash?.system?.lifetimeShares || 0) | number:'1.0-0' }}</b></div>
-      <div class="lab-tile"><span>Energy used, ever</span><b>{{ lifeKwh | number:'1.1-1' }}<i> kWh</i></b></div>
-      <div class="lab-tile"><span>Electricity cost, ever</span><b>{{ currency }}{{ lifeCost | number:'1.2-2' }}</b></div>
+      <div class="lab-tile"><span>{{ 'LAB.ENERGY_USED_EVER' | translate }}</span><b>{{ lifeKwh | number:'1.1-1' }}<i> kWh</i></b></div>
+      <div class="lab-tile"><span>{{ 'LAB.ELECTRICITY_COST_EVER' | translate }}</span><b>{{ currency }}{{ lifeCost | number:'1.2-2' }}</b></div>
     </div>
     <div class="lab-note" *ngIf="!((dash?.system?.lifetimeUptime || 0) > 0)">Lifetime totals start counting from this firmware and appear after the first 30 minutes.</div>
   </section>
 
   <section class="lab-panel" *ngIf="setup.ready && setupDone < 5">
-    <header class="lab-panel__head"><span>Setup checklist</span><span class="lab-tag">{{ setupDone }} of 5 done</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.SETUP_CHECKLIST' | translate }}</span><span class="lab-tag">{{ setupDone }} of 5 done</span></header>
     <ul class="lab-checklist">
-      <li><span>{{ setup.pool ? '\u2705' : '\u2B1C' }}</span> Mining pool connected <a *ngIf="!setup.pool" routerLink="/settings">Fix</a></li>
+      <li><span>{{ setup.pool ? '\u2705' : '\u2B1C' }}</span> {{ 'LAB.MINING_POOL_CONNECTED' | translate }} <a *ngIf="!setup.pool" routerLink="/settings">Fix</a></li>
       <li><span>{{ setup.tz ? '\u2705' : '\u2B1C' }}</span> Miner timezone matches yours (schedules and the daily log depend on it) <a *ngIf="!setup.tz" routerLink="/settings">Fix</a></li>
       <li><span>{{ setup.otp ? '\u2705' : '\u2B1C' }}</span> One-time-code login on (otherwise anyone on your Wi-Fi can change settings) <a *ngIf="!setup.otp" routerLink="/security">Set up</a></li>
-      <li><span>{{ setup.backup ? '\u2705' : '\u2B1C' }}</span> Settings backup downloaded in the last 30 days <a *ngIf="!setup.backup" routerLink="/settings">Download</a></li>
+      <li><span>{{ setup.backup ? '\u2705' : '\u2B1C' }}</span> Settings backup downloaded in the last 30 days <a *ngIf="!setup.backup" routerLink="/settings">{{ 'LAB.DOWNLOAD' | translate }}</a></li>
       <li><span>{{ setup.alerts ? '\u2705' : '\u2B1C' }}</span> Alerts set up (Discord, ntfy or another webhook) <a *ngIf="!setup.alerts" routerLink="/alert">Set up</a></li>
     </ul>
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Mining control and solo odds</span><span class="lab-tag" *ngIf="live">{{ live.shutdown ? 'paused' : 'mining' }}</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.MINING_CONTROL_AND_SOLO_ODDS' | translate }}</span><span class="lab-tag" *ngIf="live">{{ live.shutdown ? 'paused' : 'mining' }}</span></header>
     <p class="lab-help">Pause switches the ASICs off (the miner stays online); Resume restarts the miner. Odds are plain maths from your 10-minute hashrate and the network difficulty reported by your pool. It is a lottery: the odds do not improve with time already spent.</p>
     <ng-container *ngIf="live && live.netDiff > 0 && live.ghs > 0; else oddsNone">
       <div class="lab-tiles">
         <div class="lab-tile"><span>Per day</span><b>{{ fmtOdds(oddsOver(1)) }}</b></div>
         <div class="lab-tile"><span>Per year</span><b>{{ fmtOdds(oddsOver(365)) }}</b></div>
-        <div class="lab-tile"><span>Expected wait</span><b>{{ expectedYears | number:'1.0-0' }}<i> years</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.EXPECTED_WAIT' | translate }}</span><b>{{ expectedYears | number:'1.0-0' }}<i> years</i></b></div>
       </div>
     </ng-container>
     <ng-template #oddsNone><div class="lab-note">Odds need a running miner and a pool that reports the network difficulty.</div></ng-template>
     <div class="lab-btnrow">
       <button class="lab-btn" [disabled]="!live || pauseBusy || lab.running" (click)="pauseResume()">{{ live?.shutdown ? 'Resume mining' : 'Pause mining' }}</button>
-      <button class="lab-btn lab-btn--ghost" (click)="loadLive()">Refresh</button>
+      <button class="lab-btn lab-btn--ghost" (click)="loadLive()">{{ 'LAB.REFRESH' | translate }}</button>
     </div>
     <p class="lab-help"><b>Power cap:</b> if board power stays above this many watts, the miner steps its frequency down to the next lower supported value. It never raises it again by itself. 0 = off.<br><b>Auto-tune:</b> after 30 minutes of running, lowers the core voltage 10 mV at a time (never more than 100 mV under the board default), watching each step for 10 minutes. If errors or rejects rise it goes back to the last stable value and stops. It only lowers voltage, so it cannot add heat. Changes show in the Events list.</p>
     <div class="lab-btnrow">
-      <label>Power cap (W) <input type="number" min="0" max="300" [(ngModel)]="capW" style="width:5rem"></label>
-      <label><input type="checkbox" [(ngModel)]="autoTune"> Auto-tune voltage</label>
+      <label>{{ 'LAB.POWER_CAP_W' | translate }} <input type="number" min="0" max="300" [(ngModel)]="capW" style="width:5rem"></label>
+      <label><input type="checkbox" [(ngModel)]="autoTune"> {{ 'LAB.AUTO_TUNE_VOLTAGE' | translate }}</label>
     </div>
     <p class="lab-help"><b>Heat budget by time of day:</b> a second power cap that applies only between two times, like a heating thermostat (for example 60 W overnight, none in the evening). Inside the window it replaces the cap above. When the limit is lifted or the power drops well below it, the miner steps its frequency back up, never past what it ran at before. Needs the clock set. 0 = off.</p>
     <div class="lab-btnrow">
-      <label>Window cap (W) <input type="number" min="0" max="300" [(ngModel)]="capWinW" style="width:5rem"></label>
+      <label>{{ 'LAB.WINDOW_CAP_W' | translate }} <input type="number" min="0" max="300" [(ngModel)]="capWinW" style="width:5rem"></label>
       <label>from <input type="time" [(ngModel)]="capWinStart"></label>
       <label>to <input type="time" [(ngModel)]="capWinEnd"></label>
-      <button class="lab-btn" [disabled]="guardBusy || lab.running" (click)="saveGuards()">Save</button>
+      <button class="lab-btn" [disabled]="guardBusy || lab.running" (click)="saveGuards()">{{ 'LAB.SAVE' | translate }}</button>
     </div>
   </section>
 
   <section class="lab-panel" *ngIf="trace.length >= 2">
-    <header class="lab-panel__head"><span>Live trace</span><span class="lab-tag">while this page is open</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.LIVE_TRACE' | translate }}</span><span class="lab-tag">while this page is open</span></header>
     <div class="lab-spark">
       <small>Hashrate, power and ASIC temperature on one chart, each scaled to its own range (last {{ trace.length * 5 / 60 | number:'1.0-0' }} min)</small>
       <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Hashrate, power and temperature">
@@ -326,7 +326,7 @@
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Long-term history</span><span class="lab-tag">kept in this browser</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.LONG_TERM_HISTORY' | translate }}</span><span class="lab-tag">kept in this browser</span></header>
     <p class="lab-help">One reading a minute for up to 31 days. It only records while a miner tab is open, so gaps are normal; for always-on history use InfluxDB. Nothing leaves your browser.</p>
     <div class="lab-actions" style="margin-top:.2rem">
       <button type="button" class="lab-btn" [class.lab-btn--go]="histDays===1" (click)="loadHist(1)">24 h</button>
@@ -346,15 +346,15 @@
         <small>{{ histInfo.n | number }} readings, {{ histInfo.covered }}% of this period recorded</small>
       </div>
       <div class="lab-actions">
-        <button type="button" class="lab-btn" (click)="exportHist()">Download CSV</button>
-        <button type="button" class="lab-btn" (click)="clearHist()">Clear</button>
+        <button type="button" class="lab-btn" (click)="exportHist()">{{ 'LAB.DOWNLOAD_CSV' | translate }}</button>
+        <button type="button" class="lab-btn" (click)="clearHist()">{{ 'LAB.CLEAR' | translate }}</button>
       </div>
     </ng-container>
     <ng-template #noHist><p class="lab-help">Not enough history yet. Leave this page or the dashboard open for a few minutes and it fills in.</p></ng-template>
   </section>
 
   <section class="lab-panel" *ngIf="chipCells.length > 1">
-    <header class="lab-panel__head"><span>Chip check</span><span class="lab-tag">live</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.CHIP_CHECK' | translate }}</span><span class="lab-tag">live</span></header>
     <p class="lab-help">Each square is one ASIC. A red outline means its hardware errors are far above the others, which is the pattern worth reseating or re-pasting that chip for.</p>
     <div class="lab-tiles">
       <div class="lab-tile" *ngFor="let c of chipCells" [style.outline]="c.bad ? '2px solid #ff6b6b' : 'none'">
@@ -365,12 +365,12 @@
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Pool connection quality</span><span class="lab-tag">while this page is open</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.POOL_CONNECTION_QUALITY' | translate }}</span><span class="lab-tag">while this page is open</span></header>
     <ng-container *ngIf="health.pingHist.length >= 2; else pingNone">
       <div class="lab-tiles">
-        <div class="lab-tile"><span>Now</span><b>{{ pingNow }}<i> ms</i></b></div>
-        <div class="lab-tile"><span>Worst seen</span><b>{{ pingMax }}<i> ms</i></b></div>
-        <div class="lab-tile"><span>Packet loss</span><b>{{ health.pingLoss | number:'1.0-2' }}<i> %</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.NOW' | translate }}</span><b>{{ pingNow }}<i> ms</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.WORST_SEEN' | translate }}</span><b>{{ pingMax }}<i> ms</i></b></div>
+        <div class="lab-tile"><span>{{ 'LAB.PACKET_LOSS' | translate }}</span><b>{{ health.pingLoss | number:'1.0-2' }}<i> %</i></b></div>
       </div>
       <div class="lab-spark"><small>Round trip to the active pool, last {{ health.pingHist.length / 2 | number:'1.0-0' }} minutes (a drop to zero means disconnected)</small>
         <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Pool round trip time"><polyline [attr.points]="pingPoints()" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg>
@@ -380,11 +380,11 @@
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Long-term trend</span><span class="lab-tag">kept on the miner</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.LONG_TERM_TREND' | translate }}</span><span class="lab-tag">kept on the miner</span></header>
     <p class="lab-help">One line per day for up to 90 days, so slow changes show up: dust, drying paste, a tiring fan. Efficiency creeping up (worse) over weeks usually means cleaning or re-pasting is due.</p>
     <ng-container *ngIf="daily.length >= 2; else dailyNone">
       <div class="lab-tiles">
-        <div class="lab-tile"><span>Days on record</span><b>{{ daily.length }}</b></div>
+        <div class="lab-tile"><span>{{ 'LAB.DAYS_ON_RECORD' | translate }}</span><b>{{ daily.length }}</b></div>
         <div class="lab-tile"><span>Energy in that time</span><b>{{ dailyKwh | number:'1.0-0' }}<i> kWh</i></b></div>
         <div class="lab-tile" *ngIf="dailyTrend as tr"><span>Efficiency, latest week vs first</span><b [style.color]="tr.jthPct > 3 ? '#ff6b6b' : 'inherit'">{{ tr.jthPct > 0 ? '+' : '' }}{{ tr.jthPct | number:'1.1-1' }}%</b></div>
         <div class="lab-tile" *ngIf="dailyTrend as tr"><span>Hashrate, latest week vs first</span><b>{{ tr.hrPct > 0 ? '+' : '' }}{{ tr.hrPct | number:'1.1-1' }}%</b></div>
@@ -396,46 +396,46 @@
       <small class="lab-note" *ngIf="marks.length">Dashed lines mark settings you saved from this browser (hover for details).</small>
     </ng-container>
     <ng-template #dailyNone><div class="lab-note">{{ dailyFailed ? 'The long-term log needs the matching firmware.' : 'The log starts filling after the first full day of running with a synced clock. Check back tomorrow.' }}</div></ng-template>
-    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">Refresh</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">Download CSV</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="printReport()">Print report</button></div>
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">{{ 'LAB.REFRESH' | translate }}</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">{{ 'LAB.DOWNLOAD_CSV' | translate }}</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="printReport()">{{ 'LAB.PRINT_REPORT' | translate }}</button></div>
   </section>
 
   <section class="lab-panel">
     <details>
-      <summary class="lab-panel__head"><span>What do these numbers mean?</span></summary>
+      <summary class="lab-panel__head"><span>{{ 'LAB.WHAT_DO_THESE_NUMBERS_MEAN' | translate }}</span></summary>
       <dl class="lab-glossary">
         <dt>Hashrate (GH/s, TH/s)</dt><dd>How many guesses per second the chips make. The 10-minute figure is steadier than the 1-minute one.</dd>
         <dt>Efficiency (J/TH)</dt><dd>Energy used per trillion guesses. Lower is better.</dd>
-        <dt>Hardware errors</dt><dd>Results the chip got wrong. A little (under 1%) is normal; a lot, or one chip far above the others, points to heat, voltage or a poorly seated heatsink.</dd>
-        <dt>Rejected shares</dt><dd>Work the pool refused, usually because it was late or stale. Near 0% is healthy; over 2% suggests network trouble.</dd>
-        <dt>Best difficulty</dt><dd>The luckiest single result so far. It is just luck, not a measure of speed.</dd>
+        <dt>{{ 'LAB.HARDWARE_ERRORS' | translate }}</dt><dd>Results the chip got wrong. A little (under 1%) is normal; a lot, or one chip far above the others, points to heat, voltage or a poorly seated heatsink.</dd>
+        <dt>{{ 'LAB.REJECTED_SHARES' | translate }}</dt><dd>Work the pool refused, usually because it was late or stale. Near 0% is healthy; over 2% suggests network trouble.</dd>
+        <dt>{{ 'LAB.BEST_DIFFICULTY' | translate }}</dt><dd>The luckiest single result so far. It is just luck, not a measure of speed.</dd>
         <dt>Core voltage and frequency</dt><dd>Higher frequency means more hashrate and more heat. Lower voltage saves power but too low causes errors.</dd>
-        <dt>Health score</dt><dd>A 0 to 100 summary. Hover it in the top bar to see what took points off.</dd>
-        <dt>Safe mode</dt><dd>After three crashes in a row the miner skips optional features so it can stay up. Power-cycling it clears the mode.</dd>
+        <dt>{{ 'LAB.HEALTH_SCORE' | translate }}</dt><dd>A 0 to 100 summary. Hover it in the top bar to see what took points off.</dd>
+        <dt>{{ 'LAB.SAFE_MODE' | translate }}</dt><dd>After three crashes in a row the miner skips optional features so it can stay up. Power-cycling it clears the mode.</dd>
       </dl>
     </details>
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Events</span><span class="lab-tag">kept on the miner</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.EVENTS' | translate }}</span><span class="lab-tag">kept on the miner</span></header>
     <div class="lab-note" *ngIf="dash?.system?.safeMode" style="color:#ff6b6b;">Safe mode: the miner crashed several times in a row after starting, so the event log, lifetime counters and health alerts are switched off. Mining and this page work normally. Unplug the power for a few seconds to leave safe mode.</div>
     <p class="lab-help">Restarts (with the reason), new best shares and health alerts, newest first. This survives reboots, so you can see what happened while you were away.</p>
     <ul class="lab-events" *ngIf="events.length">
       <li *ngFor="let e of events"><span class="lab-events__icon">{{ eventIcon(e.type) }}</span><span class="lab-events__text">{{ e.text }}</span><span class="lab-events__when">{{ eventWhen(e) }}</span></li>
     </ul>
-    <div class="lab-note" *ngIf="!events.length && !eventsFailed">Nothing logged yet.</div>
+    <div class="lab-note" *ngIf="!events.length && !eventsFailed">{{ 'LAB.NOTHING_LOGGED_YET' | translate }}</div>
     <div class="lab-note" *ngIf="eventsFailed">The event log needs the matching firmware.</div>
-    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadEvents()">Refresh</button></div>
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadEvents()">{{ 'LAB.REFRESH' | translate }}</button></div>
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Tariff</span><span class="lab-tag">this browser</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.TARIFF' | translate }}</span><span class="lab-tag">this browser</span></header>
     <p class="lab-help">For a cheap-rate overnight or time-of-use tariff. Your normal price per kWh is the one set above; add the cheap rate and its hours here. The figures below combine it with your eco window to show what a real day costs. A flat-rate tariff needs none of this. Tariffs with more than one cheap band (such as E.ON Next Smart Saver) are not covered yet.</p>
     <label class="lab-check-line"><input type="checkbox" [(ngModel)]="tariff.on" (ngModelChange)="saveTariff()" /> I have a cheaper rate at set hours</label>
     <div class="lab-form" *ngIf="tariff.on">
-      <label>Quick fill the hours <select (change)="pickTariffPreset($event)"><option value="-1">Choose a tariff...</option><option *ngFor="let t of tariffPresets; let i = index" [value]="i">{{ t.name }}</option></select></label>
+      <label>Quick fill the hours <select (change)="pickTariffPreset($event)"><option value="-1">{{ 'LAB.CHOOSE_A_TARIFF' | translate }}</option><option *ngFor="let t of tariffPresets; let i = index" [value]="i">{{ t.name }}</option></select></label>
       <label>Cheap rate ({{ currency }}/kWh) <input type="number" min="0" step="0.01" [(ngModel)]="tariff.offPrice" (ngModelChange)="saveTariff()" /></label>
-      <label>From <input type="time" [(ngModel)]="tariff.start" (ngModelChange)="saveTariff()" /></label>
-      <label>Until <input type="time" [(ngModel)]="tariff.end" (ngModelChange)="saveTariff()" /></label>
+      <label>{{ 'LAB.FROM' | translate }} <input type="time" [(ngModel)]="tariff.start" (ngModelChange)="saveTariff()" /></label>
+      <label>{{ 'LAB.UNTIL' | translate }} <input type="time" [(ngModel)]="tariff.end" (ngModelChange)="saveTariff()" /></label>
     </div>
     <div class="lab-tiles" *ngIf="scheduleActive && watts > 0">
       <div class="lab-tile"><span>One day, flat price</span><b>{{ currency }}{{ costDay | number:'1.2-2' }}</b></div>
@@ -446,51 +446,51 @@
   </section>
 
   <section class="lab-panel" id="maintenance">
-    <header class="lab-panel__head"><span>Maintenance guide and schedule</span><span class="lab-tag">kept in this browser</span></header>
-    <p class="lab-help">A short routine keeps a miner efficient and quiet. For the full picture see the <a href="#/pages/guide">Care guide</a>. The days are cautious defaults: change them to suit your room. Press Done after each job. Overdue jobs show a chip in the top bar.</p>
+    <header class="lab-panel__head"><span>{{ 'LAB.MAINTENANCE_GUIDE_AND_SCHEDULE' | translate }}</span><span class="lab-tag">kept in this browser</span></header>
+    <p class="lab-help">A short routine keeps a miner efficient and quiet. For the full picture see the <a href="#/pages/guide">{{ 'LAB.CARE_GUIDE' | translate }}</a>. The days are cautious defaults: change them to suit your room. Press Done after each job. Overdue jobs show a chip in the top bar.</p>
     <div class="lab-maint" *ngFor="let t of maintTasks">
       <div class="lab-maint__row">
         <div class="lab-maint__name"><b>{{ t.name }}</b><small>Last done: {{ maintLast(t) }}</small></div>
         <span class="lab-tag" [class.bad]="maintLeft(t) < 0" [class.ok]="maintLeft(t) > 7">{{ maintText(t) }}</span>
         <label class="lab-maint__every">every <input type="number" min="1" max="1000" [value]="maintEvery(t)" (change)="maintSetDays(t, $event)" [attr.aria-label]="'Days between jobs: ' + t.name"> days</label>
-        <button class="lab-btn lab-btn--ghost" (click)="maintDone(t)">Done</button>
+        <button class="lab-btn lab-btn--ghost" (click)="maintDone(t)">{{ 'LAB.DONE' | translate }}</button>
       </div>
       <details><summary>How</summary><p class="lab-help">{{ t.why }}</p><ol><li *ngFor="let h of t.how">{{ h }}</li></ol></details>
     </div>
     <p class="lab-note">Thermal paste: choose a non-conductive, non-curing paste (for example Arctic MX-6 or Noctua NT-H2). Avoid liquid metal and conductive pastes. Some makers use a phase-change pad (PTM7950) instead for longer life. Power off before opening the miner.</p>
   </section>
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Octopus Agile prices</span><span class="lab-tag">UK, optional</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.OCTOPUS_AGILE_PRICES' | translate }}</span><span class="lab-tag">UK, optional</span></header>
     <p class="lab-help">For Octopus Agile customers. Pressing the button makes this browser ask api.octopus.energy for the public half-hourly prices of the next 24 hours. Nothing is sent from the miner and no account or key is needed. Prices include VAT.</p>
     <div class="lab-form">
-      <label>Your region <select [ngModel]="agileRegion" (ngModelChange)="setAgileRegion($event)"><option *ngFor="let r of agileRegions" [value]="r.code">{{ r.name }}</option></select></label>
+      <label>{{ 'LAB.YOUR_REGION' | translate }} <select [ngModel]="agileRegion" (ngModelChange)="setAgileRegion($event)"><option *ngFor="let r of agileRegions" [value]="r.code">{{ r.name }}</option></select></label>
     </div>
-    <div class="lab-btnrow"><button class="lab-btn" (click)="fetchAgile()">Get prices</button></div>
+    <div class="lab-btnrow"><button class="lab-btn" (click)="fetchAgile()">{{ 'LAB.GET_PRICES' | translate }}</button></div>
     <div class="lab-note" *ngIf="agileStatus" role="status">{{ agileStatus }}</div>
     <div class="lab-tiles" *ngIf="agile">
-      <div class="lab-tile"><span>Price now</span><b>{{ agile.now | number:'1.1-1' }}<i> p/kWh</i></b></div>
-      <div class="lab-tile"><span>Average, next 24 h</span><b>{{ agile.avg24 | number:'1.1-1' }}<i> p/kWh</i></b></div>
-      <div class="lab-tile" *ngIf="agile.best"><span>Cheapest 3 hours start</span><b>{{ agile.best.from | date:'EEE HH:mm' }}</b></div>
-      <div class="lab-tile" *ngIf="agile.best"><span>Cheapest 3 hours average</span><b>{{ agile.best.avg | number:'1.1-1' }}<i> p/kWh</i></b></div>
-      <div class="lab-tile" *ngIf="watts > 0"><span>Miner cost per hour now</span><b>{{ currency }}{{ agile.hourCostNow | number:'1.3-3' }}</b></div>
+      <div class="lab-tile"><span>{{ 'LAB.PRICE_NOW' | translate }}</span><b>{{ agile.now | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile"><span>{{ 'LAB.AVERAGE_NEXT_24_H' | translate }}</span><b>{{ agile.avg24 | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile" *ngIf="agile.best"><span>{{ 'LAB.CHEAPEST_3_HOURS_START' | translate }}</span><b>{{ agile.best.from | date:'EEE HH:mm' }}</b></div>
+      <div class="lab-tile" *ngIf="agile.best"><span>{{ 'LAB.CHEAPEST_3_HOURS_AVERAGE' | translate }}</span><b>{{ agile.best.avg | number:'1.1-1' }}<i> p/kWh</i></b></div>
+      <div class="lab-tile" *ngIf="watts > 0"><span>{{ 'LAB.MINER_COST_PER_HOUR_NOW' | translate }}</span><b>{{ currency }}{{ agile.hourCostNow | number:'1.3-3' }}</b></div>
     </div>
   </section>
 
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Quiet hours</span><span class="lab-tag">runs on the miner</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.QUIET_HOURS' | translate }}</span><span class="lab-tag">runs on the miner</span></header>
     <p class="lab-help">Limit the fan speed during set hours, such as overnight. The limit lifts by itself if the chip or regulator gets within 8 degrees of the overheat limit, so it cannot cook the board. A lower fan means a warmer chip, so watch the temperature the first night.</p>
-    <label class="lab-check-line"><input type="checkbox" [(ngModel)]="quiet.enabled" /> Limit the fans during these hours</label>
+    <label class="lab-check-line"><input type="checkbox" [(ngModel)]="quiet.enabled" /> {{ 'LAB.LIMIT_THE_FANS_DURING_THESE_HOURS' | translate }}</label>
     <div class="lab-form">
-      <label>From <input type="time" [(ngModel)]="quiet.start" /></label>
-      <label>Until <input type="time" [(ngModel)]="quiet.end" /></label>
-      <label>Fan limit (%) <input type="number" min="20" max="100" step="5" [(ngModel)]="quiet.max" /></label>
+      <label>{{ 'LAB.FROM' | translate }} <input type="time" [(ngModel)]="quiet.start" /></label>
+      <label>{{ 'LAB.UNTIL' | translate }} <input type="time" [(ngModel)]="quiet.end" /></label>
+      <label>{{ 'LAB.FAN_LIMIT' | translate }} <input type="number" min="20" max="100" step="5" [(ngModel)]="quiet.max" /></label>
     </div>
-    <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveQuiet()">Save quiet hours</button>
+    <button type="button" class="lab-btn lab-btn--go" [disabled]="busy" (click)="saveQuiet()">{{ 'LAB.SAVE_QUIET_HOURS' | translate }}</button>
   </section>
 
   <!-- tune-up checklist -->
   <section class="lab-panel">
-    <header class="lab-panel__head"><span>Tune-up checklist</span><span class="lab-tag">efficiency, cost and security</span></header>
+    <header class="lab-panel__head"><span>{{ 'LAB.TUNE_UP_CHECKLIST' | translate }}</span><span class="lab-tag">efficiency, cost and security</span></header>
     <div class="lab-checks">
       <div class="lab-check" *ngFor="let c of checks" [ngClass]="c.tone">
         <span class="lab-check__dot"></span>
