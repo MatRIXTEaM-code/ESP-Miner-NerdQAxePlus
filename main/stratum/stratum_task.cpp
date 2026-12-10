@@ -360,4 +360,7 @@ void StratumTaskV1::submitShare(const char *jobid, const char *extranonce_2, con
     // V1 mining.submit expects version rolling bits (delta), not full version
     uint32_t version_delta = version_rolled ^ version_base;
     m_stratumAPI.submitShare(m_transport, m_config->getUser(), jobid, extranonce_2, ntime, nonce, version_delta);
+    if (m_manager) {
+        m_manager->noteSubmit(m_index, m_stratumAPI.lastSubmitId());
+    }
 }

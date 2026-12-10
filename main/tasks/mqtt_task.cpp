@@ -24,6 +24,9 @@ static volatile bool s_connected = false;
 static volatile bool s_needDiscovery = false;
 static volatile int s_pendingCap = -1;       // power cap (W) received from the broker, applied by the task loop; -1 = none
 static char s_capTopic[160] = {0};           // <base>/set/power_cap
+static char s_roomTopic[160] = {0};          // <base>/set/room_temp
+static volatile float s_roomT = 0;           // last room temperature received (deg C)
+static volatile int64_t s_roomAt = 0;        // when it arrived (s since boot), 0 = none yet
 
 bool mqtt_connected() { return s_connected; }
 
@@ -71,6 +74,16 @@ static void on_event(void *, esp_event_base_t, int32_t id, void *event_data)
             long v = strtol(tmp, &end, 10);
             if (end && *end == 0 && end != tmp && (v == 0 || (v >= 15 && v <= 300))) { s_pendingCap = (int) v; }
             else { ESP_LOGW(TAG, "ignored power cap value '%s'", tmp); }
+        }
+        else if (ev && s_roomTopic[0] && ev->topic && ev->topic_len == (int) strlen(s_roomTopic) && strncmp(ev->topic, s_roomTopic, ev->topic_len) == 0
+            && ev->current_data_offset == 0 && ev->data_len > 0 && ev->data_len < 10 && ev->data_len == ev->total_data_len) {
+            char tmp[10];
+            memcpy(tmp, ev->data, ev->data_len);
+            tmp[ev->data_len] = 0;
+            char *end = NULL;
+            float v = strtof(tmp, &end);
+            if (end && *end == 0 && end != tmp && v >= -20.0f && v <= 50.0f) { s_roomT = v; s_roomAt = esp_timer_get_time() / 1000000; }
+            else { ESP_LOGW(TAG, "ignored room temperature '%s'", tmp); }
         }
     } else if (id == MQTT_EVENT_DISCONNECTED) {
         s_connected = false;
@@ -204,6 +217,7 @@ static void stop_client()
     }
     s_connected = false;
     s_capTopic[0] = 0;
+    s_roomTopic[0] = 0;
     s_pendingCap = -1;
 }
 
@@ -265,6 +279,7 @@ void mqtt_task(void *pvParameters)
 
         if (s_needDiscovery) {
             s_needDiscovery = false;
+            s_roomTopic[0] = 0;
             s_capTopic[0] = 0;   // a new connection starts without subscriptions: subscribe again below
             snprintf(statusTopic, 160, "%s/status", curBase);
             esp_mqtt_client_publish(s_client, statusTopic, "online", 0, 1, 1);
@@ -285,6 +300,7 @@ void mqtt_task(void *pvParameters)
                 s_pendingCap = -1;
             }
             int want = s_pendingCap;
+            if (Config::isMqttTh()) { s_pendingCap = -1; want = -1; }   // the thermostat owns the cap while it is on
             if (want >= 0) {
                 s_pendingCap = -1;
                 static int64_t lastCapWrite = 0;
@@ -297,6 +313,51 @@ void mqtt_task(void *pvParameters)
                     snprintf(t, sizeof(t), "Power cap set to %d W from MQTT", want);
                     events_add("setting", t);
                     lastPublish = 0;   // report the new value at once
+                }
+            }
+        }
+
+        // room-temperature thermostat: nudge the power cap towards the target, at most every 10 minutes
+        {
+            bool th = Config::isMqttTh();
+            if (th && !s_roomTopic[0]) {
+                snprintf(s_roomTopic, sizeof(s_roomTopic), "%s/set/room_temp", curBase);
+                esp_mqtt_client_subscribe(s_client, s_roomTopic, 1);
+                ESP_LOGI(TAG, "thermostat on: listening on %s", s_roomTopic);
+            } else if (!th && s_roomTopic[0]) {
+                esp_mqtt_client_unsubscribe(s_client, s_roomTopic);
+                s_roomTopic[0] = 0;
+                s_roomAt = 0;
+            }
+            static int64_t lastAdj = 0;
+            static bool staleNoted = false;
+            int64_t nowS = esp_timer_get_time() / 1000000;
+            if (th && s_roomAt > 0) {
+                if (nowS - s_roomAt > 1200) {
+                    if (!staleNoted) { events_add("setting", "Thermostat: no room temperature for 20 minutes, power cap left as it is"); staleNoted = true; }
+                } else {
+                    staleNoted = false;
+                    if (lastAdj == 0 || nowS - lastAdj >= 600) {
+                        int lo = Config::getMqttThMin(), hi = Config::getMqttThMax();
+                        if (lo > hi) { lo = hi; }
+                        int cur = Config::getPowerCap();
+                        if (cur < lo || cur > hi) { cur = (cur == 0 || cur > hi) ? hi : lo; }
+                        float err = Config::getMqttThTarget() / 10.0f - s_roomT;
+                        int want2 = cur;
+                        if (err > 0.3f) { want2 = cur + 10; }
+                        else if (err < -0.3f) { want2 = cur - 10; }
+                        if (want2 < lo) { want2 = lo; }
+                        if (want2 > hi) { want2 = hi; }
+                        if (want2 != (int) Config::getPowerCap()) {
+                            Config::setPowerCap((uint16_t) want2);
+                            Config::flush();
+                            char t[72];
+                            snprintf(t, sizeof(t), "Thermostat: room %.1f C, target %.1f C, power cap %d W", s_roomT, Config::getMqttThTarget() / 10.0f, want2);
+                            events_add("setting", t);
+                            lastPublish = 0;
+                        }
+                        lastAdj = nowS;
+                    }
                 }
             }
         }

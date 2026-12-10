@@ -567,6 +567,7 @@ bool StratumApi::authenticate(StratumTransport *transport, const char *username,
 bool StratumApi::submitShare(StratumTransport *transport, const char *username, const char *jobid, const char *extranonce_2, uint32_t ntime,
                              uint32_t nonce, uint32_t version)
 {
+    m_lastSubmitId = m_send_uid;
     snprintf(m_requestBuffer, BUFFER_SIZE,
              "{\"id\": %d, \"method\": \"mining.submit\", \"params\": [\"%s\", \"%s\", \"%s\", \"%08lx\", \"%08lx\", \"%08lx\"]}\n",
              m_send_uid++, username, jobid, extranonce_2, ntime, nonce, version);

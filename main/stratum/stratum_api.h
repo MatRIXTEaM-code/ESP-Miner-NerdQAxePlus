@@ -85,6 +85,7 @@ class StratumApi {
     char *m_requestBuffer;
     size_t m_len;   // Current length of valid data in m_buffer.
     int m_send_uid; // Message ID counter (each message gets a unique ID).
+    int m_lastSubmitId = 0; // message id of the most recent mining.submit
 
     // Helper: logs a transmit message (removing any trailing newline).
     void debugTx(const char *msg);
@@ -124,6 +125,7 @@ class StratumApi {
     bool authenticate(StratumTransport *transport, const char *username, const char *pass);
 
     // Submits a share.
+    int lastSubmitId() const { return m_lastSubmitId; }
     bool submitShare(StratumTransport *transport, const char *username, const char *jobid, const char *extranonce_2, uint32_t ntime, uint32_t nonce,
                      uint32_t version);
 

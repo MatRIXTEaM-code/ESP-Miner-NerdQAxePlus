@@ -41,6 +41,10 @@ esp_err_t GET_mqtt_info(httpd_req_t *req)
     doc["seconds"] = Config::getMqttSeconds();
     doc["ha"] = Config::isMqttHa() ? 1 : 0;
     doc["ctl"] = Config::isMqttCtl() ? 1 : 0;
+    doc["th"] = Config::isMqttTh() ? 1 : 0;
+    doc["thTarget"] = Config::getMqttThTarget() / 10.0;
+    doc["thMin"] = Config::getMqttThMin();
+    doc["thMax"] = Config::getMqttThMax();
     doc["connected"] = mqtt_connected() ? 1 : 0;
 
     esp_err_t ret = sendJsonResponse(req, doc);
@@ -104,6 +108,25 @@ esp_err_t PATCH_mqtt(httpd_req_t *req)
     }
     if (doc["ha"].is<bool>()) { Config::setMqttHa(doc["ha"].as<bool>()); }
     if (doc["ctl"].is<bool>()) { Config::setMqttCtl(doc["ctl"].as<bool>()); }
+    if (doc["thTarget"].is<float>() || doc["thTarget"].is<int>()) {
+        float t = doc["thTarget"].as<float>();
+        if (t < 5.0f || t > 30.0f) {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "target must be 5 to 30 degrees");
+        }
+        Config::setMqttThTarget((uint16_t) (t * 10.0f + 0.5f));
+    }
+    {
+        uint16_t lo = doc["thMin"].is<uint16_t>() ? doc["thMin"].as<uint16_t>() : Config::getMqttThMin();
+        uint16_t hi = doc["thMax"].is<uint16_t>() ? doc["thMax"].as<uint16_t>() : Config::getMqttThMax();
+        if (doc["thMin"].is<uint16_t>() || doc["thMax"].is<uint16_t>()) {
+            if (lo < 15 || hi > 300 || lo > hi) {
+                return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "power limits must be 15 to 300 W with the lowest not above the highest");
+            }
+            Config::setMqttThMin(lo);
+            Config::setMqttThMax(hi);
+        }
+    }
+    if (doc["th"].is<bool>()) { Config::setMqttTh(doc["th"].as<bool>()); }
     if (doc["enabled"].is<bool>()) { Config::setMqttEnabled(doc["enabled"].as<bool>()); }
 
     doc.clear();

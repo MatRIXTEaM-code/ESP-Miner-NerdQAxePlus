@@ -30,6 +30,7 @@
         <div class="lab-tile"><span>{{ 'LAB.ASIC_TEMP' | translate }}</span><b>{{ asic | number:'1.0-1' }}<i> °C</i></b></div>
         <div class="lab-tile"><span>{{ 'LAB.VR_TEMP' | translate }}</span><b>{{ vr | number:'1.0-1' }}<i> °C</i></b></div>
         <div class="lab-tile"><span>{{ 'LAB.REJECTS' | translate }}</span><b>{{ rejPct | number:'1.2-2' }}<i> %</i></b></div>
+        <div class="lab-tile" *ngIf="shareRtt.avg > 0" title="How long the pool takes to answer a submitted share. Lower is better; long answers can make shares arrive too late."><span>Pool answer time</span><b>{{ shareRtt.avg | number:'1.0-0' }}<i> ms (slowest {{ shareRtt.max | number:'1.0-0' }})</i></b></div>
         <div class="lab-tile" title="Errors made inside the ASIC chips. Rises before hashrate drops when voltage is too low."><span>{{ 'LAB.ASIC_ERRORS' | translate }}</span><b>{{ hwErr !== undefined ? (hwErr | number:'1.2-2') : '-' }}<i> %</i></b></div>
         <div class="lab-tile" *ngIf="healthPct > 0" title="Delivered hashrate as a share of the theoretical maximum for this frequency (frequency x cores x chips). Healthy is 95% or more. A low value with no errors can mean the chips are being starved of voltage."><span>{{ 'LAB.HASHRATE_HEALTH' | translate }}</span><b>{{ healthPct | number:'1.0-0' }}<i> %</i></b></div>
         <div class="lab-tile"><span>{{ 'LAB.ENERGY_COST' | translate }}</span><b>{{ currency }}{{ costDay | number:'1.4-4' }}<i> /day</i></b></div>

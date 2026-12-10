@@ -59,6 +59,18 @@ class StratumManager {
 
     bool m_initialized = false;
 
+    // ---- share answer time ----
+    struct SubmitStamp {
+        volatile int64_t t;
+        volatile int id;
+    };
+    SubmitStamp m_submitStamps[2][8]{};
+    uint8_t m_submitIdx[2]{};
+    volatile uint32_t m_rttLast = 0;
+    volatile uint32_t m_rttAvg = 0;    // running average, ms
+    volatile uint32_t m_rttMax = 0;    // slowest since boot, ms
+    void takeShareRtt(int pool, int id);
+
     // ---- rejected share reasons ------------------------------------------
     // Pools say why they reject a share ("Job not found", "Low difficulty share", ...).
     // We count each distinct text so the dashboard can show it. The number of distinct
@@ -226,6 +238,12 @@ class StratumManager {
     }
 
     virtual int getPoolErrors() = 0;
+
+    // ---- share answer time (Stratum V1): from sending mining.submit to the pool's reply ----
+    void noteSubmit(int pool, int id);
+    uint32_t getShareRttLastMs() const { return m_rttLast; }
+    uint32_t getShareRttAvgMs() const { return m_rttAvg; }
+    uint32_t getShareRttMaxMs() const { return m_rttMax; }
 
     virtual uint32_t getPoolDifficulty() = 0;
     virtual double getNetworkDifficulty() { return 0; }

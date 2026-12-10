@@ -244,6 +244,7 @@ void StratumManager::dispatch(int pool, JsonDocument &doc)
     }
 
     case STRATUM_RESULT: {
+        takeShareRtt(pool, (int) m_stratum_api_v1_message.message_id);
         if (m_stratum_api_v1_message.response_success) {
             ESP_LOGI(tag, "message result accepted");
             acceptedShare(pool);
@@ -272,6 +273,36 @@ void StratumManager::dispatch(int pool, JsonDocument &doc)
 
     // free memory
     freeStratumV1Message(&m_stratum_api_v1_message);
+}
+
+void StratumManager::noteSubmit(int pool, int id)
+{
+    pool &= 1;
+    uint8_t i = (m_submitIdx[pool]++) & 7;
+    m_submitStamps[pool][i].id = 0;
+    m_submitStamps[pool][i].t = esp_timer_get_time();
+    m_submitStamps[pool][i].id = id;
+}
+
+void StratumManager::takeShareRtt(int pool, int id)
+{
+    pool &= 1;
+    if (id <= 0) {
+        return;
+    }
+    for (int i = 0; i < 8; i++) {
+        if (m_submitStamps[pool][i].id == id) {
+            int64_t dt = (esp_timer_get_time() - m_submitStamps[pool][i].t) / 1000;
+            m_submitStamps[pool][i].id = 0;
+            if (dt >= 0 && dt <= 30000) {
+                uint32_t ms = (uint32_t) dt;
+                m_rttLast = ms;
+                m_rttAvg = (m_rttAvg == 0) ? ms : (uint32_t) ((m_rttAvg * 15u + ms) / 16u);
+                if (ms > m_rttMax) { m_rttMax = ms; }
+            }
+            return;
+        }
+    }
 }
 
 void StratumManager::submitShare(int pool, const char *jobid, const char *extranonce_2, const uint32_t ntime, const uint32_t nonce,

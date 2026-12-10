@@ -86,6 +86,10 @@
 #define NVS_CONFIG_MQTT_SECS  "mqtt_secs"    // publish interval, seconds
 #define NVS_CONFIG_MQTT_HA    "mqtt_ha"      // 1 = Home Assistant auto-discovery
 #define NVS_CONFIG_MQTT_CTL   "mqtt_ctl"     // 1 = accept the power cap from the MQTT broker (off by default)
+#define NVS_CONFIG_MQTT_TH    "mqtt_th"      // 1 = room-temperature thermostat: the power cap follows a room temperature sent over MQTT (off by default)
+#define NVS_CONFIG_MQTT_TH_T  "mqtt_th_t"    // target room temperature, tenths of a degree C
+#define NVS_CONFIG_MQTT_TH_LO "mqtt_th_lo"   // lowest power cap the thermostat may set, W
+#define NVS_CONFIG_MQTT_TH_HI "mqtt_th_hi"   // highest power cap the thermostat may set, W
 #define NVS_CONFIG_ETH_KEEPWIFI "eth_keepwifi"   // 1 = keep Wi-Fi connected as a backup while Ethernet is up
 #define NVS_CONFIG_ALERT_FORMAT "alrt_fmt"   // 0 = Discord, 1 = {"text"} (Slack, Telegram, Mattermost), 2 = plain text (ntfy)
 
@@ -423,6 +427,14 @@ namespace Config {
     inline void setMqttHa(bool v) { cfgSetU16(NVS_CONFIG_MQTT_HA, v ? 1 : 0); }
     inline bool isMqttCtl() { return cfgGetU16(NVS_CONFIG_MQTT_CTL, 0) != 0; }
     inline void setMqttCtl(bool v) { cfgSetU16(NVS_CONFIG_MQTT_CTL, v ? 1 : 0); }
+    inline bool isMqttTh() { return cfgGetU16(NVS_CONFIG_MQTT_TH, 0) != 0; }
+    inline void setMqttTh(bool v) { cfgSetU16(NVS_CONFIG_MQTT_TH, v ? 1 : 0); }
+    inline uint16_t getMqttThTarget() { uint16_t v = cfgGetU16(NVS_CONFIG_MQTT_TH_T, 210); return (v < 50 || v > 300) ? 210 : v; }
+    inline void setMqttThTarget(uint16_t v) { cfgSetU16(NVS_CONFIG_MQTT_TH_T, (v < 50 || v > 300) ? 210 : v); }
+    inline uint16_t getMqttThMin() { uint16_t v = cfgGetU16(NVS_CONFIG_MQTT_TH_LO, 30); return (v < 15 || v > 300) ? 30 : v; }
+    inline void setMqttThMin(uint16_t v) { cfgSetU16(NVS_CONFIG_MQTT_TH_LO, (v < 15 || v > 300) ? 30 : v); }
+    inline uint16_t getMqttThMax() { uint16_t v = cfgGetU16(NVS_CONFIG_MQTT_TH_HI, 100); return (v < 15 || v > 300) ? 100 : v; }
+    inline void setMqttThMax(uint16_t v) { cfgSetU16(NVS_CONFIG_MQTT_TH_HI, (v < 15 || v > 300) ? 100 : v); }
     inline bool isEthKeepWifi() { return cfgGetU16(NVS_CONFIG_ETH_KEEPWIFI, 0) != 0; }
     inline void setEthKeepWifi(bool v) { cfgSetU16(NVS_CONFIG_ETH_KEEPWIFI, v ? 1 : 0); }
     inline uint16_t getAlertFormat() { uint16_t v = cfgGetU16(NVS_CONFIG_ALERT_FORMAT, 0); return v > 2 ? 0 : v; }

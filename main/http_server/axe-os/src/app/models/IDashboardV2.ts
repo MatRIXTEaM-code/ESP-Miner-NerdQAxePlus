@@ -83,6 +83,9 @@ export interface IDashboardV2Stratum {
     usingFallback?: boolean;
     totalBestDiff: number;
     poolBalance?: number;
+    shareRttMs?: number;      // how long the pool took to answer the last share, ms (Stratum V1)
+    shareRttAvgMs?: number;
+    shareRttMaxMs?: number;
     pools: IDashboardV2Pool[];
 }
 

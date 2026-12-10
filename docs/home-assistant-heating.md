@@ -43,3 +43,24 @@ Use a gap between the two temperatures (here 19 and 21) so the cap does not flip
 ## 4. Limits
 - Home Assistant cannot switch the miner off or restart it with this feature. Use the miner's own web page for that.
 - Heating a room with a miner is only worthwhile when you would heat with electricity anyway. Check the Lab page's heating cost figures.
+
+## Room thermostat (v1.3)
+
+The miner can hold a room temperature by itself. Turn on **Room thermostat** in Settings, MQTT and Home Assistant, pick the target temperature and the lowest and highest power it may use, and save. Then send the room temperature to the miner every few minutes. The miner moves its power cap 10 W up or down, at most once every 10 minutes, and keeps it between your two limits. If no temperature arrives for 20 minutes it leaves the cap alone. It is off by default, and the miner's own temperature limits always stay in force.
+
+Home Assistant automation (replace the sensor name and the topic with yours; the topic is `<base topic>/set/room_temp`):
+
+```yaml
+automation:
+  - alias: Send room temperature to the miner
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+    action:
+      - service: mqtt.publish
+        data:
+          topic: nerdqaxe/MerPOLRPU2/set/room_temp
+          payload: "{{ states('sensor.living_room_temperature') | float(0) | round(1) }}"
+```
+
+While the thermostat is on, the power cap from Home Assistant is ignored, because the thermostat owns the cap. A power cap time window set on the miner still applies inside its hours.

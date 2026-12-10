@@ -151,6 +151,9 @@ esp_err_t GET_V2_dashboard(httpd_req_t *req)
     {
         JsonObject stratum = doc["stratum"].to<JsonObject>();
         STRATUM_MANAGER->getManagerInfoJson(stratum, true);
+        stratum["shareRttMs"]    = STRATUM_MANAGER->getShareRttLastMs();
+        stratum["shareRttAvgMs"] = STRATUM_MANAGER->getShareRttAvgMs();
+        stratum["shareRttMaxMs"] = STRATUM_MANAGER->getShareRttMaxMs();
 
         // Enrich each pool entry with host / port / user from NVS config
         char *urls[2]  = { Config::getStratumURL(), Config::getStratumFallbackURL() };

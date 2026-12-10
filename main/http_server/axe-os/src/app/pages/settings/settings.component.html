@@ -69,6 +69,15 @@ Web-UI: {{ currentWebVersion }}<br/>
       <label style="display:block; margin:10px 0 8px;"><input type="checkbox" [checked]="mqtt.ha" (change)="mqttSet('ha', $event)"> Home Assistant auto-discovery</label>
       <label style="display:block; margin:0 0 8px;"><input type="checkbox" [checked]="mqtt.ctl" (change)="mqttSet('ctl', $event)"> Let Home Assistant set the power cap (off by default)</label>
       <div class="cf-note" *ngIf="mqtt.ctl">Anyone who can publish to your MQTT broker can then change this miner's power cap, from 15 to 300 W or off. Use a broker password and keep it on your home network. Changes are limited to one a minute and are shown in the event log.</div>
+      <label style="display:block; margin:0 0 8px;"><input type="checkbox" [checked]="mqtt.th" (change)="mqttSet('th', $event)"> Room thermostat: follow a room temperature (off by default)</label>
+      <ng-container *ngIf="mqtt.th">
+        <div style="display:grid; grid-template-columns: minmax(120px, 180px) 1fr; gap:8px 12px; align-items:center; max-width:640px; margin-bottom:8px;">
+          <label for="thTarget">Target room temperature (&deg;C)</label><input nbInput fullWidth id="thTarget" type="number" min="5" max="30" step="0.5" [value]="mqtt.thTarget" (input)="mqttSet('thTarget', $event)">
+          <label for="thMin">Lowest power (W)</label><input nbInput fullWidth id="thMin" type="number" min="15" max="300" [value]="mqtt.thMin" (input)="mqttSet('thMin', $event)">
+          <label for="thMax">Highest power (W)</label><input nbInput fullWidth id="thMax" type="number" min="15" max="300" [value]="mqtt.thMax" (input)="mqttSet('thMax', $event)">
+        </div>
+        <div class="cf-note">Publish the room temperature in degrees as plain text (for example <code>20.5</code>) to <code>&lt;base topic&gt;/set/room_temp</code>, for instance from a Home Assistant automation every few minutes. The miner then moves its power cap 10 W up or down, at most once every 10 minutes, to hold the target, and stays between your lowest and highest power. If no temperature arrives for 20 minutes it leaves the cap as it is. While this is on it controls the power cap, and the cap setting from Home Assistant is ignored. Every change is shown in the event log. Safety limits for temperature always stay in force.</div>
+      </ng-container>
       <button nbButton status="primary" size="small" [disabled]="mqttBusy" (click)="saveMqtt()">Save MQTT settings</button>
       <button nbButton status="basic" size="small" style="margin-left:8px;" *ngIf="mqtt.hasPassword" [disabled]="mqttBusy" (click)="clearMqttPass()">Remove saved password</button>
       <small style="display:block; margin-top:8px; opacity:.8;">Use <code>mqtts://</code> for an encrypted connection. The miner publishes JSON to <code>&lt;base topic&gt;/state</code> and <code>online</code> or <code>offline</code> to <code>&lt;base topic&gt;/status</code>. The password is never shown again after saving.</small>
@@ -252,6 +261,13 @@ Web-UI: {{ currentWebVersion }}<br/>
         </div>
         <small>({{ expectedFileName }})</small>
         <div *ngIf="fileInfo.fw" style="font-size:0.75rem; word-break:break-all; opacity:0.85; margin-top:4px;">{{ fileInfo.fw }}</div>
+        <div style="margin-top:6px;">
+          <label for="hash_fw" style="font-size:0.75rem; opacity:.85;">Check against the SHA-256 from the release notes (optional)</label>
+          <input nbInput fullWidth fieldSize="small" id="hash_fw" autocomplete="off" spellcheck="false" placeholder="paste the value here" [value]="expectedHash.fw" (input)="setExpectedHash('fw', $any($event.target).value)">
+          <div *ngIf="hashState('fw') === 'match'" style="font-size:0.8rem; color:#7dff9a;">Matches. This is the file the build published.</div>
+          <div *ngIf="hashState('fw') === 'mismatch'" style="font-size:0.8rem; color:#ff7d7d;">Does not match. Download the file again before flashing.</div>
+          <div *ngIf="hashState('fw') === 'invalid'" style="font-size:0.8rem; color:#ffd479;">Enter hexadecimal characters only, at least the first 16.</div>
+        </div>
       </div>
 
       <hr style="border-color: var(--card-divider-color); margin: 20px 0; opacity:1.0;" />
@@ -273,6 +289,13 @@ Web-UI: {{ currentWebVersion }}<br/>
         </div>
         <small>(www.bin)</small>
         <div *ngIf="fileInfo.www" style="font-size:0.75rem; word-break:break-all; opacity:0.85; margin-top:4px;">{{ fileInfo.www }}</div>
+        <div style="margin-top:6px;">
+          <label for="hash_www" style="font-size:0.75rem; opacity:.85;">Check against the SHA-256 from the release notes (optional)</label>
+          <input nbInput fullWidth fieldSize="small" id="hash_www" autocomplete="off" spellcheck="false" placeholder="paste the value here" [value]="expectedHash.www" (input)="setExpectedHash('www', $any($event.target).value)">
+          <div *ngIf="hashState('www') === 'match'" style="font-size:0.8rem; color:#7dff9a;">Matches. This is the file the build published.</div>
+          <div *ngIf="hashState('www') === 'mismatch'" style="font-size:0.8rem; color:#ff7d7d;">Does not match. Download the file again before flashing.</div>
+          <div *ngIf="hashState('www') === 'invalid'" style="font-size:0.8rem; color:#ffd479;">Enter hexadecimal characters only, at least the first 16.</div>
+        </div>
       </div>
     </nb-card-body>
   </nb-card>

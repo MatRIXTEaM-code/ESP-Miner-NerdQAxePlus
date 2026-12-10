@@ -310,6 +310,9 @@ esp_err_t GET_system_info(httpd_req_t *req)
 
     doc["lastpingrtt"]        = get_last_ping_rtt();
     doc["recentpingloss"]     = get_recent_ping_loss();
+    doc["shareRttMs"]         = STRATUM_MANAGER->getShareRttLastMs();
+    doc["shareRttAvgMs"]      = STRATUM_MANAGER->getShareRttAvgMs();
+    doc["shareRttMaxMs"]      = STRATUM_MANAGER->getShareRttMaxMs();
     doc["shutdown"]           = POWER_MANAGEMENT_MODULE.isShutdown();
     doc["duplicateHWNonces"]  = getDuplicateHWNonces();
 

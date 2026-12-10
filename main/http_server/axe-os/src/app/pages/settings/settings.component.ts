@@ -217,6 +217,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     if (kind === 'fw' && (file.size < 1000000 || file.size > 4194304)) {
       if (!window.confirm(`This firmware file is ${(file.size / 1048576).toFixed(2)} MB, which is outside the normal 1 to 4 MB. It is probably the wrong file. Flash it anyway?`)) { return false; }
     }
+    if (this.hashState(kind) === 'mismatch') {
+      if (!window.confirm('The SHA-256 of this file does NOT match the value you entered. The download is probably damaged or is not the file you meant. Press Cancel and download it again. Flash it anyway?')) { return false; }
+    }
     if (!this.backupDone) {
       if (!window.confirm('You have not downloaded a backup in this session. Settings can be lost if a flash goes wrong. Press Cancel, then use "Download backup", unless you really want to flash without one.')) { return false; }
     }
@@ -251,7 +254,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       const influx: any = {};
       try { const i: any = await firstValueFrom(this.systemService.getInfluxInfo()); for (const k of SettingsComponent.BACKUP_INFLUX_KEYS) { if (i[k] !== undefined) { influx[k] = i[k]; } } } catch { /* optional */ }
       const mqtt: any = {};
-      try { const m: any = await firstValueFrom(this.systemService.getMqtt()); for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl']) { if (m[k] !== undefined) { mqtt[k] = m[k]; } } } catch { /* optional */ }
+      try { const m: any = await firstValueFrom(this.systemService.getMqtt()); for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl', 'th', 'thTarget', 'thMin', 'thMax']) { if (m[k] !== undefined) { mqtt[k] = m[k]; } } } catch { /* optional */ }
       const browser: any = {};
       for (const k of SettingsComponent.BACKUP_LS) { try { const v = localStorage.getItem(k); if (v !== null) { browser[k] = v; } } catch { /* ignore */ } }
       const doc = { kind: 'nerdqaxe-settings-backup', version: 2, created: new Date().toISOString(), device: st.deviceModel, firmware: st.version, settings, alerts, influx, mqtt, browser,
@@ -296,7 +299,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
       }
       if (doc.mqtt && typeof doc.mqtt === 'object') {
         const mu: any = {};
-        for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl']) { if (doc.mqtt[k] !== undefined) { mu[k] = k === 'enabled' || k === 'ha' || k === 'ctl' ? !!doc.mqtt[k] : doc.mqtt[k]; } }
+        for (const k of ['enabled', 'uri', 'user', 'topic', 'seconds', 'ha', 'ctl', 'th', 'thTarget', 'thMin', 'thMax']) { if (doc.mqtt[k] !== undefined) { mu[k] = k === 'enabled' || k === 'ha' || k === 'ctl' || k === 'th' ? !!doc.mqtt[k] : doc.mqtt[k]; } }
         if (Object.keys(mu).length) { try { await firstValueFrom(this.systemService.updateMqtt('', mu)); } catch { /* keep going */ } }
       }
       for (const k of SettingsComponent.BACKUP_LS) {
@@ -310,22 +313,23 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   // ── MQTT output (Home Assistant auto-discovery) ──
-  public mqtt: any = { enabled: false, uri: '', user: '', hasPassword: false, topic: '', seconds: 30, ha: true, ctl: false, connected: 0 };
+  public mqtt: any = { enabled: false, uri: '', user: '', hasPassword: false, topic: '', seconds: 30, ha: true, ctl: false, th: false, thTarget: 21, thMin: 30, thMax: 100, connected: 0 };
   public mqttPass = '';
   public mqttLoaded = false;
   public mqttBusy = false;
   public loadMqtt(): void {
     this.systemService.getMqtt().subscribe({
-      next: m => { this.mqtt = { ...this.mqtt, ...m, enabled: !!m.enabled, ha: !!m.ha, ctl: !!m.ctl }; this.mqttLoaded = true; },
+      next: m => { this.mqtt = { ...this.mqtt, ...m, enabled: !!m.enabled, ha: !!m.ha, ctl: !!m.ctl, th: !!m.th }; this.mqttLoaded = true; },
       error: () => { this.mqttLoaded = false; }
     });
   }
   public mqttSet(k: string, ev: Event): void {
     const el = ev.target as HTMLInputElement;
-    this.mqtt[k] = el.type === 'checkbox' ? el.checked : (k === 'seconds' ? Number(el.value) : el.value);
+    this.mqtt[k] = el.type === 'checkbox' ? el.checked : (['seconds', 'thTarget', 'thMin', 'thMax'].includes(k) ? Number(el.value) : el.value);
   }
   public saveMqtt(): void {
-    const body: any = { enabled: !!this.mqtt.enabled, uri: (this.mqtt.uri || '').trim(), user: this.mqtt.user || '', topic: (this.mqtt.topic || '').trim(), seconds: Math.min(3600, Math.max(5, Number(this.mqtt.seconds) || 30)), ha: !!this.mqtt.ha, ctl: !!this.mqtt.ctl };
+    const body: any = { enabled: !!this.mqtt.enabled, uri: (this.mqtt.uri || '').trim(), user: this.mqtt.user || '', topic: (this.mqtt.topic || '').trim(), seconds: Math.min(3600, Math.max(5, Number(this.mqtt.seconds) || 30)), ha: !!this.mqtt.ha, ctl: !!this.mqtt.ctl, th: !!this.mqtt.th, thTarget: Math.min(30, Math.max(5, Number(this.mqtt.thTarget) || 21)), thMin: Math.min(300, Math.max(15, Math.round(Number(this.mqtt.thMin) || 30))), thMax: Math.min(300, Math.max(15, Math.round(Number(this.mqtt.thMax) || 100))) };
+    if (body.thMin > body.thMax) { this.toastrService.danger('The lowest power must not be above the highest.', 'MQTT'); return; }
     if (this.mqttPass) { body.password = this.mqttPass; }
     this.otpAuth.ensureOtp$('', this.translate.instant('SECURITY.OTP_TITLE'), this.translate.instant('SECURITY.OTP_FW_HINT')).pipe(
       switchMap(({ totp }: EnsureOtpResult) => { this.mqttBusy = true; return this.systemService.updateMqtt('', body, totp); })
@@ -356,12 +360,25 @@ export class SettingsComponent implements OnInit, OnDestroy {
   public onInputMax(raw: string): void { const n = Number(raw); this.inputMaxA = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; setInputMaxA(this.inputMaxA); }
 
   public fileInfo: { fw: string; www: string } = { fw: '', www: '' };
+  public hashHex: { fw: string; www: string } = { fw: '', www: '' };
+  public expectedHash: { fw: string; www: string } = { fw: '', www: '' };
+  public setExpectedHash(which: 'fw' | 'www', v: string): void { this.expectedHash[which] = v; }
+  /** Compares the file's SHA-256 with the one typed or pasted from the release notes (a full value or the first 16 or more characters). */
+  public hashState(which: 'fw' | 'www'): '' | 'wait' | 'match' | 'mismatch' | 'invalid' {
+    const want = (this.expectedHash[which] || '').replace(/\s+/g, '').toLowerCase();
+    if (!want) { return ''; }
+    if (!/^[0-9a-f]{16,64}$/.test(want)) { return 'invalid'; }
+    const have = this.hashHex[which];
+    if (!have) { return 'wait'; }
+    return have.startsWith(want) ? 'match' : 'mismatch';
+  }
 
   /** Show size and SHA-256 so the file can be compared with the one the build published. */
   private hashFile(file: File, which: 'fw' | 'www'): void {
     this.fileInfo[which] = 'Checking file...';
     file.arrayBuffer().then(buf => {
       const hex = sha256Hex(new Uint8Array(buf));
+      this.hashHex[which] = hex.toLowerCase();
       this.fileInfo[which] = `${file.name} · ${(file.size / 1048576).toFixed(2)} MB · SHA-256 ${hex}`;
     }).catch(() => { this.fileInfo[which] = ''; });
   }

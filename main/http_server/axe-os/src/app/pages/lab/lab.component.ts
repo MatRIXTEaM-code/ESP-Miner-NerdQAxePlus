@@ -460,6 +460,10 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     const have = Number(p?.hashRate1m) || 0;
     return theo > 0 && have > 0 ? Math.min(120, (have / theo) * 100) : 0;
   }
+  public get shareRtt(): { avg: number; max: number } {
+    const st: any = (this.dash as any)?.stratum;
+    return { avg: Number(st?.shareRttAvgMs) || 0, max: Number(st?.shareRttMaxMs) || 0 };
+  }
   public get hwErr(): number | undefined { return hwErrPctOf(this.dash); }
   public setHeatPrice(v: any): void { const n = Number(v); this.heatPrice = n > 0 ? n : 0; try { localStorage.setItem('cfHeatPrice', String(this.heatPrice)); } catch { /* ignore */ } }
   /** All the electricity a miner draws ends up as heat in the room. */

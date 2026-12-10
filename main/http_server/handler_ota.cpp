@@ -1,3 +1,6 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "esp_ota_ops.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
@@ -11,6 +14,75 @@
 static const char *TAG = "http_ota";
 
 extern bool enter_recovery;
+
+// Board check: every firmware build carries a marker "NQXBOARD=<board>;" in its read-only data. While a
+// new firmware streams in, the marker is looked for, and an image built for another board is refused
+// before it is activated. Images built before this check have no marker and are let through.
+#if defined(NERDQAXEPLUS2)
+#define OTA_BOARD_ID "NERDQAXEPLUS2"
+#elif defined(NERDQAXEPLUS)
+#define OTA_BOARD_ID "NERDQAXEPLUS"
+#elif defined(NERDOCTAXEPLUS)
+#define OTA_BOARD_ID "NERDOCTAXEPLUS"
+#elif defined(NERDOCTAXEGAMMA)
+#define OTA_BOARD_ID "NERDOCTAXEGAMMA"
+#elif defined(NERDAXEGAMMA)
+#define OTA_BOARD_ID "NERDAXEGAMMA"
+#elif defined(NERDAXEGAIA)
+#define OTA_BOARD_ID "NERDAXEGAIA"
+#elif defined(NERDHAXEGAMMA)
+#define OTA_BOARD_ID "NERDHAXEGAMMA"
+#elif defined(NERDAXE)
+#define OTA_BOARD_ID "NERDAXE"
+#elif defined(NERDEKO)
+#define OTA_BOARD_ID "NERDEKO"
+#elif defined(NERDQX)
+#define OTA_BOARD_ID "NERDQX"
+#elif defined(Q1370)
+#define OTA_BOARD_ID "Q1370"
+#elif defined(Q1373)
+#define OTA_BOARD_ID "Q1373"
+#else
+#define OTA_BOARD_ID "UNKNOWN"
+#endif
+
+static const char kBoardTag[] = "NQXBOARD=";
+static const char kBoardMarker[] = "NQXBOARD=" OTA_BOARD_ID ";";
+
+struct BoardScan {
+    int pos = 0;            // how much of the tag has matched
+    bool capturing = false;
+    int len = 0;
+    bool done = false;      // first complete marker found
+    char name[20] = {0};
+};
+
+static void board_scan(BoardScan &s, const uint8_t *p, int n)
+{
+    const int tl = sizeof(kBoardTag) - 1;
+    for (int i = 0; i < n; i++) {
+        char c = (char) p[i];
+        if (s.capturing) {
+            if (c == ';') {
+                if (s.len >= 2 && !s.done) {
+                    s.name[s.len] = 0;
+                    s.done = true;
+                }
+                s.capturing = false; s.len = 0; s.pos = 0;
+            } else if (((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) && s.len < 18) {
+                s.name[s.len++] = c;
+            } else {
+                s.capturing = false; s.len = 0; s.pos = 0;
+            }
+            continue;
+        }
+        if (c == kBoardTag[s.pos]) {
+            if (++s.pos == tl) { s.capturing = true; s.len = 0; s.pos = 0; }
+        } else {
+            s.pos = (c == kBoardTag[0]) ? 1 : 0;
+        }
+    }
+}
 
 // a client that silently drops off (e.g. WiFi lost mid-upload) only produces
 // receive timeouts; give up after this many in a row instead of blocking the
@@ -171,6 +243,7 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
 
     uint32_t offset = 0;
     int timeouts = 0;
+    BoardScan scan;
 
     while (remaining > 0) {
         int recv_len = httpd_req_recv(req, buf, min(remaining, (size_t) 2048));
@@ -193,6 +266,7 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
         if (esp_ota_write(ota_handle, (const void *) buf, recv_len) != ESP_OK) {
             return fail("Flash Error");
         }
+        board_scan(scan, (const uint8_t *) buf, recv_len);
 
         remaining -= recv_len;
         offset += recv_len;
@@ -200,6 +274,15 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
         // give the scheduler a chance for other tasks
         taskYIELD();
     }
+
+    // refuse an image that says it was built for a different board
+    if (scan.done && strcmp(scan.name, OTA_BOARD_ID) != 0) {
+        char msg[96];
+        snprintf(msg, sizeof(msg), "Wrong firmware: this file is for %s, this miner is %s", scan.name, OTA_BOARD_ID);
+        ESP_LOGE(TAG, "%s", msg);
+        return fail(msg);
+    }
+    ESP_LOGI(TAG, "board check: %s (%s)", scan.done ? "image matches this board" : "image has no board marker, accepted", kBoardMarker);
 
     // Validate and switch to new OTA image and reboot
     // (esp_ota_end() frees the handle, also when it fails)

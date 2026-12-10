@@ -109,6 +109,7 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
     gauge(buf, cap, &len, "nerdqaxe_lifetime_energy_wh", "Total energy used across reboots, Wh", lifetime_energy_wh());
     gauge(buf, cap, &len, "nerdqaxe_lifetime_shares_accepted", "Total accepted shares across reboots", (double) lifetime_shares());
     gauge(buf, cap, &len, "nerdqaxe_shares_accepted", "Shares accepted since boot", (double) STRATUM_MANAGER->getSharesAccepted());
+    gauge(buf, cap, &len, "nerdqaxe_share_answer_ms", "Average time the pool takes to answer a share, in milliseconds", (double) STRATUM_MANAGER->getShareRttAvgMs());
     gauge(buf, cap, &len, "nerdqaxe_shares_rejected", "Shares rejected since boot", (double) STRATUM_MANAGER->getSharesRejected());
     gauge(buf, cap, &len, "nerdqaxe_best_difficulty", "Best share difficulty ever", (double) STRATUM_MANAGER->getBestDiff());
     gauge(buf, cap, &len, "nerdqaxe_eco_window_active", "1 while the eco window settings are applied", Config::isEcoWinActive() ? 1 : 0);
