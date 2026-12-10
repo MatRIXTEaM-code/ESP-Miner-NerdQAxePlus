@@ -188,6 +188,11 @@ esp_err_t rest_common_get_handler(httpd_req_t *req)
     // do not let another website show this page inside a frame (clickjacking), and do not leak the address
     httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
     httpd_resp_set_hdr(req, "Referrer-Policy", "no-referrer");
+    // only scripts loaded from this miner may run (blocks injected inline scripts), no plug-ins, no <base> tricks,
+    // forms only post back here. Pictures, styles and connections are left open on purpose: the Lab loads
+    // prices and pool pages from other sites.
+    httpd_resp_set_hdr(req, "Content-Security-Policy",
+                       "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 
     // We serve precompressed assets -> append ".gz"
     if (strlen(filepath) + strlen(".gz") + 1 > filePathLength) {

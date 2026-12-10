@@ -49,6 +49,7 @@ static const Sensor SENSORS[] = {
     {"shares_accepted", "Shares accepted",   NULL,   NULL,          "total_increasing"},
     {"shares_rejected", "Shares rejected",   NULL,   NULL,          "total_increasing"},
     {"best_difficulty", "Best difficulty",   NULL,   NULL,          "measurement"},
+    {"share_answer_ms", "Pool answer time",  "ms",   "duration",    "measurement"},
     {"uptime",        "Uptime",              "s",    "duration",    "total_increasing"},
     {"lifetime_energy", "Energy used, ever", "Wh",   "energy",      "total_increasing"},
     {"wifi_rssi",     "Wi-Fi signal",        "dBm",  "signal_strength", "measurement"},
@@ -192,7 +193,7 @@ static void publish_state(const char *base)
         "\"input_voltage\":%.2f,\"input_current\":%.2f,\"core_voltage\":%.3f,\"frequency\":%.0f,"
         "\"asic_temp\":%.1f,\"vr_temp\":%.1f,\"fan1_rpm\":%u,\"fan2_rpm\":%u,"
         "\"shares_accepted\":%llu,\"shares_rejected\":%llu,\"best_difficulty\":%llu,"
-        "\"uptime\":%lld,\"lifetime_energy\":%.1f,\"wifi_rssi\":%d,\"power_cap\":%u,\"shutdown\":\"%d\"}",
+        "\"uptime\":%lld,\"lifetime_energy\":%.1f,\"wifi_rssi\":%d,\"power_cap\":%u,\"share_answer_ms\":%u,\"shutdown\":\"%d\"}",
         ghs, !shutdown ? history->getCurrentHashrate10m() : 0.0, !shutdown ? history->getCurrentHashrate1h() : 0.0,
         watts, ghs > 0 ? watts / (ghs / 1000.0) : 0.0,
         POWER_MANAGEMENT_MODULE.getVoltage() / 1000.0, POWER_MANAGEMENT_MODULE.getCurrent() / 1000.0,
@@ -202,7 +203,8 @@ static void publish_state(const char *base)
         (unsigned long long) STRATUM_MANAGER->getSharesAccepted(), (unsigned long long) STRATUM_MANAGER->getSharesRejected(),
         (unsigned long long) STRATUM_MANAGER->getBestDiff(),
         (long long) ((esp_timer_get_time() - SYSTEM_MODULE.getStartTime()) / 1000000), lifetime_energy_wh(),
-        SYSTEM_MODULE.get_wifi_rssi(), (unsigned) Config::getPowerCap(), shutdown ? 1 : 0);
+        SYSTEM_MODULE.get_wifi_rssi(), (unsigned) Config::getPowerCap(),
+        (unsigned) STRATUM_MANAGER->getShareRttAvgMs(), shutdown ? 1 : 0);
     snprintf(topic, 160, "%s/state", base);
     esp_mqtt_client_publish(s_client, topic, buf, 0, 0, 0);
     free(buf); free(topic);
