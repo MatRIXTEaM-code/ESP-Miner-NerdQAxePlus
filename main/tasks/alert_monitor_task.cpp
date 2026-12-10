@@ -28,6 +28,10 @@ static const char *TAG = "alert_mon";
 #define MON_CHIP_RATIO     2.0f    // and at least this many times the average of the other chips
 #define MON_CHIP_NEED      60      // consecutive 30 s checks (30 min) before it is called a pattern
 #define MON_CHIP_COOLDOWN_S 21600
+#define MON_FAN_MAX        2
+#define MON_FAN_MIN_DUTY   30      // % the fan is being driven at, at least, before 0 rpm counts as a fault
+#define MON_FAN_NEED       4       // consecutive 30 s checks (2 min)
+#define MON_FAN_COOLDOWN_S 21600
 
 void alert_monitor_task(void *pvParameters)
 {
@@ -39,6 +43,8 @@ void alert_monitor_task(void *pvParameters)
     int64_t poolDownSince = 0, poolLastEvt = 0, poolAlerted = 0;
     int64_t lastMaint = 0, lastMaintCheck = 0;
     int wdStage = 0;   // pool watchdog: 0 idle, 1 Wi-Fi was reconnected
+    int fanStall[MON_FAN_MAX] = {0};
+    int64_t lastFan[MON_FAN_MAX] = {0};
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(MON_PERIOD_MS));
@@ -88,6 +94,32 @@ void alert_monitor_task(void *pvParameters)
                 ESP_LOGW(TAG, "%s", text);
                 discordAlerter.sendHealthAlert(text);
                 poolAlerted = now;
+            }
+        }
+
+        // ---- fan failure: a fan that has turned before reads 0 rpm while it is being driven ----
+        // (a fan that never turned, such as a second header with nothing plugged in, is ignored)
+        {
+            Board *fanBoard = SYSTEM_MODULE.getBoard();
+            int nf = fanBoard ? fanBoard->getNumFans() : 0;
+            if (nf > MON_FAN_MAX) { nf = MON_FAN_MAX; }
+            uint16_t seen = Config::getFanSeen();
+            for (int i = 0; i < nf; i++) {
+                uint16_t rpm = POWER_MANAGEMENT_MODULE.getFanRPM(i);
+                int duty = (int) POWER_MANAGEMENT_MODULE.getFanPerc(i);
+                if (rpm > 0 && !(seen & (1u << i))) {
+                    seen |= (1u << i);
+                    Config::setFanSeen(seen);
+                }
+                bool stalled = rpm == 0 && (seen & (1u << i)) && duty >= MON_FAN_MIN_DUTY;
+                fanStall[i] = stalled ? fanStall[i] + 1 : 0;
+                if (fanStall[i] >= MON_FAN_NEED && (lastFan[i] == 0 || now - lastFan[i] > MON_FAN_COOLDOWN_S)) {
+                    snprintf(text, sizeof(text), "Fan %d reads 0 rpm while it is running at %d%%. Check the fan and its connector.", i + 1, duty);
+                    ESP_LOGW(TAG, "%s", text);
+                    events_add("alert", text);
+                    if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+                    lastFan[i] = now;
+                }
             }
         }
 

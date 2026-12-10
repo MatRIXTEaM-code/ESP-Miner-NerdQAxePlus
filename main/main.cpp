@@ -165,6 +165,20 @@ static void setup_network(bool hasEth)
         wifi_set_backup(ssid2, pass2);
     }
 
+    if (Config::isStaticIp()) {
+        char *sip = Config::getStaticIpAddr();
+        char *smask = Config::getStaticIpMask();
+        char *sgw = Config::getStaticIpGw();
+        char *sdns = Config::getStaticIpDns();
+        MemoryGuard gSip(sip);
+        MemoryGuard gSmask(smask);
+        MemoryGuard gSgw(sgw);
+        MemoryGuard gSdns(sdns);
+        if (!wifi_set_static_ip(sip, smask, sgw, sdns)) {
+            ESP_LOGW(TAG, "fixed address settings are not valid, using DHCP");
+        }
+    }
+
     NETWORK.setHookPreferredChanged(on_preferred_changed);
 
     ESP_ERROR_CHECK(NETWORK.start(wifi_ssid, wifi_pass, hostname, hasEth));
@@ -287,7 +301,7 @@ static void crash_guard_init()
         s_crashMagic = CRASH_MAGIC;
         s_crashStreak = 0;
     }
-    bool crashed = (r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT);
+    bool crashed = (r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT || r == ESP_RST_BROWNOUT);
     s_crashStreak = crashed ? s_crashStreak + 1 : (r == ESP_RST_POWERON ? 0 : s_crashStreak);
     g_safe_mode = s_crashStreak >= 3;
     if (g_safe_mode) {

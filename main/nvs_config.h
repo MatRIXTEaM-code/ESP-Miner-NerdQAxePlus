@@ -106,6 +106,13 @@
 #define NVS_CONFIG_SCHED_START  "sched_start"   // minutes since local midnight
 #define NVS_CONFIG_SCHED_END    "sched_end"     // minutes since local midnight
 #define NVS_CONFIG_TIMEZONE     "tz"            // POSIX TZ string
+#define NVS_CONFIG_FAN_SEEN     "fan_seen"      // bit per fan that has ever been seen turning (fan failure alert)
+#define NVS_CONFIG_SIP_EN       "sip_en"        // 1 = fixed IP address on Wi-Fi (falls back to DHCP if it does not work)
+#define NVS_CONFIG_SIP_IP       "sip_ip"
+#define NVS_CONFIG_SIP_MASK     "sip_mask"
+#define NVS_CONFIG_SIP_GW       "sip_gw"
+#define NVS_CONFIG_SIP_DNS      "sip_dns"
+#define NVS_CONFIG_NTP_SERVER   "ntp_srv"       // time server host name, empty = pool.ntp.org
 
 // Eco window (cheap/expensive tariff bands): inside [start,end) run at the eco frequency/voltage,
 // outside restore the normal values. The normal values are parked in ecw_nf/ecw_nv while active.
@@ -202,6 +209,20 @@ namespace Config {
     // ---- String Getters ----
     inline char* getTimezone() { return cfgGetStrAlloc(NVS_CONFIG_TIMEZONE, "CET-1CEST,M3.5.0,M10.5.0/3"); }
     inline void setTimezone(const char* v) { cfgSetStr(NVS_CONFIG_TIMEZONE, v); }
+    inline bool isStaticIp() { return cfgGetU16(NVS_CONFIG_SIP_EN, 0) != 0; }
+    inline void setStaticIp(bool v) { cfgSetU16(NVS_CONFIG_SIP_EN, v ? 1 : 0); }
+    inline char* getStaticIpAddr() { return cfgGetStrAlloc(NVS_CONFIG_SIP_IP, ""); }
+    inline void setStaticIpAddr(const char* v) { cfgSetStr(NVS_CONFIG_SIP_IP, v); }
+    inline char* getStaticIpMask() { return cfgGetStrAlloc(NVS_CONFIG_SIP_MASK, "255.255.255.0"); }
+    inline void setStaticIpMask(const char* v) { cfgSetStr(NVS_CONFIG_SIP_MASK, v); }
+    inline char* getStaticIpGw() { return cfgGetStrAlloc(NVS_CONFIG_SIP_GW, ""); }
+    inline void setStaticIpGw(const char* v) { cfgSetStr(NVS_CONFIG_SIP_GW, v); }
+    inline char* getStaticIpDns() { return cfgGetStrAlloc(NVS_CONFIG_SIP_DNS, ""); }
+    inline void setStaticIpDns(const char* v) { cfgSetStr(NVS_CONFIG_SIP_DNS, v); }
+    inline uint16_t getFanSeen() { return cfgGetU16(NVS_CONFIG_FAN_SEEN, 0); }
+    inline void setFanSeen(uint16_t v) { cfgSetU16(NVS_CONFIG_FAN_SEEN, v); }
+    inline char* getNtpServer() { return cfgGetStrAlloc(NVS_CONFIG_NTP_SERVER, ""); }
+    inline void setNtpServer(const char* v) { cfgSetStr(NVS_CONFIG_NTP_SERVER, v); }
     inline bool isScheduleEnabled() { return cfgGetU16(NVS_CONFIG_SCHED_ENABLE, 0) != 0; }
     inline void setScheduleEnabled(bool v) { cfgSetU16(NVS_CONFIG_SCHED_ENABLE, v ? 1 : 0); }
     inline uint16_t getScheduleStart() { return cfgGetU16(NVS_CONFIG_SCHED_START, 8 * 60); }

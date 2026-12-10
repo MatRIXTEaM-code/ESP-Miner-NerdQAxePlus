@@ -234,7 +234,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   private static readonly BACKUP_KEYS = [
     'frequency', 'coreVoltage', 'vrFrequency', 'poolMode', 'poolBalance', 'stratumKeep', 'jobInterval', 'stratumDifficulty',
     'pools', 'fans', 'invertFanPolarity', 'pidUseMax', 'hostname', 'mempoolCustom', 'mempoolUrl', 'flipScreen', 'invertScreen',
-    'autoScreenOff', 'schedEnabled', 'schedStart', 'schedEnd', 'timezone', 'ecoWinEnabled', 'ecoWinStart', 'ecoWinEnd',
+    'autoScreenOff', 'schedEnabled', 'schedStart', 'schedEnd', 'timezone', 'ntpServer', 'staticIp', 'staticAddr', 'staticMask', 'staticGw', 'staticDns', 'ecoWinEnabled', 'ecoWinStart', 'ecoWinEnd',
     'ecoWinFreq', 'ecoWinVolt', 'screenOffSec', 'quietEnabled', 'quietStart', 'quietEnd', 'quietMax',
     'displayProfile', 'ecoFrequency', 'ecoCoreVoltage', 'ethKeepWifi', 'powerCapW', 'autoTune', 'powerCapWinW', 'powerCapWinStart', 'powerCapWinEnd',
   ];

@@ -12,6 +12,10 @@
 #include "freertos/event_groups.h"
 #include "freertos/task.h"
 
+#include <netdb.h>
+
+#include "esp_netif.h"
+#include "events.h"
 #include "lwip/err.h"
 
 /* Implemented in main.cpp (C++ now, so linkage matches) */
@@ -50,6 +54,128 @@ static bool s_inited = false;
 /* Optional hooks used by NetworkManager */
 static WifiHookFn s_hook_got_ip = nullptr;
 static WifiHookFn s_hook_disconnected = nullptr;
+
+/* ---- optional fixed address (Wi-Fi) ---- */
+static bool s_static_wanted = false;
+static bool s_static_active = false;
+static bool s_static_guard_started = false;
+static esp_ip4_addr_t s_sip, s_smask, s_sgw, s_sdns;
+
+static bool ip_ok(const esp_ip4_addr_t &a) { return a.addr != 0 && a.addr != 0xFFFFFFFFu; }
+
+static bool static_parse(const char *ip, const char *mask, const char *gw, const char *dns, esp_ip4_addr_t *oip,
+                         esp_ip4_addr_t *omask, esp_ip4_addr_t *ogw, esp_ip4_addr_t *odns)
+{
+    if (!ip || !mask || !gw) {
+        return false;
+    }
+    if (esp_netif_str_to_ip4(ip, oip) != ESP_OK || esp_netif_str_to_ip4(mask, omask) != ESP_OK ||
+        esp_netif_str_to_ip4(gw, ogw) != ESP_OK) {
+        return false;
+    }
+    if (dns && dns[0]) {
+        if (esp_netif_str_to_ip4(dns, odns) != ESP_OK) {
+            return false;
+        }
+    } else {
+        *odns = *ogw;
+    }
+    // the mask must be a run of ones followed by zeros, address and gateway must be different and on the same network
+    uint32_t m = __builtin_bswap32(omask->addr);   // network byte order to host order
+    return m != 0 && (~m & (~m + 1)) == 0 && ip_ok(*oip) && ip_ok(*ogw) && oip->addr != ogw->addr &&
+           (oip->addr & omask->addr) == (ogw->addr & omask->addr);
+}
+
+bool wifi_static_ip_valid(const char *ip, const char *mask, const char *gw, const char *dns)
+{
+    esp_ip4_addr_t a, b, c, d;
+    return static_parse(ip, mask, gw, dns, &a, &b, &c, &d);
+}
+
+bool wifi_set_static_ip(const char *ip, const char *mask, const char *gw, const char *dns)
+{
+    s_static_wanted = static_parse(ip, mask, gw, dns, &s_sip, &s_smask, &s_sgw, &s_sdns);
+    return s_static_wanted;
+}
+
+static void apply_static_ip(esp_netif_t *netif)
+{
+    if (!s_static_wanted || !netif) {
+        return;
+    }
+    esp_err_t e = esp_netif_dhcpc_stop(netif);
+    if (e != ESP_OK && e != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED) {
+        ESP_LOGW(TAG, "fixed address: could not stop DHCP (%s), using DHCP", esp_err_to_name(e));
+        return;
+    }
+    esp_netif_ip_info_t info;
+    memset(&info, 0, sizeof(info));
+    info.ip = s_sip;
+    info.netmask = s_smask;
+    info.gw = s_sgw;
+    if (esp_netif_set_ip_info(netif, &info) != ESP_OK) {
+        ESP_LOGW(TAG, "fixed address: could not set it, using DHCP");
+        esp_netif_dhcpc_start(netif);
+        return;
+    }
+    esp_netif_dns_info_t dns;
+    memset(&dns, 0, sizeof(dns));
+    dns.ip.type = ESP_IPADDR_TYPE_V4;
+    dns.ip.u_addr.ip4 = s_sdns;
+    esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns);
+    s_static_active = true;
+    ESP_LOGI(TAG, "fixed address " IPSTR " set", IP2STR(&s_sip));
+}
+
+/* Safety net: once Wi-Fi is up with the fixed address, name resolution has to work within about 3 minutes.
+ * If not (wrong gateway, wrong network), go back to DHCP so the miner stays reachable. */
+static void static_guard_task(void *)
+{
+    for (int i = 0; i < 9; i++) {
+        vTaskDelay(pdMS_TO_TICKS(20000));
+        if (!s_static_active) {
+            break;
+        }
+        struct addrinfo hints;
+        memset(&hints, 0, sizeof(hints));
+        hints.ai_family = AF_INET;
+        struct addrinfo *res = nullptr;
+        if (getaddrinfo("pool.ntp.org", nullptr, &hints, &res) == 0) {
+            if (res) {
+                freeaddrinfo(res);
+            }
+            ESP_LOGI(TAG, "fixed address works");
+            vTaskDelete(NULL);
+            return;
+        }
+    }
+    if (s_static_active && s_netif_sta) {
+        s_static_active = false;
+        ESP_LOGW(TAG, "fixed address did not give a working connection, using DHCP");
+        esp_netif_dhcpc_start(s_netif_sta);
+        events_add("network", "Fixed address did not work, using DHCP until the next restart");
+    }
+    vTaskDelete(NULL);
+}
+
+/* with a fixed address the IP event is not always posted, so do what it would do */
+static void static_ip_up()
+{
+    if (!s_static_active || s_ip_valid) {
+        return;
+    }
+    snprintf(s_ip_addr, sizeof(s_ip_addr), IPSTR, IP2STR(&s_sip));
+    s_ip_valid = true;
+    ESP_LOGI(TAG, "WiFi fixed IP: %s", s_ip_addr);
+    s_retry_num = 0;
+    if (s_wifi_event_group) {
+        xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
+    }
+    MINER_set_wifi_status(WIFI_CONNECTED, 0);
+    if (s_hook_got_ip) {
+        s_hook_got_ip();
+    }
+}
 
 void wifi_set_backup(const char *ssid, const char *pass)
 {
@@ -193,6 +319,15 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
                 wifi_swap_network();
             }
             esp_wifi_connect();
+        }
+        return;
+    }
+
+    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_CONNECTED && s_static_active) {
+        static_ip_up();
+        if (!s_static_guard_started) {
+            s_static_guard_started = true;
+            xTaskCreate(static_guard_task, "sip_guard", 4096, NULL, 1, NULL);
         }
         return;
     }
@@ -353,6 +488,7 @@ esp_netif_t *wifi_init(const char *wifi_ssid, const char *wifi_pass, const char 
     }
     if (!s_netif_sta) {
         s_netif_sta = wifi_init_sta(wifi_ssid, wifi_pass);
+        apply_static_ip(s_netif_sta);
     }
 
     esp_err_t err = esp_wifi_start();

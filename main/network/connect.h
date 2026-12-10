@@ -35,6 +35,12 @@ void wifi_softap_off(void);
 /* Now returns the STA netif (useful for routing decisions) */
 esp_netif_t *wifi_init(const char *wifi_ssid, const char *wifi_pass, const char *hostname);
 
+/* Optional fixed IPv4 address for the Wi-Fi interface (call before wifi_init). dns may be empty = use the gateway.
+ * If the address does not give a working connection within about 3 minutes, DHCP is used instead. */
+bool wifi_set_static_ip(const char *ip, const char *mask, const char *gw, const char *dns);
+/* only checks the values (used when settings are saved) */
+bool wifi_static_ip_valid(const char *ip, const char *mask, const char *gw, const char *dns);
+
 /* Optional backup network used when the primary keeps failing */
 void wifi_set_backup(const char *ssid, const char *pass);
 bool wifi_using_backup(void);

@@ -4,6 +4,7 @@
 #include "sntp.h"
 #include "nvs_config.h"
 #include <stdlib.h>
+#include <string.h>
 
 
 // ---- SNTP helpers ----
@@ -27,8 +28,19 @@ bool SNTP::isTimeSynced() {
 void SNTP::start() {
     // Configure servers (multiple improve robustness)
     esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
-    esp_sntp_setservername(0, "de.pool.ntp.org");
-    esp_sntp_setservername(1, "pool.ntp.org");
+    // the SNTP library keeps the pointers, so the names must live in static storage
+    static char s_server[64];
+    char *custom = Config::getNtpServer();
+    if (custom && custom[0] && strlen(custom) < sizeof(s_server)) {
+        strlcpy(s_server, custom, sizeof(s_server));
+        esp_sntp_setservername(0, s_server);
+        esp_sntp_setservername(1, "pool.ntp.org");
+        ESP_LOGI(TAG_TIME, "time server: %s (then pool.ntp.org)", s_server);
+    } else {
+        esp_sntp_setservername(0, "pool.ntp.org");
+        esp_sntp_setservername(1, "europe.pool.ntp.org");
+    }
+    free(custom);
 
     // Resync interval (ms). Default ~3600000; 6h is fine for TOTP.
     sntp_set_sync_interval(6 * 60 * 60 * 1000UL);

@@ -16,6 +16,7 @@
 #include "http_utils.h"
 #include "macros.h"
 #include "network_manager.h"
+#include "connect.h"
 #include "sntp.h"
 
 extern SNTP sntp;
@@ -195,6 +196,14 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
         char *tz = Config::getTimezone();   // non-const: ArduinoJson copies it
         doc["timezone"] = tz;
         free(tz);
+        doc["staticIp"] = Config::isStaticIp() ? 1 : 0;
+        char *sa = Config::getStaticIpAddr(); doc["staticAddr"] = sa ? sa : ""; free(sa);
+        char *sm = Config::getStaticIpMask(); doc["staticMask"] = sm ? sm : ""; free(sm);
+        char *sg = Config::getStaticIpGw(); doc["staticGw"] = sg ? sg : ""; free(sg);
+        char *sd = Config::getStaticIpDns(); doc["staticDns"] = sd ? sd : ""; free(sd);
+        char *ntp = Config::getNtpServer();
+        doc["ntpServer"] = ntp ? ntp : "";
+        free(ntp);
     }
 
     // --- mempool ---
@@ -385,6 +394,38 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
             Config::setTimezone(tz);
             sntp.applyTimezone();
         }
+    }
+
+    if (doc["ntpServer"].is<const char*>()) {
+        const char *ns = doc["ntpServer"].as<const char*>();
+        bool ok = ns && strlen(ns) < 64;
+        for (const char *c = ns; ok && *c; c++) {
+            ok = (*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || *c == '.' || *c == '-';
+        }
+        if (!ok) {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "time server must be a host name or address");
+        }
+        Config::setNtpServer(ns);   // takes effect after the next restart
+    }
+
+    if (doc["staticIp"].is<bool>() || doc["staticAddr"].is<const char*>() || doc["staticMask"].is<const char*>() ||
+        doc["staticGw"].is<const char*>() || doc["staticDns"].is<const char*>()) {
+        char *ca = Config::getStaticIpAddr(), *cm = Config::getStaticIpMask(), *cg = Config::getStaticIpGw(), *cd = Config::getStaticIpDns();
+        struct Frees { char *a, *b, *c, *d; ~Frees() { free(a); free(b); free(c); free(d); } } guard{ca, cm, cg, cd};
+        const char *na = doc["staticAddr"].is<const char*>() ? doc["staticAddr"].as<const char*>() : ca;
+        const char *nm = doc["staticMask"].is<const char*>() ? doc["staticMask"].as<const char*>() : cm;
+        const char *ng = doc["staticGw"].is<const char*>() ? doc["staticGw"].as<const char*>() : cg;
+        const char *nd = doc["staticDns"].is<const char*>() ? doc["staticDns"].as<const char*>() : cd;
+        bool want = doc["staticIp"].is<bool>() ? doc["staticIp"].as<bool>() : Config::isStaticIp();
+        if (want && !wifi_static_ip_valid(na, nm, ng, nd)) {
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST,
+                                       "fixed address not valid: address and gateway must be on the same network and the mask must be like 255.255.255.0");
+        }
+        if (na && strlen(na) < 16) { Config::setStaticIpAddr(na); }
+        if (nm && strlen(nm) < 16) { Config::setStaticIpMask(nm); }
+        if (ng && strlen(ng) < 16) { Config::setStaticIpGw(ng); }
+        if (nd && strlen(nd) < 16) { Config::setStaticIpDns(nd); }
+        Config::setStaticIp(want);   // takes effect after the next restart
     }
 
     // --- display ---

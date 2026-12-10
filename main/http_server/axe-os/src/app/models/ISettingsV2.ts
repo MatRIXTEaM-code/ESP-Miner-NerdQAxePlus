@@ -92,6 +92,12 @@ export interface ISettingsV2 {
     schedStart: number;
     schedEnd: number;
     timezone: string;
+    ntpServer?: string;
+    staticIp?: number;
+    staticAddr?: string;
+    staticMask?: string;
+    staticGw?: string;
+    staticDns?: string;
     ethKeepWifi?: boolean;
     ssid2?: string;
     poolWatchdog?: boolean;

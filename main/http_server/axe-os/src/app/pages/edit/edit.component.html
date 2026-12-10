@@ -57,6 +57,30 @@
                     </div>
                 </div>
                 <div class="form-row">
+                    <nb-checkbox formControlName="staticIp">Use a fixed IP address on Wi-Fi instead of DHCP</nb-checkbox>
+                </div>
+                <ng-container *ngIf="form.get('staticIp')?.value">
+                    <div class="form-row">
+                        <label for="staticAddr" class="form-label">IP address:</label>
+                        <div class="form-control-wrapper"><input nbInput id="staticAddr" type="text" formControlName="staticAddr" placeholder="192.168.0.50" autocomplete="off" /></div>
+                    </div>
+                    <div class="form-row">
+                        <label for="staticMask" class="form-label">Subnet mask:</label>
+                        <div class="form-control-wrapper"><input nbInput id="staticMask" type="text" formControlName="staticMask" placeholder="255.255.255.0" autocomplete="off" /></div>
+                    </div>
+                    <div class="form-row">
+                        <label for="staticGw" class="form-label">Gateway (router):</label>
+                        <div class="form-control-wrapper"><input nbInput id="staticGw" type="text" formControlName="staticGw" placeholder="192.168.0.1" autocomplete="off" /></div>
+                    </div>
+                    <div class="form-row">
+                        <label for="staticDns" class="form-label">DNS server:</label>
+                        <div class="form-control-wrapper">
+                            <input nbInput id="staticDns" type="text" formControlName="staticDns" placeholder="empty = same as the gateway" autocomplete="off" />
+                            <small style="display:block; opacity:0.75; margin-top:4px;">Takes effect after the next restart. Choose an address outside your router's DHCP range. If the fixed address does not give a working connection within about 3 minutes, the miner goes back to DHCP by itself, so you can still reach it, and it notes this in the event log. Check the new address on your router's device list afterwards.</small>
+                        </div>
+                    </div>
+                </ng-container>
+                <div class="form-row">
                     <nb-checkbox formControlName="poolWatchdog">Reconnect Wi-Fi, then restart, if no pool is reachable for a while</nb-checkbox>
                 </div>
                 <div class="form-row" *ngIf="form.get('poolWatchdog')?.value">
@@ -690,6 +714,13 @@
                     <div class="form-control-wrapper">
                         <input nbInput id="timezone" type="text" formControlName="timezone" />
                         <small style="display:block; opacity:0.75; margin-top:4px;">Schedules, eco window and quiet hours follow this clock. United Kingdom: <code>GMT0BST,M3.5.0/1,M10.5.0</code> &middot; Central Europe: <code>CET-1CEST,M3.5.0,M10.5.0/3</code></small>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label for="ntpServer" class="form-label">Time server:</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="ntpServer" type="text" formControlName="ntpServer" placeholder="pool.ntp.org" autocomplete="off" />
+                        <small style="display:block; opacity:0.75; margin-top:4px;">Where the miner gets the time. Leave empty for <code>pool.ntp.org</code>. A nearby server such as <code>uk.pool.ntp.org</code> or your router's address works too. Takes effect after the next restart.</small>
                     </div>
                 </div>
                 <div class="form-row">
