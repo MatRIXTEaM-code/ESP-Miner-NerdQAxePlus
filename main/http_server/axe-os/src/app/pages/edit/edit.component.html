@@ -35,7 +35,7 @@
                 <div class="form-row">
                     <label for="wifiPass" class="form-label">{{ 'SETTINGS.WIFI_PASSWORD' | translate }}:</label>
                     <div class="input-with-icon">
-                        <input nbInput id="wifiPass" formControlName="wifiPass"
+                        <input nbInput id="wifiPass" autocomplete="new-password" formControlName="wifiPass"
                             [type]="showWifiPassword ? 'text' : 'password'"
                             [placeholder]="'SETTINGS.WIFI_PASSWORD_PLACEHOLDER' | translate" />
                         <button nbButton ghost size="small" (click)="toggleWifiPasswordVisibility()" type="button"
@@ -53,7 +53,7 @@
                 <div class="form-row">
                     <label for="wifiPass2" class="form-label">Backup Wi-Fi password:</label>
                     <div class="form-control-wrapper">
-                        <input nbInput id="wifiPass2" type="password" formControlName="wifiPass2" />
+                        <input nbInput id="wifiPass2" autocomplete="new-password" type="password" formControlName="wifiPass2" />
                     </div>
                 </div>
                 <div class="form-row">
@@ -163,7 +163,7 @@
                             <label for="stratumPassword" class="form-label">{{ 'SETTINGS.STRATUM_PASSWORD' | translate
                                 }}:</label>
                             <div class="input-with-icon">
-                                <input nbInput id="stratumPassword" formControlName="stratumPassword"
+                                <input nbInput id="stratumPassword" autocomplete="new-password" formControlName="stratumPassword"
                                     [type]="showStratumPassword ? 'text' : 'password'"
                                     placeholder="Enter stratum password" />
                                 <button nbButton ghost (click)="toggleStratumPasswordVisibility()" type="button"
@@ -279,7 +279,7 @@
                             <label for="fallbackStratumPassword" class="form-label">{{ 'SETTINGS.STRATUM_PASSWORD' |
                                 translate }}:</label>
                             <div class="input-with-icon">
-                                <input nbInput id="fallbackStratumPassword" formControlName="fallbackStratumPassword"
+                                <input nbInput id="fallbackStratumPassword" autocomplete="new-password" formControlName="fallbackStratumPassword"
                                     [type]="showFallbackStratumPassword ? 'text' : 'password'"
                                     placeholder="Enter stratum password" />
                                 <button nbButton ghost (click)="toggleFallbackStratumPasswordVisibility()" type="button"

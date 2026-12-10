@@ -1,5 +1,6 @@
 import { copyText } from '../../utils/clipboard';
 import { fileName } from '../../utils/filename';
+import { confirmRestart, confirmShutdown } from '../../utils/confirm';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -610,6 +611,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
    * Output: void
    */
   public restart() {
+    if (!confirmRestart()) { return; }
     this.otpAuth
       .ensureOtp$(
         '',
@@ -649,6 +651,7 @@ export class SystemComponent implements OnDestroy, AfterViewInit {
    * Output: void
    */
   public shutdown() {
+    if (!confirmShutdown()) { return; }
     this.otpAuth
       .ensureOtp$(
         '',

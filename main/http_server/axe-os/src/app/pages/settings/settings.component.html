@@ -62,7 +62,7 @@ Web-UI: {{ currentWebVersion }}<br/>
       <div style="display:grid; grid-template-columns: minmax(120px, 180px) 1fr; gap:8px 12px; align-items:center; max-width:640px;">
         <label for="mqttUri">Broker address</label><input nbInput fullWidth id="mqttUri" placeholder="mqtt://192.168.0.10:1883" [value]="mqtt.uri" (input)="mqttSet('uri', $event)">
         <label for="mqttUser">User name</label><input nbInput fullWidth id="mqttUser" [value]="mqtt.user" (input)="mqttSet('user', $event)">
-        <label for="mqttPass">Password</label><input nbInput fullWidth id="mqttPass" type="password" [placeholder]="mqtt.hasPassword ? 'saved, type to replace' : ''" [value]="mqttPass" (input)="mqttPass = $any($event.target).value">
+        <label for="mqttPass">Password</label><input nbInput fullWidth id="mqttPass" autocomplete="new-password" type="password" [placeholder]="mqtt.hasPassword ? 'saved, type to replace' : ''" [value]="mqttPass" (input)="mqttPass = $any($event.target).value">
         <label for="mqttTopic">Base topic</label><input nbInput fullWidth id="mqttTopic" placeholder="nerdqaxe/{{ '{' }}hostname{{ '}' }}" [value]="mqtt.topic" (input)="mqttSet('topic', $event)">
         <label for="mqttSecs">Send every (seconds)</label><input nbInput fullWidth id="mqttSecs" type="number" min="5" max="3600" [value]="mqtt.seconds" (input)="mqttSet('seconds', $event)">
       </div>
