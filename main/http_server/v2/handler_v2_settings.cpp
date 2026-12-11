@@ -301,6 +301,16 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
         uint16_t nf = Config::getAsicFrequency(0), nv = Config::getAsicVoltage(0);
         if ((nf != prevFreq || nv != prevVolt) && prevFreq > 0 && prevVolt > 0) {
             int64_t nowUs = esp_timer_get_time();
+            // Discord note for a change made on purpose; "notify": false is sent by the Lab for its test steps
+            static int64_t s_lastDiscordUs = 0;
+            const bool quiet = doc["notify"].is<bool>() && !doc["notify"].as<bool>();
+            if (!quiet && (s_lastDiscordUs == 0 || nowUs - s_lastDiscordUs > 15000000LL)) {
+                s_lastDiscordUs = nowUs;
+                char dm[160];
+                snprintf(dm, sizeof(dm), ":gear: Setting changed: %u MHz / %u mV to %u MHz / %u mV (made from the web page).",
+                         (unsigned) prevFreq, (unsigned) prevVolt, (unsigned) nf, (unsigned) nv);
+                discordAlerter.sendInfoMessage(dm);
+            }
             if (s_fromF == 0 || nowUs - s_lastUs > 15LL * 60 * 1000000) { s_fromF = prevFreq; s_fromV = prevVolt; }
             s_lastUs = nowUs;
             if (nf == s_fromF && nv == s_fromV) { s_fromF = 0; }   // back where it started: nothing to report

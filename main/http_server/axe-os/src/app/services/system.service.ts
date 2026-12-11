@@ -228,6 +228,13 @@ export class SystemService {
     return this.httpClient.get<ISettingsV2>(`${uri}/api/v2/settings`);
   }
 
+  /** Short note to Discord (only sent when health alerts are on). */
+  public notifyDiscord(text: string, uri: string = '', totp?: string) {
+    let headers = new HttpHeaders();
+    if (totp) headers = headers.set('X-TOTP', totp);
+    return this.httpClient.post(`${uri}/api/v2/notify`, { text }, { headers });
+  }
+
   public updateSettingsV2(uri: string = '', update: any, totp?: string) {
     let headers = new HttpHeaders();
     if (totp) headers = headers.set('X-TOTP', totp);

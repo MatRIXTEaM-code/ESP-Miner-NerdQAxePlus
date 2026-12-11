@@ -205,15 +205,20 @@ export class CfLabService {
     return true;
   }
 
-  public async applySetting(freq: number, volt: number): Promise<void> {
+  public async applySetting(freq: number, volt: number, notify = false): Promise<void> {
     let last: any;
     for (let i = 0; i < 3; i++) {
       try {
-        await firstValueFrom(this.system.updateSettingsV2('', { frequency: freq, coreVoltage: volt }));
+        await firstValueFrom(this.system.updateSettingsV2('', { frequency: freq, coreVoltage: volt, notify }));
         return;
       } catch (e) { last = e; await this.sleep(2000); }
     }
     throw last;
+  }
+
+  /** Best effort: a short line to Discord. Never throws. */
+  public async tellDiscord(text: string): Promise<void> {
+    try { await firstValueFrom(this.system.notifyDiscord(text)); } catch { /* alerts off, rate limited or not allowed: ignore */ }
   }
 
   /** Put the miner back on the settings it had before a sweep. */
@@ -308,6 +313,11 @@ export class CfLabService {
       this.set({ phase: 'stopped', message: `${stopReason} Original settings restored.` });
     } else {
       this.set({ phase: 'done', message: 'Sweep finished. Original settings restored; apply the best result below if you want it.' });
+      const good = this.results$.value.filter(r => (r.verdict === 'ok' || r.verdict === 'baseline') && r.ths > 0 && r.rejPct <= 1 && r.lossPct <= 2);
+      if (good.length) {
+        const b = good.reduce((a, c) => c.jth < a.jth ? c : a);
+        void this.tellDiscord(`Lab sweep finished. Best J/TH: ${b.freq} MHz / ${b.volt} mV, ${b.ths.toFixed(2)} TH/s, ${b.watts.toFixed(0)} W, ${b.jth.toFixed(1)} J/TH. Your settings are back.`);
+      } else { void this.tellDiscord('Lab sweep finished. No setting held up better than yours. Your settings are back.'); }
     }
   }
 

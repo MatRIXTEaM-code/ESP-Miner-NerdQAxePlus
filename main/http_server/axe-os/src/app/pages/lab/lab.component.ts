@@ -354,7 +354,7 @@ export class LabComponent implements OnInit, OnDestroy {
       } catch { this.toastr.danger('Could not lower the frequency. The test was cancelled.', 'Failed'); this.chipTest = null; }
       finally { this.chipTestBusy = false; this.ctSave(); }
     } else if (t.phase === 'settle' && el >= this.CT_SETTLE) { t.phase = 'B'; t.t0 = Date.now(); this.ctSave(); }
-    else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); }
+    else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); const r = this.ctResult; if (r) { void this.lab.tellDiscord(`Chip test finished (${t.fromMhz} vs ${t.toMhz} MHz). ${r.summary}`); } }
     else if (t.phase === 'A' || t.phase === 'B') { if (Math.round(el) % 60 < 5) { this.ctSave(); } }
   }
   /** One printable page: snapshots, before/after comparison, verdict, chip test and burn-in. Opens in any browser, print to PDF from there. */
@@ -816,7 +816,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     this.busy = true;
     try {
       if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
-      await this.lab.applySetting(r.freq, r.volt);
+      await this.lab.applySetting(r.freq, r.volt, true);
       this.toastr.success(`${r.freq} MHz / ${r.volt} mV applied. Give it a few minutes, then watch hashrate and rejects.`, 'Applied');
       await this.loadSettings();
     } catch {
@@ -836,7 +836,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     this.busy = true;
     try {
       if (!(await this.lab.ensureAuth())) { this.busy = false; return; }
-      await this.lab.applySetting(r.freq, r.volt);
+      await this.lab.applySetting(r.freq, r.volt, true);
     } catch {
       this.toastr.danger('Could not change settings.', 'Failed');
       this.busy = false;
@@ -863,7 +863,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
       } else { bad = Math.max(0, bad - 1); }
       this.soak.msg = bad ? `Warning ${bad}/6: ${why}` : `Looking good. ${this.hwErr !== undefined ? 'ASIC errors ' + this.hwErr.toFixed(1) + '%, ' : ''}rejects ${this.rejPct.toFixed(1)}%.`;
       if (bad >= 6) {
-        try { await this.lab.applySetting(prev.freq, prev.volt); this.toastr.warning(`${r.freq} MHz / ${r.volt} mV did not hold up (${why}). Your previous ${prev.freq} MHz / ${prev.volt} mV is back on.`, 'Went back'); }
+        try { await this.lab.applySetting(prev.freq, prev.volt, true); this.toastr.warning(`${r.freq} MHz / ${r.volt} mV did not hold up (${why}). Your previous ${prev.freq} MHz / ${prev.volt} mV is back on.`, 'Went back'); }
         catch { this.toastr.danger(`It did not hold up (${why}) and the old setting could not be restored. Set ${prev.freq} MHz / ${prev.volt} mV by hand.`, 'Restore failed'); }
         this.soak.active = false;
         await this.loadSettings();

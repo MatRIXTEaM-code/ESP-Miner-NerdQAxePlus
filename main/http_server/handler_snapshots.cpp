@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "nvs_config.h"
 #include "nvs.h"
 #include "ArduinoJson.h"
 
@@ -108,4 +110,66 @@ esp_err_t PUT_snapshots(httpd_req_t *req)
     }
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_send(req, "{\"ok\":true}", HTTPD_RESP_USE_STRLEN);
+}
+
+// Lab results to Discord. The web page sends one short line (for example "Sweep finished: ...").
+// Only plain characters are passed on, at most one message per 15 seconds, and only when health alerts are on.
+esp_err_t POST_notify(httpd_req_t *req)
+{
+    ConGuard g(http_server, req);
+
+    if (is_network_allowed(req) != ESP_OK) {
+        return httpd_resp_send_err(req, HTTPD_401_UNAUTHORIZED, "Unauthorized");
+    }
+    if (set_cors_headers(req) != ESP_OK) {
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+    if (validateOTP(req) != ESP_OK) {
+        return ESP_FAIL;
+    }
+    if (req->content_len == 0 || req->content_len > 600) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Message too large");
+    }
+
+    PSRAMAllocator allocator;
+    JsonDocument doc(&allocator);
+    esp_err_t err = getJsonData(req, doc);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const char *in = doc["text"].is<const char *>() ? doc["text"].as<const char *>() : nullptr;
+    if (!in || !in[0]) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing text");
+    }
+
+    static int64_t lastUs = 0;
+    int64_t nowUs = esp_timer_get_time();
+    bool enabled = Config::isHealthAlertEnabled();
+    if (!enabled || (lastUs != 0 && nowUs - lastUs < 15000000LL)) {
+        httpd_resp_set_type(req, "application/json");
+        return httpd_resp_send(req, "{\"sent\":false}", HTTPD_RESP_USE_STRLEN);
+    }
+    lastUs = nowUs;
+
+    // keep plain printable characters only: the alert text is placed inside a JSON string
+    char clean[180];
+    size_t n = 0;
+    for (const char *c = in; *c && n < sizeof(clean) - 1; c++) {
+        unsigned char ch = (unsigned char) *c;
+        if (ch >= 32 && ch < 127 && ch != '"' && ch != '\\' && ch != '`') {
+            clean[n++] = (char) ch;
+        } else if (ch == '\n') {
+            clean[n++] = ' ';
+        }
+    }
+    clean[n] = '\0';
+    if (n == 0) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Empty text");
+    }
+    char msg[220];
+    snprintf(msg, sizeof(msg), ":bar_chart: %s", clean);
+    bool ok = discordAlerter.sendInfoMessage(msg);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, ok ? "{\"sent\":true}" : "{\"sent\":false}", HTTPD_RESP_USE_STRLEN);
 }

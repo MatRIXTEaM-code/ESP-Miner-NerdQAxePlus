@@ -64,6 +64,7 @@ class DiscordAlerter : public Alerter {
     virtual bool sendTestMessage();
     virtual bool sendWatchdogAlert();
     virtual bool sendHealthAlert(const char *text);
+    bool sendInfoMessage(const char *text);   // text starts with its own emoji; sent when health alerts are on
     virtual bool sendBlockFoundAlert(double diff, double networkDiff);
     virtual bool sendBestDifficultyAlert(double diff, double networkDiff);
     virtual bool sendCoinbaseVerifyFailed(int pool, const coinbase_result_t *cb, int mode);

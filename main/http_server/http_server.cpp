@@ -373,6 +373,14 @@ esp_err_t start_rest_server(void * pvParameters)
         .uri = "/api/v2/snapshots", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
     httpd_register_uri_handler(http_server, &snap_options_uri);
 
+    httpd_uri_t notify_post_uri = {
+        .uri = "/api/v2/notify", .method = HTTP_POST, .handler = POST_notify, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &notify_post_uri);
+
+    httpd_uri_t notify_options_uri = {
+        .uri = "/api/v2/notify", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
+    httpd_register_uri_handler(http_server, &notify_options_uri);
+
     httpd_uri_t mqtt_get_uri = {
         .uri = "/api/v2/mqtt", .method = HTTP_GET, .handler = GET_mqtt_info, .user_ctx = rest_context};
     httpd_register_uri_handler(http_server, &mqtt_get_uri);

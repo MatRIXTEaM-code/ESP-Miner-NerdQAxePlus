@@ -184,6 +184,14 @@ bool DiscordAlerter::sendHealthAlert(const char *text)
     return enqueueMessage(base);
 }
 
+bool DiscordAlerter::sendInfoMessage(const char *text)
+{
+    if (!m_healthAlertEnabled || !text) {
+        return false;
+    }
+    return enqueueMessage(text);
+}
+
 bool DiscordAlerter::sendBlockFoundAlert(double diff, double networkDiff)
 {
     if (!m_blockFoundAlertEnabled) {
