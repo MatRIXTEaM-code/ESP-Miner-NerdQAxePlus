@@ -36,6 +36,8 @@ static const char *TAG = "alert_mon";
 #define MON_WEAK_NEED      60      // consecutive 30 s checks (30 min)
 #define MON_WEAK_COOLDOWN_S 21600
 #define MON_TEMP_GAP_C     5.0f
+#define MON_VIN_NEED       6       // consecutive 30 s checks out of range (3 min)
+#define MON_VIN_COOLDOWN_S 21600
 
 void alert_monitor_task(void *pvParameters)
 {
@@ -50,6 +52,10 @@ void alert_monitor_task(void *pvParameters)
     int fanStall[MON_FAN_MAX] = {0};
     int64_t lastFan[MON_FAN_MAX] = {0};
     bool chipCountChecked = false;
+    float vinMax = 0.0f;
+    int vinBad = 0;
+    int64_t lastVin = 0;
+    bool coinWarned = false;
     int weakStreak[MON_CHIP_MAX] = {0};
     int64_t lastWeak[MON_CHIP_MAX] = {0};
 
@@ -128,6 +134,41 @@ void alert_monitor_task(void *pvParameters)
                     lastFan[i] = now;
                 }
             }
+        }
+
+        // ---- power supply: input voltage stuck low (or high) looks like chip errors and random restarts ----
+        {
+            Board *vb = SYSTEM_MODULE.getBoard();
+            float vin = vb ? vb->getVin() : 0.0f;
+            if (vin > 1.0f) {
+                if (vin > vinMax) { vinMax = vin; }
+                // nominal rail is guessed from the highest value seen: a 12 V supply or a 5 V one
+                float lo = vinMax > 9.0f ? 11.2f : (vinMax > 4.0f ? 4.6f : 0.0f);
+                float hi = vinMax > 9.0f ? 13.6f : (vinMax > 4.0f ? 5.6f : 0.0f);
+                bool bad = now > 600 && lo > 0.0f && (vin < lo || vin > hi);
+                vinBad = bad ? vinBad + 1 : 0;
+                if (vinBad >= MON_VIN_NEED && (lastVin == 0 || now - lastVin > MON_VIN_COOLDOWN_S)) {
+                    snprintf(text, sizeof(text), "Input voltage is %.2f V (expected %.1f to %.1f V). Check the power supply, its cable and the connector.", vin, lo, hi);
+                    ESP_LOGW(TAG, "%s", text);
+                    events_add("alert", text);
+                    if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+                    lastVin = now;
+                }
+            }
+        }
+
+        // ---- pool coin guard: both pools known but on different networks (a failover would mine another coin) ----
+        {
+            coinbase_result_t c0 = STRATUM_MANAGER->getCoinbaseResult(0), c1 = STRATUM_MANAGER->getCoinbaseResult(1);
+            double d0 = c0.block_height > 0 ? c0.network_difficulty : 0.0, d1 = c1.block_height > 0 ? c1.network_difficulty : 0.0;
+            bool mismatch = d0 > 0.0 && d1 > 0.0 && (d0 / d1 < 0.5 || d0 / d1 > 2.0);
+            if (mismatch && !coinWarned) {
+                snprintf(text, sizeof(text), "Your two pools are on different networks (block difficulty %.3g and %.3g). If the miner switches pool, it will mine a different coin.", d0, d1);
+                ESP_LOGW(TAG, "%s", text);
+                events_add("pool", text);
+                if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+                coinWarned = true;
+            } else if (!mismatch && d0 > 0.0 && d1 > 0.0) { coinWarned = false; }
         }
 
         // ---- chips found at start-up: a board that mines with fewer chips than it has is easy to miss ----

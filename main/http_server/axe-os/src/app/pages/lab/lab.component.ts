@@ -353,6 +353,34 @@ export class LabComponent implements OnInit, OnDestroy {
     else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); }
     else if (t.phase === 'A' || t.phase === 'B') { if (Math.round(el) % 60 < 5) { this.ctSave(); } }
   }
+  /** One printable page: snapshots, before/after comparison, verdict, chip test and burn-in. Opens in any browser, print to PDF from there. */
+  public downloadServiceReport(): void {
+    const esc = (x: any) => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
+    const now = this.snapNow;
+    const rows = (r: string[][], head: string[]) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    let h = `<h1>Miner service report</h1><p>${esc(location.hostname)} &middot; ${esc(new Date().toLocaleString('en-GB'))} ${(this.dash as any)?.system?.version ? ' &middot; firmware ' + esc((this.dash as any).system.version) : ''}</p>`;
+    if (now) { h += `<h2>Now</h2><p>${now.hr / 1000 > 0 ? (now.hr / 1000).toFixed(2) : '0'} TH/s, ${now.w} W, ${jth(now).toFixed(1)} J/TH, ASIC ${now.t} &deg;C, regulator ${now.vt} &deg;C, fan ${now.fr} rpm, ${now.f} MHz.</p>`; }
+    if (this.snaps.length) { h += '<h2>Snapshots on the miner</h2>' + rows(this.snaps.map(x => [x.label, this.snapDate(x), (x.hr / 1000).toFixed(2) + ' TH/s', x.w + ' W', jth(x).toFixed(1) + ' J/TH', x.t + ' \u00B0C', x.ch.map(c => c.e.toFixed(1) + '%').join(' / ')]), ['Name', 'Date', 'Hashrate', 'Power', 'Efficiency', 'ASIC', 'Chip errors']); }
+    const c = this.snapCmp;
+    if (c && this.snaps[this.cmpIndex]) {
+      h += `<h2>${esc(this.snaps[this.cmpIndex].label)} compared with now</h2>`;
+      if (!c.sameSettings) { h += '<p><b>The frequency or voltage differs from the snapshot, so temperatures and power are not a fair comparison.</b></p>'; }
+      h += rows(c.rows.map(r => [r.name, r.before, r.now, r.delta]), ['Reading', 'Before', 'Now', 'Change']);
+    }
+    const v = this.verdict;
+    if (this.snaps.length) { h += '<h2>After-service verdict</h2>' + (v.ready ? `<ul>${v.lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul><p><b>${esc(v.summary)}</b></p>` : `<p>${esc(v.wait)}</p>`); }
+    const ct = this.ctResult;
+    if (ct) { h += `<h2>Chip test</h2><ul>${ct.lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul><p><b>${esc(ct.summary)}</b></p>`; }
+    const b = this.burn;
+    if (b.length) { h += `<h2>Burn-in check (${this.burnHours} h)</h2>` + rows(b.map(x => [x.ok ? 'Pass' : 'Not yet', x.name, x.text]), ['Result', 'Check', 'Detail']) + `<p><b>${this.burnPass ? 'Burn-in passed.' : 'Not passed yet.'}</b></p>`; }
+    const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Miner service report</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#111}h1{font-size:1.5rem}h2{font-size:1.05rem;margin-top:1.6rem;border-bottom:1px solid #ccc;padding-bottom:.2rem}table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}th{background:#f2f2f2}@media print{body{margin:0}}</style></head><body>${h}</body></html>`;
+    try {
+      const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName('service-report', 'html'); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { this.toastr.danger('The browser blocked the download.', 'Failed'); }
+  }
   public snapJth(x: Snap): number { return jth(x); }
   public async loadSnaps(): Promise<void> {
     try { const r: any = await firstValueFrom(this.system.getSnapshots('')); this.snaps = Array.isArray(r) ? r : []; this.snapsLoaded = true; }

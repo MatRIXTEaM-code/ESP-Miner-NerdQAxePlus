@@ -3,6 +3,7 @@
 #include <string>
 
 #include "connect.h"
+#include "daily_log.h"
 #include "crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
@@ -309,7 +310,22 @@ bool DiscordAlerter::sendHeartbeat()
                  uptime / 86400, (uptime % 86400) / 3600, (uptime % 3600) / 60);
     }
 
-    return enqueueMessage(base);
+    bool queued = enqueueMessage(base);
+
+    // last days from the long-term log: energy, efficiency, hottest ASIC, worst-chip error trend (own message, keeps the heartbeat short)
+    double wk, wg, wj, wt, wc;
+    uint64_t wsh;
+    int days = daily_log_week(&wk, &wg, &wj, &wt, &wsh, &wc);
+    if (days > 0) {
+        char wm[256];
+        int m = snprintf(wm, sizeof(wm), ":calendar: Last %d days: %.2f kWh, avg %.2f TH/s, %.1f J/TH, hottest %.0f °C, %" PRIu64 " shares",
+                         days, wk, wg / 1000.0, wj, wt, wsh);
+        if (m > 0 && (size_t) m < sizeof(wm) && wc >= 0) {
+            snprintf(wm + m, sizeof(wm) - m, ", worst chip errors %.1f%%", wc);
+        }
+        enqueueMessage(wm);
+    }
+    return queued;
 }
 
 // Sends the heartbeat every m_heartbeatHours. The interval starts when it

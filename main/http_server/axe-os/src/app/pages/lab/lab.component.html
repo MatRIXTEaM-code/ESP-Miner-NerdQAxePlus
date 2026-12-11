@@ -527,6 +527,8 @@
       </div>
     </ng-container>
 
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" [disabled]="!dash" (click)="downloadServiceReport()">Download service report</button><span class="lab-note">A printable page with the snapshots, comparison, verdict, chip test and burn-in. Open it and print to PDF if you want one.</span></div>
+
     <div class="lab-sub">Burn-in check</div>
     <p class="lab-help">After a repair, let the miner run for a day, then come back here. Every line should pass.</p>
     <div class="lab-form">

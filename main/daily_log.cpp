@@ -205,6 +205,27 @@ size_t daily_log_to_json(char *buf, size_t cap)
     return len;
 }
 
+int daily_log_week(double *kwh, double *ghs, double *jth, double *tmax, uint64_t *shares, double *ce)
+{
+    if (!s_ready) { return 0; }
+    double wh = 0, hr = 0, j = 0, tm = 0, c = 0;
+    uint64_t sh = 0;
+    int used = 0, nc = 0;
+    lock();
+    for (int i = (int) s_count - 1; i >= 0 && used < 7; i--) {
+        const dl_t &e = s_ring[i];
+        if (e.n < 30) { continue; }
+        wh += e.wh; hr += e.hr; j += e.jth100 / 100.0; sh += e.shares;
+        if (e.t10 / 10.0 > tm) { tm = e.t10 / 10.0; }
+        if (e.ce10 != DL_NOCE) { c += e.ce10 / 10.0; nc++; }
+        used++;
+    }
+    unlock();
+    if (!used) { return 0; }
+    *kwh = wh / 1000.0; *ghs = hr / used; *jth = j / used; *tmax = tm; *shares = sh; *ce = nc ? c / nc : -1.0;
+    return used;
+}
+
 bool daily_log_maintenance(char *out, size_t cap)
 {
     if (!s_ready || cap < 8) { return false; }

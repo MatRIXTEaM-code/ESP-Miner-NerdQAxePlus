@@ -12,3 +12,6 @@ size_t daily_log_to_json(char *buf, size_t cap);
 // True when, at similar power and hashrate, the last 3 full days are clearly less efficient or hotter than
 // the 9 days before the previous week (dust or dry paste). Fills a one-line message.
 bool daily_log_maintenance(char *out, size_t cap);
+// Summary of the last up-to-7 recorded days (days with at least 30 minutes of data). Returns the number of days used (0 = none).
+// kwh = energy, ghs = average hashrate, jth = average efficiency, tmax = hottest ASIC, ce = average worst-chip error % (-1 = unknown).
+int daily_log_week(double *kwh, double *ghs, double *jth, double *tmax, uint64_t *shares, double *ce);
