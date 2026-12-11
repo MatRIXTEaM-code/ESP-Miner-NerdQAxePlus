@@ -27,24 +27,37 @@ export function snapFromDash(d: any, label: string): Snap | null {
   const temps: number[] = d.thermal.asicTemps || [];
   const acc = num(d.performance.sharesAccepted), rej = num(d.performance.sharesRejected);
   const r1 = (x: number) => Math.round(x * 10) / 10;
+  // a single-fan unit reports the second fan as 0 rpm: use the fan that actually turns
+  const fans: { rpm: number; speed: number }[] = (d.thermal.fans || []).map((f: any) => ({ rpm: num(f?.rpm), speed: num(f?.speed) }));
+  const fan = fans.reduce((m, f) => (f.rpm > m.rpm ? f : m), { rpm: 0, speed: fans[0]?.speed || 0 });
   return {
     at: Date.now(),
     label: (label || 'Snapshot').slice(0, 24),
     up: num(d.system?.uptime),
-    hr: r1(num(d.performance.hashRate1h) || num(d.performance.hashRate10m) || num(d.performance.hashRate)),
+    hr: r1(snapHash(d)),
     w: r1(num(d.power.watts)),
     f: Math.round(num(d.performance.frequency)),
     v: Math.round(num(d.power.coreVoltageActual) * 1000) / 1000,
     t: r1(num(d.thermal.asicTemp)),
     vt: r1(num(d.thermal.vrTemp)),
-    fr: Math.round(num(d.thermal.fans?.[0]?.rpm)),
-    fp: Math.round(num(d.thermal.fans?.[0]?.speed)),
+    fr: Math.round(fan.rpm),
+    fp: Math.round(fan.speed),
     rj: acc + rej > 0 ? r1(rej / (acc + rej) * 100) : 0,
     ch: chips.map((c, i) => {
       const h = num(c.hashRate), e = num(c.errorHashRate);
       return { h: Math.round(h), e: r1(h + e > 0 ? e / (h + e) * 100 : 0), t: r1(num(temps[i])) };
     }),
   };
+}
+
+/** the average that is already meaningful: the 1 hour average is nonsense in the first hour after a restart */
+function snapHash(d: any): number {
+  const up = num(d.system?.uptime);
+  const a = up < 900 ? [d.performance.hashRate1m, d.performance.hashRate10m, d.performance.hashRate]
+    : up < 3600 ? [d.performance.hashRate10m, d.performance.hashRate1m, d.performance.hashRate]
+    : [d.performance.hashRate1h, d.performance.hashRate10m, d.performance.hashRate];
+  for (const x of a) { if (num(x) > 0) { return num(x); } }
+  return 0;
 }
 
 export function jth(s: { w: number; hr: number }): number { return s.hr > 0 ? s.w / (s.hr / 1000) : 0; }
@@ -67,7 +80,7 @@ export function compareSnaps(a: Snap, b: Snap): { rows: CompareRow[]; sameSettin
   const n = Math.min(a.ch.length, b.ch.length);
   for (let i = 0; i < n; i++) {
     add(`Chip ${i + 1} errors`, a.ch[i].e, b.ch[i].e, ' %', true, 0.3);
-    add(`Chip ${i + 1} temperature`, a.ch[i].t, b.ch[i].t, ' °C', true, 0.9);
+    if (a.ch[i].t > 0 && b.ch[i].t > 0) { add(`Chip ${i + 1} temperature`, a.ch[i].t, b.ch[i].t, ' °C', true, 0.9); }
   }
   return { rows, sameSettings: Math.abs(a.f - b.f) < 2 && Math.abs(a.v - b.v) < 0.006 };
 }
@@ -124,7 +137,8 @@ export function serviceVerdict(d: any, base: Snap | null): ServiceVerdict {
     const de = c.e - b.e, dt = c.t - b.t;
     const tone: 'good' | 'bad' | 'same' = de <= -tol ? 'good' : de >= tol ? 'bad' : 'same';
     const word = tone === 'good' ? 'improved' : tone === 'bad' ? 'worse' : 'about the same';
-    lines.push({ tone, text: `Chip ${i + 1}: errors ${b.e.toFixed(1)}% → ${c.e.toFixed(1)}% (${word}), temperature ${dt > 0 ? '+' : ''}${dt.toFixed(1)} °C.` });
+    const tt = b.t > 0 && c.t > 0 ? `, temperature ${dt > 0 ? '+' : ''}${dt.toFixed(1)} °C` : '';
+    lines.push({ tone, text: `Chip ${i + 1}: errors ${b.e.toFixed(1)}% → ${c.e.toFixed(1)}% (${word})${tt}.` });
     if (b.e >= 1.5 && c.e >= 1.5 && tone !== 'good' && stuck < 0) { stuck = i; }
   });
   let summary = 'The chips look fine after the service.';

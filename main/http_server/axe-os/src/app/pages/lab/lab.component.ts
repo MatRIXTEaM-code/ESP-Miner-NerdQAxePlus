@@ -314,8 +314,12 @@ export class LabComponent implements OnInit, OnDestroy {
     } catch { this.toastr.danger('Could not read the settings.', 'Not started'); }
     finally { this.chipTestBusy = false; }
   }
+  public lastChipTest: { at: number; from: number; to: number; lines: { text: string; tone: string }[]; summary: string } | null = null;
+  private ctLoadLast(): void { try { this.lastChipTest = JSON.parse(localStorage.getItem('cfChipTestLast') || 'null'); } catch { this.lastChipTest = null; } }
   public async cancelChipTest(restore: boolean): Promise<void> {
     const t = this.chipTest; if (!t || this.chipTestBusy) { return; }
+    const res = this.ctResult;
+    if (res) { this.lastChipTest = { at: Date.now(), from: t.fromMhz, to: t.toMhz, lines: res.lines, summary: res.summary }; try { localStorage.setItem('cfChipTestLast', JSON.stringify(this.lastChipTest)); } catch { /* ignore */ } }
     this.chipTestBusy = true;
     try {
       if (restore && t.phase !== 'A') {
@@ -369,7 +373,7 @@ export class LabComponent implements OnInit, OnDestroy {
     }
     const v = this.verdict;
     if (this.snaps.length) { h += '<h2>After-service verdict</h2>' + (v.ready ? `<ul>${v.lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul><p><b>${esc(v.summary)}</b></p>` : `<p>${esc(v.wait)}</p>`); }
-    const ct = this.ctResult;
+    const ct = this.ctResult || (this.lastChipTest ? { lines: this.lastChipTest.lines, summary: this.lastChipTest.summary } : null);
     if (ct) { h += `<h2>Chip test</h2><ul>${ct.lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul><p><b>${esc(ct.summary)}</b></p>`; }
     const b = this.burn;
     if (b.length) { h += `<h2>Burn-in check (${this.burnHours} h)</h2>` + rows(b.map(x => [x.ok ? 'Pass' : 'Not yet', x.name, x.text]), ['Result', 'Check', 'Detail']) + `<p><b>${this.burnPass ? 'Burn-in passed.' : 'Not passed yet.'}</b></p>`; }
@@ -578,6 +582,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     this.loadDaily();
     this.loadSnaps();
     this.ctLoad();
+    this.ctLoadLast();
     this.loadLive();
     this.loadGuards();
     this.loadSetup();
