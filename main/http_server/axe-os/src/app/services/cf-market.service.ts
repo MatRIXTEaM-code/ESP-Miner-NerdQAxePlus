@@ -18,6 +18,8 @@ export interface CfRetarget {
 export class CfMarketService {
   public readonly prices$ = new BehaviorSubject<Record<string, number> | null>(null);
   public readonly retarget$ = new BehaviorSubject<CfRetarget | null>(null);
+  /** Bitcoin's current network difficulty, used to spot a pool that is not mining Bitcoin */
+  public readonly btcDiff$ = new BehaviorSubject<number>(0);
   public readonly failed$ = new BehaviorSubject<boolean>(false);
   private timer?: any;
   private base = 'https://mempool.space';
@@ -52,6 +54,11 @@ export class CfMarketService {
       ]);
       if (p && typeof p === 'object') { this.prices$.next(p); }
       if (r && typeof r.progressPercent === 'number') { this.retarget$.next(r as CfRetarget); }
+      try {
+        const b = await (await fetch(`${this.base}/api/v1/blocks`)).json();
+        const d = Array.isArray(b) ? Number(b[0]?.difficulty) : 0;
+        if (d > 0) { this.btcDiff$.next(d); }
+      } catch { /* optional check */ }
       this.failed$.next(false);
     } catch {
       this.failed$.next(true);

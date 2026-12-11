@@ -789,6 +789,11 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     const sats = Number(this.dash?.coinbase?.blockHeaders?.find(x => Number(x.coinbaseValueTotalSatoshis) > 0)?.coinbaseValueTotalSatoshis) || 312500000;
     return sats / 1e8;
   }
+  /** true when the pool's block difficulty is far from Bitcoin's, so it is probably another coin and the Bitcoin price does not apply */
+  public get notBitcoin(): boolean {
+    const b = this.market.btcDiff$.value;
+    return b > 0 && this.netDiff > 0 && (this.netDiff / b < 0.5 || this.netDiff / b > 2);
+  }
   /** Expected (average) return per day = chance per day x block reward. */
   public get expectedReturnDay(): number { return this.lambdaPerSec * 86400 * this.rewardBtc * this.btcPrice; }
   public get returnVsCostPct(): number { return this.costDay > 0 ? (this.expectedReturnDay / this.costDay) * 100 : 0; }

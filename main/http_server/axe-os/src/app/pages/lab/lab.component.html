@@ -252,15 +252,16 @@
     </div>
     <ng-container *ngIf="(prefs.prefs$ | async)?.market; else marketOff">
       <div class="lab-tiles" *ngIf="btcPrice > 0 || (market.retarget$ | async)">
-        <div class="lab-tile" *ngIf="btcPrice > 0" title="Average expected return per day: your chance of a block each day times the block reward, at today's price. It is an average over a very long time, not what you will see in practice."><span>Expected return per day</span><b>{{ fiat.symbol }}{{ expectedReturnDay | number:'1.4-4' }}</b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0 && !notBitcoin" title="Average expected return per day: your chance of a block each day times the block reward, at today's price. It is an average over a very long time, not what you will see in practice."><span>Expected return per day</span><b>{{ fiat.symbol }}{{ expectedReturnDay | number:'1.4-4' }}</b></div>
         <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0"><span>{{ 'LAB.ELECTRICITY_PER_DAY' | translate }}</span><b>{{ currency }}{{ costDay | number:'1.2-2' }}</b></div>
-        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0" title="Expected return as a percentage of what the electricity costs"><span>Return vs cost</span><b>{{ returnVsCostPct | number:'1.4-4' }}<i> %</i></b></div>
+        <div class="lab-tile" *ngIf="btcPrice > 0 && costDay > 0 && !notBitcoin" title="Expected return as a percentage of what the electricity costs"><span>Return vs cost</span><b>{{ returnVsCostPct | number:'1.4-4' }}<i> %</i></b></div>
         <div class="lab-tile" *ngIf="btcPrice > 0"><span>{{ 'LAB.BITCOIN_PRICE' | translate }}</span><b>{{ fiat.symbol }}{{ btcPrice | number:'1.0-0' }}</b></div>
         <ng-container *ngIf="market.retarget$ | async as rt">
           <div class="lab-tile"><span>{{ 'LAB.NEXT_DIFFICULTY_CHANGE' | translate }}</span><b>{{ rt.difficultyChange > 0 ? '+' : '' }}{{ rt.difficultyChange | number:'1.1-1' }}<i> %</i></b></div>
           <div class="lab-tile"><span>{{ 'LAB.RETARGET_IN' | translate }}</span><b>{{ retargetText(rt.remainingTime) }}</b></div>
         </ng-container>
       </div>
+      <div class="lab-note bad" *ngIf="notBitcoin" role="status">This pool's block difficulty ({{ fmtDiff(netDiff) }}) is not Bitcoin's ({{ fmtDiff(market.btcDiff$.value) }}), so it is probably paying out another coin. The odds above are for that coin, and the expected return is hidden because the Bitcoin price does not apply to it.</div>
       <div class="lab-note" *ngIf="market.failed$ | async">Could not reach the market data service from this browser.</div>
     </ng-container>
     <ng-template #marketOff><div class="lab-note">Price, expected return and the difficulty countdown are off. Turn them on under Settings &rarr; Display and notifications.</div></ng-template>
