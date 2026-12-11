@@ -98,6 +98,7 @@ esp_err_t GET_V2_dashboard(httpd_req_t *req)
         perf["sharesRejected"]  = STRATUM_MANAGER->getSharesRejected();
         perf["frequency"]       = board->getAsicFrequency();
         perf["asicCount"]       = board->getAsicCount();
+        perf["chipsDetected"]   = board->getChipsDetected();
         perf["smallCoreCount"]  = board->getAsics() ? board->getAsics()->getSmallCoreCount() : 0;
 
         // per-chip valid hashrate + hardware error hashrate (both GH/s) from the

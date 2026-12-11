@@ -134,6 +134,7 @@ public:
     int getVersion();
     const char *getAsicModel();
     int getAsicCount();
+    int getChipsDetected() const { return m_chipsDetected; }
     int getAsicJobIntervalMs();
     uint32_t getInitialASICDifficulty();
 

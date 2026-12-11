@@ -26,6 +26,7 @@ export interface IDashboardV2Performance {
     sharesRejected: number;
     frequency: number;
     asicCount: number;
+    chipsDetected?: number;
     smallCoreCount: number;
     /** per ASIC: valid hashrate and hardware-error hashrate, both GH/s */
     chips?: { hashRate: number; errorHashRate: number }[];

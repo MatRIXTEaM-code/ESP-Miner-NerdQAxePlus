@@ -30,6 +30,7 @@
 #include "handler_file.h"
 #include "handler_alert.h"
 #include "handler_mqtt.h"
+#include "handler_snapshots.h"
 #include "handler_otp.h"
 #include "macros.h"
 
@@ -359,6 +360,18 @@ esp_err_t start_rest_server(void * pvParameters)
     httpd_uri_t alert_update_patch_uri = {
         .uri = "/api/v2/alert", .method = HTTP_PATCH, .handler = POST_update_alert, .user_ctx = rest_context};
     httpd_register_uri_handler(http_server, &alert_update_patch_uri);
+
+    httpd_uri_t snap_get_uri = {
+        .uri = "/api/v2/snapshots", .method = HTTP_GET, .handler = GET_snapshots, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &snap_get_uri);
+
+    httpd_uri_t snap_put_uri = {
+        .uri = "/api/v2/snapshots", .method = HTTP_PUT, .handler = PUT_snapshots, .user_ctx = rest_context};
+    httpd_register_uri_handler(http_server, &snap_put_uri);
+
+    httpd_uri_t snap_options_uri = {
+        .uri = "/api/v2/snapshots", .method = HTTP_OPTIONS, .handler = handle_options_request, .user_ctx = NULL};
+    httpd_register_uri_handler(http_server, &snap_options_uri);
 
     httpd_uri_t mqtt_get_uri = {
         .uri = "/api/v2/mqtt", .method = HTTP_GET, .handler = GET_mqtt_info, .user_ctx = rest_context};

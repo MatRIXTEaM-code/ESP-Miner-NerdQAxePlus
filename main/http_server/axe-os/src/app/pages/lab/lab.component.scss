@@ -139,3 +139,11 @@ details > summary { cursor: pointer; }
 .lab-maint details { margin-top: 0.3rem; }
 .lab-maint summary { cursor: pointer; color: var(--lab-hint); font-size: 0.8rem; }
 .lab-maint ol { margin: 0.3rem 0 0.2rem 1.1rem; padding: 0; font-size: 0.85rem; }
+
+/* service snapshots comparison */
+table.lab-table { width: 100%; border-collapse: collapse; margin-top: 0.7rem; font-size: 0.74rem; }
+table.lab-table th { font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lab-hint); text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--lab-line); }
+table.lab-table td { padding: 0.35rem 0.4rem; border-bottom: 1px solid rgba(31,65,80,.6); }
+table.lab-table td.ok { color: var(--lab-ok); } table.lab-table td.bad { color: var(--lab-bad); }
+.lab-note.bad { color: var(--lab-bad); } .lab-note.ok { color: var(--lab-ok); }
+.lab-sub { margin-top: 1.4rem; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lab-cyan); }

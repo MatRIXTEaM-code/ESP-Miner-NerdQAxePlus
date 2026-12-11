@@ -12,6 +12,7 @@ import { CfMarketService } from '../../services/cf-market.service';
 import { CfHealthService } from '../../services/cf-health.service';
 import { CfPrefsService } from '../../services/cf-prefs.service';
 import { CfHistoryService, CfHistPoint } from '../../services/cf-history.service';
+import { Snap, CompareRow, snapFromDash, compareSnaps, burnIn, BurnCheck, jth } from '../../utils/service';
 import { fmtDiff } from '../../utils/format-diff';
 
 @Component({
@@ -214,6 +215,69 @@ export class LabComponent implements OnInit, OnDestroy {
     } catch { this.toastr.danger('The miner did not accept the request.', 'Failed'); }
     finally { this.pauseBusy = false; setTimeout(() => this.loadLive(), 4000); }
   }
+
+  // ── service: snapshots kept on the miner, before/after comparison, burn-in checklist, prepare for service ──
+  public snaps: Snap[] = [];
+  public snapsLoaded = false;
+  public snapLabel = '';
+  public snapBusy = false;
+  public cmpIndex = 0;
+  public burnHours = 24;
+  public readonly coolTarget = 35;
+  public snapJth(x: Snap): number { return jth(x); }
+  public async loadSnaps(): Promise<void> {
+    try { const r: any = await firstValueFrom(this.system.getSnapshots('')); this.snaps = Array.isArray(r) ? r : []; this.snapsLoaded = true; }
+    catch { this.snapsLoaded = false; }
+  }
+  private async storeSnaps(list: Snap[]): Promise<boolean> {
+    try {
+      if (!(await this.lab.ensureAuth())) { return false; }
+      await firstValueFrom(this.system.putSnapshots(list, ''));
+      this.snaps = list;
+      return true;
+    } catch { this.toastr.danger('The miner did not accept the snapshot. This needs the newer firmware.', 'Failed'); return false; }
+  }
+  /** newest first, at most three: the oldest is dropped when a fourth is saved */
+  private async addSnap(label: string): Promise<boolean> {
+    const s = snapFromDash(this.dash, label);
+    if (!s) { this.toastr.warning('No live data yet. Try again in a few seconds.', 'Not saved'); return false; }
+    return this.storeSnaps([s, ...this.snaps].slice(0, 3));
+  }
+  public async saveSnap(): Promise<void> {
+    if (this.snapBusy) { return; }
+    this.snapBusy = true;
+    try {
+      if (await this.addSnap(this.snapLabel.trim() || 'Snapshot')) { this.snapLabel = ''; this.cmpIndex = 0; this.toastr.success('Snapshot saved on the miner.', 'Saved'); }
+    } finally { this.snapBusy = false; }
+  }
+  public async deleteSnap(i: number): Promise<void> {
+    if (this.snapBusy || !confirm('Delete the snapshot "' + this.snaps[i].label + '"?')) { return; }
+    this.snapBusy = true;
+    try { await this.storeSnaps(this.snaps.filter((_, j) => j !== i)); if (this.cmpIndex >= this.snaps.length) { this.cmpIndex = 0; } } finally { this.snapBusy = false; }
+  }
+  public snapDate(s: Snap): string { return new Date(s.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  public get snapNow(): Snap | null { return snapFromDash(this.dash, 'Now'); }
+  public get snapCmp(): { rows: CompareRow[]; sameSettings: boolean } | null {
+    const a = this.snaps[this.cmpIndex], b = this.snapNow;
+    return a && b ? compareSnaps(a, b) : null;
+  }
+  public get burn(): BurnCheck[] { return burnIn(this.dash, this.snaps[this.cmpIndex] || null, this.burnHours); }
+  public get burnPass(): boolean { const b = this.burn; return b.length > 0 && b.every(x => x.ok); }
+  public get coolingDown(): boolean { return !!this.live?.shutdown; }
+  public get coolNow(): number { return Number((this.dash as any)?.thermal?.asicTemp) || 0; }
+  public get safeToOpen(): boolean { return this.coolingDown && this.coolNow > 0 && this.coolNow <= this.coolTarget; }
+  public async prepareService(): Promise<void> {
+    if (this.snapBusy || !this.live || this.live.shutdown) { return; }
+    if (!confirm('Prepare for service? This saves a snapshot, then switches the ASICs off. The fan keeps cooling the board. Restart the miner afterwards to mine again.')) { return; }
+    this.snapBusy = true;
+    try {
+      if (!(await this.lab.ensureAuth())) { return; }
+      if (!(await this.addSnap('Before service'))) { return; }
+      await firstValueFrom(this.system.shutdown(''));
+      this.toastr.success('Snapshot saved and mining stopped. Wait until the board is cool, then unplug it before opening.', 'Ready for service');
+    } catch { this.toastr.danger('The miner did not accept the request.', 'Failed'); }
+    finally { this.snapBusy = false; setTimeout(() => this.loadLive(), 4000); }
+  }
   // ── long-term daily log kept on the miner (up to 90 days) ──
   public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; ce?: number; today?: boolean }[] = [];
   /** The charts under Long-term history. The worst-chip chart only appears once the miner has recorded chip errors (newer firmware). */
@@ -354,6 +418,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
   ngOnInit(): void {
     this.loadEvents();
     this.loadDaily();
+    this.loadSnaps();
     this.loadLive();
     this.loadGuards();
     this.loadSetup();

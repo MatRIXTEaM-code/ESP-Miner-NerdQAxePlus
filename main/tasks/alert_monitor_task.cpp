@@ -32,6 +32,10 @@ static const char *TAG = "alert_mon";
 #define MON_FAN_MIN_DUTY   30      // % the fan is being driven at, at least, before 0 rpm counts as a fault
 #define MON_FAN_NEED       4       // consecutive 30 s checks (2 min)
 #define MON_FAN_COOLDOWN_S 21600
+#define MON_WEAK_RATIO     0.85f   // a chip hashing below this share of the other chips' average is weak
+#define MON_WEAK_NEED      60      // consecutive 30 s checks (30 min)
+#define MON_WEAK_COOLDOWN_S 21600
+#define MON_TEMP_GAP_C     5.0f
 
 void alert_monitor_task(void *pvParameters)
 {
@@ -45,6 +49,9 @@ void alert_monitor_task(void *pvParameters)
     int wdStage = 0;   // pool watchdog: 0 idle, 1 Wi-Fi was reconnected
     int fanStall[MON_FAN_MAX] = {0};
     int64_t lastFan[MON_FAN_MAX] = {0};
+    bool chipCountChecked = false;
+    int weakStreak[MON_CHIP_MAX] = {0};
+    int64_t lastWeak[MON_CHIP_MAX] = {0};
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(MON_PERIOD_MS));
@@ -119,6 +126,52 @@ void alert_monitor_task(void *pvParameters)
                     events_add("alert", text);
                     if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
                     lastFan[i] = now;
+                }
+            }
+        }
+
+        // ---- chips found at start-up: a board that mines with fewer chips than it has is easy to miss ----
+        if (!chipCountChecked && now > 120) {
+            chipCountChecked = true;
+            Board *cb = SYSTEM_MODULE.getBoard();
+            int found = cb ? cb->getChipsDetected() : 0, want = cb ? cb->getAsicCount() : 0;
+            if (found > 0 && want > 0 && found != want) {
+                snprintf(text, sizeof(text), "Only %d of %d ASIC chips answered at start-up. Re-seat the heatsink and check the board, then restart.", found, want);
+                ESP_LOGW(TAG, "%s", text);
+                events_add("alert", text);
+                if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+            }
+        }
+
+        // ---- one chip hashing clearly less than the others (a cooler chip that is also slow points to a poor connection) ----
+        {
+            Board *wb = SYSTEM_MODULE.getBoard();
+            int wc = wb ? wb->getAsicCount() : 0;
+            if (wc >= 2 && wc <= MON_CHIP_MAX && now > 900) {
+                float hr[MON_CHIP_MAX];
+                for (int i = 0; i < wc; i++) { hr[i] = HASHRATE_MONITOR.getChipHashrate(i); }
+                for (int i = 0; i < wc; i++) {
+                    float others = 0.0f;
+                    for (int j = 0; j < wc; j++) { if (j != i) { others += hr[j]; } }
+                    others /= (wc - 1);
+                    bool weak = others > 50.0f && hr[i] < others * MON_WEAK_RATIO;
+                    weakStreak[i] = weak ? weakStreak[i] + 1 : (weakStreak[i] > 0 ? weakStreak[i] - 1 : 0);
+                    if (weakStreak[i] >= MON_WEAK_NEED && (lastWeak[i] == 0 || now - lastWeak[i] > MON_WEAK_COOLDOWN_S)) {
+                        float tOthers = 0.0f;
+                        for (int j = 0; j < wc; j++) { if (j != i) { tOthers += wb->getChipTemp(j); } }
+                        tOthers /= (wc - 1);
+                        float gap = tOthers - wb->getChipTemp(i);
+                        int pct = (int) ((1.0f - hr[i] / others) * 100.0f + 0.5f);
+                        if (gap >= MON_TEMP_GAP_C) {
+                            snprintf(text, sizeof(text), "ASIC chip #%d hashes %d%% below the others and runs %.0f C cooler. It may not be making full contact or may be failing. Check it when you service the board.", i + 1, pct, gap);
+                        } else {
+                            snprintf(text, sizeof(text), "ASIC chip #%d hashes %d%% below the others for over 30 minutes. Check its heatsink contact and paste.", i + 1, pct);
+                        }
+                        ESP_LOGW(TAG, "%s", text);
+                        events_add("alert", text);
+                        if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+                        lastWeak[i] = now;
+                    }
                 }
             }
         }

@@ -446,6 +446,59 @@
     <div class="lab-note" *ngIf="eco.enabled && eco.freq > 0">Inside the eco window the miner is assumed to draw about {{ ecoWatts | number:'1.0-0' }} W (from a Lab result at that setting if you have one, otherwise estimated).</div>
   </section>
 
+  <section class="lab-panel" id="service">
+    <header class="lab-panel__head"><span>Service and chip check</span><span class="lab-tag">snapshots kept on the miner</span></header>
+    <p class="lab-help">Before you open the miner, save a snapshot of how it runs now. After the service, compare. Up to three snapshots are kept on the miner, so they show on any device. Compare like with like: the same frequency and voltage, and about the same room temperature.</p>
+
+    <div class="lab-note" *ngIf="coolingDown" role="status">
+      <b>Mining is stopped.</b> Board temperature {{ coolNow | number:'1.0-0' }} &deg;C.
+      <span *ngIf="safeToOpen"> Cool enough to work on once you have unplugged the power.</span>
+      <span *ngIf="!safeToOpen"> Wait for {{ coolTarget }} &deg;C or less. The fan keeps running until then.</span>
+    </div>
+    <div class="lab-btnrow">
+      <button class="lab-btn lab-btn--go" [disabled]="snapBusy || !live || coolingDown" (click)="prepareService()">Prepare for service</button>
+      <span class="lab-note" *ngIf="!coolingDown">Saves a snapshot, then stops mining. Restart the miner when you are done.</span>
+    </div>
+
+    <div class="lab-form">
+      <label>Snapshot name <input type="text" maxlength="24" [(ngModel)]="snapLabel" placeholder="Before repaste" /></label>
+    </div>
+    <div class="lab-btnrow"><button class="lab-btn" [disabled]="snapBusy || !dash" (click)="saveSnap()">Save snapshot now</button></div>
+
+    <div class="lab-note" *ngIf="snapsLoaded && !snaps.length">No snapshots yet.</div>
+    <div class="lab-note" *ngIf="!snapsLoaded">Snapshots need the newer firmware on the miner.</div>
+    <div class="lab-maint" *ngFor="let s of snaps; let i = index">
+      <div class="lab-maint__row">
+        <div class="lab-maint__name"><b>{{ s.label }}</b><small>{{ snapDate(s) }} &middot; {{ s.t | number:'1.0-0' }} &deg;C &middot; {{ s.hr / 1000 | number:'1.2-2' }} TH/s &middot; {{ snapJth(s) | number:'1.1-1' }} J/TH</small></div>
+        <button class="lab-btn lab-btn--ghost" [disabled]="cmpIndex === i" (click)="cmpIndex = i">{{ cmpIndex === i ? 'Comparing' : 'Compare with now' }}</button>
+        <button class="lab-btn lab-btn--ghost" [disabled]="snapBusy" (click)="deleteSnap(i)">Delete</button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="snapCmp as c">
+      <div class="lab-note bad" *ngIf="!c.sameSettings">The frequency or voltage is not the same as in the snapshot, so temperatures and power are not a fair comparison.</div>
+      <table class="lab-table" *ngIf="snaps.length">
+        <thead><tr><th>{{ snaps[cmpIndex].label }} &rarr; now</th><th>Before</th><th>Now</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let r of c.rows"><td>{{ r.name }}</td><td>{{ r.before }}</td><td>{{ r.now }}</td><td [class.ok]="r.tone === 'good'" [class.bad]="r.tone === 'bad'">{{ r.delta }}</td></tr>
+        </tbody>
+      </table>
+    </ng-container>
+
+    <div class="lab-sub">Burn-in check</div>
+    <p class="lab-help">After a repair, let the miner run for a day, then come back here. Every line should pass.</p>
+    <div class="lab-form">
+      <label>Run for <select [(ngModel)]="burnHours"><option [ngValue]="6">6 hours</option><option [ngValue]="24">24 hours</option></select></label>
+    </div>
+    <div class="lab-checks">
+      <div class="lab-check" *ngFor="let b of burn" [ngClass]="b.ok ? 'ok' : 'bad'">
+        <span class="lab-check__dot"></span>
+        <div><b>{{ b.name }}</b><div class="lab-note">{{ b.text }}</div></div>
+      </div>
+    </div>
+    <div class="lab-note" *ngIf="burn.length" [class.ok]="burnPass" role="status">{{ burnPass ? 'Burn-in passed.' : 'Not passed yet.' }}</div>
+  </section>
+
   <section class="lab-panel" id="maintenance">
     <header class="lab-panel__head"><span>{{ 'LAB.MAINTENANCE_GUIDE_AND_SCHEDULE' | translate }}</span><span class="lab-tag">kept in this browser</span></header>
     <p class="lab-help">A short routine keeps a miner efficient and quiet. For the full picture see the <a href="#/pages/guide">{{ 'LAB.CARE_GUIDE' | translate }}</a>. The days are cautious defaults: change them to suit your room. Press Done after each job. Overdue jobs show a chip in the top bar.</p>

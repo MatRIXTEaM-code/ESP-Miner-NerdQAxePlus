@@ -172,6 +172,10 @@ export class CfHealthService {
     }
     const rssi = Number(d?.system?.wifiRssi) || 0;
     if (up > 120 && rssi < 0 && rssi <= -78) { out.push(`Weak Wi-Fi signal (${rssi} dBm). Dropped connections and slow shares are likely: move the miner or the router, or use Ethernet.`); }
+    const found = Number(d?.performance?.chipsDetected) || 0, want = Number(d?.performance?.asicCount) || 0;
+    if (found > 0 && want > 0 && found < want) {
+      out.push(`Only ${found} of ${want} ASIC chips answered at start-up. Re-seat the heatsink and check the board, then restart.`);
+    }
     // one chip far worse than its siblings: seating, paste or local cooling, not the settings
     this.chipNote = '';
     const chips: { hashRate: number; errorHashRate: number }[] = d?.performance?.chips || [];
@@ -183,6 +187,16 @@ export class CfHealthService {
       if (pct[worst] >= 1.5 && pct[worst] > Math.max(0.3, med) * 3) {
         this.chipNote = `Chip #${worst + 1} has ${pct[worst].toFixed(1)}% hardware errors, the others about ${med.toFixed(1)}%. Re-seat its heatsink or re-paste it.`;
         out.push(this.chipNote);
+      }
+    }
+    // one chip hashing well below the others
+    {
+      const hr = chips.map(c => Number(c.hashRate) || 0);
+      if (up > 900 && hr.length >= 2) {
+        hr.forEach((v, i) => {
+          const o = hr.filter((_, j) => j !== i); const avg = o.reduce((a, b) => a + b, 0) / o.length;
+          if (avg > 50 && v < avg * 0.85) { out.push(`Chip #${i + 1} is hashing ${Math.round((1 - v / avg) * 100)}% below the others. Check its heatsink contact and paste.`); }
+        });
       }
     }
     if (this.frozenNote) { out.push(this.frozenNote); }

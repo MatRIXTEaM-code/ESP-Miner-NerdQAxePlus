@@ -278,6 +278,16 @@ export class SystemService {
     return this.httpClient.post(`${uri}/api/system/reset-stats${query}`, null, { headers, responseType: 'text' });
   }
 
+  public getSnapshots(uri: string = '') {
+    return this.httpClient.get<any[]>(`${uri}/api/v2/snapshots`);
+  }
+
+  public putSnapshots(list: any[], uri: string = '', totp?: string) {
+    let headers = new HttpHeaders();
+    if (totp) headers = headers.set('X-TOTP', totp);
+    return this.httpClient.put(`${uri}/api/v2/snapshots`, list, { headers });
+  }
+
   public shutdown(uri: string = '', totp?: string) {
     let headers = new HttpHeaders();
     if (totp) headers = headers.set('X-TOTP', totp);

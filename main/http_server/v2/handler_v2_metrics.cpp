@@ -114,6 +114,7 @@ esp_err_t GET_V2_metrics(httpd_req_t *req)
     gauge(buf, cap, &len, "nerdqaxe_best_difficulty", "Best share difficulty ever", (double) STRATUM_MANAGER->getBestDiff());
     gauge(buf, cap, &len, "nerdqaxe_eco_window_active", "1 while the eco window settings are applied", Config::isEcoWinActive() ? 1 : 0);
 
+    gauge(buf, cap, &len, "nerdqaxe_chips_detected", "ASIC chips that answered at start-up", board->getChipsDetected());
     // per ASIC chip: lets Grafana spot one weak chip
     int chips = board->getAsicCount();
     if (chips > 0 && chips <= 16) {
