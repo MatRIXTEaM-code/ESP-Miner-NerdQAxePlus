@@ -486,6 +486,15 @@
       </table>
     </ng-container>
 
+    <ng-container *ngIf="snaps.length">
+      <div class="lab-sub">After-service verdict</div>
+      <div class="lab-note" *ngIf="!verdict.ready">{{ verdict.wait }}</div>
+      <ng-container *ngIf="verdict.ready">
+        <div class="lab-note" *ngFor="let l of verdict.lines" [class.ok]="l.tone === 'good'" [class.bad]="l.tone === 'bad'">{{ l.text }}</div>
+        <div class="lab-note" role="status"><b>{{ verdict.summary }}</b></div>
+      </ng-container>
+    </ng-container>
+
     <div class="lab-sub">Burn-in check</div>
     <p class="lab-help">After a repair, let the miner run for a day, then come back here. Every line should pass.</p>
     <div class="lab-form">

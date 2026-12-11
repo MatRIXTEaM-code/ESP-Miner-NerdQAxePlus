@@ -12,7 +12,7 @@ import { CfMarketService } from '../../services/cf-market.service';
 import { CfHealthService } from '../../services/cf-health.service';
 import { CfPrefsService } from '../../services/cf-prefs.service';
 import { CfHistoryService, CfHistPoint } from '../../services/cf-history.service';
-import { Snap, CompareRow, snapFromDash, compareSnaps, burnIn, BurnCheck, jth } from '../../utils/service';
+import { Snap, CompareRow, snapFromDash, compareSnaps, burnIn, BurnCheck, jth, serviceVerdict, ServiceVerdict } from '../../utils/service';
 import { fmtDiff } from '../../utils/format-diff';
 
 @Component({
@@ -261,6 +261,7 @@ export class LabComponent implements OnInit, OnDestroy {
     const a = this.snaps[this.cmpIndex], b = this.snapNow;
     return a && b ? compareSnaps(a, b) : null;
   }
+  public get verdict(): ServiceVerdict { return serviceVerdict(this.dash, this.snaps[this.cmpIndex] || null); }
   public get burn(): BurnCheck[] { return burnIn(this.dash, this.snaps[this.cmpIndex] || null, this.burnHours); }
   public get burnPass(): boolean { const b = this.burn; return b.length > 0 && b.every(x => x.ok); }
   public get coolingDown(): boolean { return !!this.live?.shutdown; }

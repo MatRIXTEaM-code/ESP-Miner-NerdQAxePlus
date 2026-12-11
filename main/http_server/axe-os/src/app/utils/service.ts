@@ -101,3 +101,35 @@ export function burnIn(d: any, base: Snap | null, hours: number): BurnCheck[] {
   }
   return out;
 }
+
+export interface ServiceVerdict { ready: boolean; wait: string; lines: { text: string; tone: 'good' | 'bad' | 'same' }[]; summary: string; }
+
+/** After-service verdict: waits for an hour of steady mining, then says what changed for each chip against the saved snapshot. */
+export function serviceVerdict(d: any, base: Snap | null): ServiceVerdict {
+  const none: ServiceVerdict = { ready: false, wait: '', lines: [], summary: '' };
+  if (!d?.performance || !base) { return none; }
+  const upMin = num(d.system?.uptime) / 60;
+  const h1 = num(d.performance.hashRate1h), h10 = num(d.performance.hashRate10m);
+  const settled = h1 > 0 && Math.abs(h10 - h1) / h1 < 0.05;
+  if (upMin < 60 || !settled) {
+    return { ...none, wait: upMin < 60 ? `Wait ${Math.ceil(60 - upMin)} more minutes of steady mining (no restarts) for a fair reading.` : 'Hashrate is still settling. Check again in a few minutes.' };
+  }
+  const now = snapFromDash(d, 'Now');
+  if (!now || now.ch.length !== base.ch.length) { return { ...none, wait: 'The chip count differs from the snapshot, so a per-chip verdict is not possible.' }; }
+  const lines: ServiceVerdict['lines'] = [];
+  let stuck = -1;
+  now.ch.forEach((c, i) => {
+    const b = base.ch[i];
+    const tol = Math.max(0.3, b.e * 0.25);
+    const de = c.e - b.e, dt = c.t - b.t;
+    const tone: 'good' | 'bad' | 'same' = de <= -tol ? 'good' : de >= tol ? 'bad' : 'same';
+    const word = tone === 'good' ? 'improved' : tone === 'bad' ? 'worse' : 'about the same';
+    lines.push({ tone, text: `Chip ${i + 1}: errors ${b.e.toFixed(1)}% → ${c.e.toFixed(1)}% (${word}), temperature ${dt > 0 ? '+' : ''}${dt.toFixed(1)} °C.` });
+    if (b.e >= 1.5 && c.e >= 1.5 && tone !== 'good' && stuck < 0) { stuck = i; }
+  });
+  let summary = 'The chips look fine after the service.';
+  if (stuck >= 0) { summary = `Chip ${stuck + 1} still has high errors, so the paste is probably not the cause. Next steps: re-seat the heatsink once more, then try one frequency step lower (for example 590 MHz) and see whether its errors fall faster than the others'. If they do not, the chip or its power connection may be at fault.`; }
+  else if (lines.some(l => l.tone === 'bad')) { summary = 'One or more chips got worse. Check the heatsink seating and repaste on those chips.'; }
+  else if (lines.every(l => l.tone === 'good' || l.tone === 'same') && lines.some(l => l.tone === 'good')) { summary = 'The service helped. Save an "After service" snapshot to keep this result.'; }
+  return { ready: true, wait: '', lines, summary };
+}
