@@ -41,6 +41,7 @@ export interface LabResult {
   rejPct: number;
   lossPct: number;      // hashrate shortfall versus what the setting should give
   cvPct?: number;       // hashrate steadiness during the measurement (spread as % of the average; lower is steadier)
+  worstChipPct?: number; // error share of the single worst chip, % (older results have none)
   hwErrPct?: number;    // ASIC hardware error share of all hashing work, % (older results have none)
   verdict: LabVerdict;
 }
@@ -81,6 +82,20 @@ export function hwErrPctOf(d: IDashboardV2 | null | undefined): number | undefin
   let v = 0, e = 0;
   for (const c of chips) { v += Number(c.hashRate) || 0; e += Number(c.errorHashRate) || 0; }
   return v + e > 0 ? (e / (v + e)) * 100 : undefined;
+}
+
+/** Error % of the single worst chip. Undefined when unknown or only one chip. */
+export function worstChipPctOf(d: IDashboardV2 | null | undefined): number | undefined {
+  const chips = d?.performance?.chips;
+  if (!chips || chips.length < 2) { return undefined; }
+  let worst: number | undefined;
+  for (const c of chips) {
+    const v = Number(c.hashRate) || 0, e = Number(c.errorHashRate) || 0;
+    if (v + e <= 0) { continue; }
+    const p = (e / (v + e)) * 100;
+    if (worst === undefined || p > worst) { worst = p; }
+  }
+  return worst;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -316,6 +331,8 @@ export class CfLabService {
     const lossPct = expectGh > 0 ? Math.max(0, (1 - (ths * 1000) / expectGh) * 100) : 0;
     const hws = [a.hwErrPct, b.hwErrPct].filter((x): x is number => x !== undefined);
     const hwErrPct = hws.length ? hws.reduce((x, y) => x + y, 0) / hws.length : undefined;
+    const wcs = [a.worstChipPct, b.worstChipPct].filter((x): x is number => x !== undefined);
+    const worstChipPct = wcs.length ? wcs.reduce((x, y) => x + y, 0) / wcs.length : undefined;
     let verdict: LabVerdict = 'ok';
     const bad = [a.verdict, b.verdict].find(v => v === 'hot' || v === 'rejects' || v === 'aborted');
     if (bad) { verdict = bad; }
@@ -325,7 +342,7 @@ export class CfLabService {
     return {
       ts: b.ts, freq: a.freq, volt: a.volt, watts, ths, jth: ths > 0 ? watts / ths : 0,
       asicTemp: Math.max(a.asicTemp, b.asicTemp), vrTemp: Math.max(a.vrTemp, b.vrTemp),
-      shares, rejPct, lossPct, hwErrPct, verdict,
+      shares, rejPct, lossPct, hwErrPct, worstChipPct, verdict,
     };
   }
 
@@ -341,7 +358,7 @@ export class CfLabService {
     const expectGh = baseGh * factor;
     let measuring = false;
     let acc0 = 0, rej0 = 0, accN = 0, rejN = 0;
-    const w: number[] = [], g: number[] = [], t: number[] = [], vr: number[] = [], hw: number[] = [];
+    const w: number[] = [], g: number[] = [], t: number[] = [], vr: number[] = [], hw: number[] = [], wc: number[] = [];
     let fails = 0;
     let verdict: LabVerdict = idx === 0 ? 'baseline' : 'ok';
 
@@ -362,6 +379,7 @@ export class CfLabService {
       const vrT = Number(d.thermal.vrTemp) || 0;
       accN = d.performance.sharesAccepted; rejN = d.performance.sharesRejected;
       const hwNow = hwErrPctOf(d);
+      const wcNow = worstChipPctOf(d);
       this.set({ live: { watts, ths: gh / 1000, temp: asic, vr: vrT } });
 
       if (d.system.shutdown || d.system.boardError > 0) { verdict = 'aborted'; break; }
@@ -370,7 +388,7 @@ export class CfLabService {
         measuring = true; acc0 = accN; rej0 = rejN;
         this.set({ phase: 'measure', phaseStart: now, phaseSec: preset.measure, message: `Measuring ${step.freq} MHz / ${step.volt} mV…` });
       }
-      if (measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); if (hwNow !== undefined) { hw.push(hwNow); } }
+      if (measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); if (hwNow !== undefined) { hw.push(hwNow); } if (wcNow !== undefined) { wc.push(wcNow); } }
       // early exits for a clearly failing step
       if (idx > 0 && expectGh > 0 && now - t0 > 90000 && gh < expectGh * 0.85) { verdict = 'lost-hash'; if (!measuring) { w.push(watts); g.push(gh); t.push(asic); vr.push(vrT); } break; }
       const sh = (accN - acc0) + (rejN - rej0);
@@ -384,6 +402,7 @@ export class CfLabService {
     const watts = avg(w);
     const lossPct = expectGh > 0 ? Math.max(0, (1 - avg(g) / expectGh) * 100) : 0;
     const hwErrPct = hw.length ? avg(hw) : undefined;
+    const worstChipPct = wc.length ? avg(wc) : undefined;
     const gm = avg(g);
     const cvPct = g.length >= 8 && gm > 0 ? Math.sqrt(avg(g.map(x => (x - gm) * (x - gm)))) / gm * 100 : undefined;
     if (idx === 0) { this.baseHw = hwErrPct; }
@@ -398,7 +417,7 @@ export class CfLabService {
       ts: Date.now(), freq: step.freq, volt: step.volt, watts, ths,
       jth: ths > 0 ? watts / ths : 0,
       asicTemp: Math.max(0, ...t), vrTemp: Math.max(0, ...vr),
-      shares, rejPct, lossPct, hwErrPct, cvPct, verdict,
+      shares, rejPct, lossPct, hwErrPct, worstChipPct, cvPct, verdict,
     };
   }
 

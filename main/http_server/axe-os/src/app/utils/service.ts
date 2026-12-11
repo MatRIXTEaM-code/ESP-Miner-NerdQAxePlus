@@ -142,7 +142,7 @@ export function serviceVerdict(d: any, base: Snap | null): ServiceVerdict {
     if (b.e >= 1.5 && c.e >= 1.5 && tone !== 'good' && stuck < 0) { stuck = i; }
   });
   let summary = 'The chips look fine after the service.';
-  if (stuck >= 0) { summary = `Chip ${stuck + 1} still has high errors, so the paste is probably not the cause. Next steps: re-seat the heatsink once more, then try one frequency step lower (for example 590 MHz) and see whether its errors fall faster than the others'. If they do not, the chip or its power connection may be at fault.`; }
+  if (stuck >= 0) { summary = `Chip ${stuck + 1} still has high errors, so the paste is probably not the cause. Next steps: re-seat the heatsink once more, then try one frequency step lower (the Chip test does this for you) and see whether its errors fall faster than the others'. If they do not, the chip or its power connection may be at fault.`; }
   else if (lines.some(l => l.tone === 'bad')) { summary = 'One or more chips got worse. Check the heatsink seating and repaste on those chips.'; }
   else if (lines.every(l => l.tone === 'good' || l.tone === 'same') && lines.some(l => l.tone === 'good')) { summary = 'The service helped. Save an "After service" snapshot to keep this result.'; }
   return { ready: true, wait: '', lines, summary };

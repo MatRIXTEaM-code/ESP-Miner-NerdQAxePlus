@@ -169,7 +169,7 @@
       <button type="button" class="lab-link" *ngIf="results.length" (click)="exportCsv()">{{ 'LAB.DOWNLOAD_CSV' | translate }}</button> <button type="button" class="lab-link" *ngIf="results.length" (click)="clear()">{{ 'LAB.CLEAR_LOG' | translate }}</button></header>
     <div class="lab-idle" *ngIf="!results.length">Nothing logged yet. Every measurement is kept in this browser.</div>
     <div class="lab-table" *ngIf="results.length">
-      <div class="lab-row lab-row--h"><span>{{ 'LAB.WHEN' | translate }}</span><span>{{ 'LAB.SETTING' | translate }}</span><span>{{ 'LAB.POWER' | translate }}</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>{{ 'LAB.REJECTS' | translate }}</span><span>HW err</span><span>{{ 'LAB.STEADY' | translate }}</span><span>{{ 'LAB.RESULT' | translate }}</span><span></span></div>
+      <div class="lab-row lab-row--h"><span>{{ 'LAB.WHEN' | translate }}</span><span>{{ 'LAB.SETTING' | translate }}</span><span>{{ 'LAB.POWER' | translate }}</span><span>TH/s</span><span>J/TH</span><span>ASIC</span><span>{{ 'LAB.REJECTS' | translate }}</span><span>HW err</span><span>Worst chip</span><span>{{ 'LAB.STEADY' | translate }}</span><span>{{ 'LAB.RESULT' | translate }}</span><span></span></div>
       <div class="lab-row" *ngFor="let r of recent" [class.best]="r === best">
         <span class="mute">{{ fmtDate(r.ts) }}</span>
         <span>{{ r.freq }} / {{ r.volt }}</span>
@@ -179,6 +179,7 @@
         <span>{{ r.asicTemp | number:'1.0-0' }}°</span>
         <span>{{ r.rejPct | number:'1.1-1' }}%</span>
         <span>{{ r.hwErrPct !== undefined ? (r.hwErrPct | number:'1.1-1') + '%' : '-' }}</span>
+        <span [class.bad]="!chipOk(r)" title="Error share of the single worst chip. Red = more than 1 point above the starting setting.">{{ r.worstChipPct !== undefined ? (r.worstChipPct | number:'1.1-1') + '%' : '-' }}</span>
         <span [class.bad]="r.cvPct !== undefined && r.cvPct > 5" title="Hashrate spread during the measurement. Under 5% is steady.">{{ r.cvPct !== undefined ? '±' + (r.cvPct | number:'1.1-1') + '%' : '-' }}</span>
         <span class="lab-v" [ngClass]="verdictTone(r.verdict)">{{ verdictText(r.verdict) }}</span>
         <span><button type="button" class="lab-link" *ngIf="(r.verdict==='ok' || r.verdict==='baseline') && !isCurrent(r)" [disabled]="isRunning || busy" (click)="apply(r)">{{ 'LAB.APPLY' | translate }}</button></span>
@@ -194,9 +195,11 @@
         <b>{{ p.r.freq }}<i> MHz</i> / {{ p.r.volt }}<i> mV</i></b>
         <span>{{ p.r.ths | number:'1.2-2' }} TH/s &middot; {{ p.r.watts | number:'1.0-0' }} W &middot; {{ jthOf(p.r) | number:'1.1-1' }} J/TH</span>
         <small>{{ p.why }}</small>
+        <small *ngIf="p.r.worstChipPct !== undefined">Worst chip {{ p.r.worstChipPct | number:'1.1-1' }}% errors</small>
         <button type="button" class="lab-link" [disabled]="isRunning || busy" (click)="applyPreset(p)">{{ 'LAB.APPLY' | translate }}</button>
       </div>
     </div>
+    <div class="lab-note" *ngIf="skippedForChip">{{ skippedForChip }} setting(s) left out of these picks because the worst chip made clearly more errors than at your starting setting.</div>
   </section>
 
   <!-- profiles + eco window -->

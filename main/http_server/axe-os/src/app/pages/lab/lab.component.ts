@@ -733,8 +733,10 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
   }
   /** Built-in presets picked from your own sweep results (only settings that held up). */
   public get quickPresets(): { name: string; why: string; r: LabResult }[] {
-    const s = this.stable; const b = this.best;
-    if (!s.length || !b) { return []; }
+    const all = this.stable;
+    const s = all.filter(r => this.chipOk(r));
+    if (!s.length) { return []; }
+    const b = s.reduce((a, c) => this.jthOf(c) < this.jthOf(a) ? c : a);
     const bj = this.jthOf(b);
     const balanced = s.filter(r => this.jthOf(r) <= bj * 1.05).reduce((a, c) => c.ths > a.ths ? c : a, b);
     const quiet = s.reduce((a, c) => (c.watts < a.watts || (c.watts === a.watts && c.asicTemp < a.asicTemp)) ? c : a, s[0]);
@@ -744,6 +746,12 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
       { name: 'Quiet', why: 'Lowest power, so the least heat and fan noise', r: quiet },
     ];
   }
+  /** The worst chip is not clearly worse than at the starting setting (more than 1 point). */
+  public chipOk(r: LabResult): boolean {
+    const base = this.reference?.worstChipPct;
+    return r.worstChipPct === undefined || base === undefined || r.worstChipPct <= base + 1.0;
+  }
+  public get skippedForChip(): number { return this.stable.filter(r => !this.chipOk(r)).length; }
   public applyPreset(p: { name: string; r: LabResult }): void {
     const cur = this.start ? `${this.start.frequency} MHz / ${this.start.coreVoltage} mV` : 'the current setting';
     if (!window.confirm(`Apply "${p.name}"? Change ${cur} to ${p.r.freq} MHz / ${p.r.volt} mV. You can change it back any time.`)) { return; }
@@ -884,8 +892,8 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
   public clear(): void { this.lab.clearResults(); }
   /** Download every logged measurement as a CSV file (opens in Excel). */
   public exportCsv(): void {
-    const head = ['time', 'freq_mhz', 'volt_mv', 'watts', 'ths', 'j_per_th', 'asic_c', 'vr_c', 'shares', 'reject_pct', 'hw_error_pct', 'verdict'];
-    const rows = this.results.map(r => [new Date(r.ts).toISOString(), r.freq, r.volt, r.watts, r.ths, r.jth, r.asicTemp, r.vrTemp, r.shares, r.rejPct, r.hwErrPct ?? '', r.verdict]);
+    const head = ['time', 'freq_mhz', 'volt_mv', 'watts', 'ths', 'j_per_th', 'asic_c', 'vr_c', 'shares', 'reject_pct', 'hw_error_pct', 'worst_chip_pct', 'verdict'];
+    const rows = this.results.map(r => [new Date(r.ts).toISOString(), r.freq, r.volt, r.watts, r.ths, r.jth, r.asicTemp, r.vrTemp, r.shares, r.rejPct, r.hwErrPct ?? '', r.worstChipPct ?? '', r.verdict]);
     const csv = [head, ...rows].map(row => row.join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const a = document.createElement('a');
