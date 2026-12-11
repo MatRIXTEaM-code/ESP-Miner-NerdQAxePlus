@@ -511,6 +511,22 @@
       </ng-container>
     </ng-container>
 
+    <div class="lab-sub">Chip test: does the worst chip depend on frequency?</div>
+    <p class="lab-help">Measures every chip for 10 minutes, lowers the frequency by one step (voltage unchanged), settles for 5 minutes, then measures for 10 minutes more. It tells you whether the worst chip's errors are linked to frequency. It never raises anything, and you can go back to the old frequency at the end. Keep this page open while it runs.</p>
+    <div class="lab-note" *ngIf="chipTest && chipTest.phase !== 'done'" role="status">{{ ctText }}</div>
+    <div class="lab-btnrow">
+      <button class="lab-btn" *ngIf="!chipTest" [disabled]="chipTestBusy || !dash || coolingDown" (click)="startChipTest()">Start chip test</button>
+      <button class="lab-btn lab-btn--ghost" *ngIf="chipTest && chipTest.phase !== 'done'" [disabled]="chipTestBusy" (click)="cancelChipTest(true)">Cancel{{ chipTest.phase !== 'A' ? ' and go back to ' + chipTest.fromMhz + ' MHz' : '' }}</button>
+    </div>
+    <ng-container *ngIf="ctResult as r">
+      <div class="lab-note" *ngFor="let l of r.lines" [class.ok]="l.tone === 'good'" [class.bad]="l.tone === 'bad'">{{ l.text }}</div>
+      <div class="lab-note" role="status"><b>{{ r.summary }}</b></div>
+      <div class="lab-btnrow">
+        <button class="lab-btn" [disabled]="chipTestBusy" (click)="cancelChipTest(true)">Go back to {{ chipTest.fromMhz }} MHz</button>
+        <button class="lab-btn lab-btn--ghost" [disabled]="chipTestBusy" (click)="cancelChipTest(false)">Stay at {{ chipTest.toMhz }} MHz</button>
+      </div>
+    </ng-container>
+
     <div class="lab-sub">Burn-in check</div>
     <p class="lab-help">After a repair, let the miner run for a day, then come back here. Every line should pass.</p>
     <div class="lab-form">

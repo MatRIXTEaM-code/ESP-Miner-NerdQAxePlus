@@ -252,6 +252,107 @@ export class LabComponent implements OnInit, OnDestroy {
       if (await this.storeSnaps([snap, ...this.snaps].slice(0, 3))) { this.cmpIndex = 0; this.manualOpen = false; this.toastr.success('Earlier reading saved as a snapshot.', 'Saved'); }
     } finally { this.snapBusy = false; }
   }
+  // ── chip test: does the worst chip's error rate depend on frequency? Measures 10 min, steps ONE frequency step down, settles 5 min, measures 10 min ──
+  public chipTest: any = null;
+  public chipTestBusy = false;
+  private readonly CT_KEY = 'cfChipTest';
+  private readonly CT_A = 600; private readonly CT_SETTLE = 300; private readonly CT_B = 600;   // seconds
+  private ctLoad(): void { try { const o = JSON.parse(localStorage.getItem(this.CT_KEY) || 'null'); this.chipTest = o && o.phase ? o : null; } catch { this.chipTest = null; } }
+  private ctSave(): void { try { if (this.chipTest) { localStorage.setItem(this.CT_KEY, JSON.stringify(this.chipTest)); } else { localStorage.removeItem(this.CT_KEY); } } catch { /* ignore */ } }
+  private ctEmpty(n: number) { return { n: 0, h: new Array(n).fill(0), e: new Array(n).fill(0) }; }
+  public get ctSecLeft(): number {
+    const t = this.chipTest; if (!t) { return 0; }
+    const len = t.phase === 'A' ? this.CT_A : t.phase === 'settle' ? this.CT_SETTLE : t.phase === 'B' ? this.CT_B : 0;
+    return Math.max(0, Math.round(len - (this.now - t.t0) / 1000));
+  }
+  public get ctText(): string {
+    const t = this.chipTest; if (!t) { return ''; }
+    const m = Math.ceil(this.ctSecLeft / 60);
+    return t.phase === 'A' ? `Measuring at ${t.fromMhz} MHz. About ${m} min left. Keep this page open.`
+      : t.phase === 'settle' ? `Stepped down to ${t.toMhz} MHz. Letting it settle, about ${m} min left.`
+      : t.phase === 'B' ? `Measuring at ${t.toMhz} MHz. About ${m} min left.` : '';
+  }
+  public get ctResult(): { lines: { text: string; tone: 'good' | 'bad' | 'same' }[]; summary: string } | null {
+    const t = this.chipTest; if (!t || t.phase !== 'done') { return null; }
+    const pct = (x: any, i: number) => (x.h[i] + x.e[i]) > 0 ? x.e[i] / (x.h[i] + x.e[i]) * 100 : 0;
+    const n = t.a.h.length; const lines: { text: string; tone: 'good' | 'bad' | 'same' }[] = [];
+    let worst = 0; for (let i = 1; i < n; i++) { if (pct(t.a, i) > pct(t.a, worst)) { worst = i; } }
+    let sumA = 0, sumB = 0, othA = 0, othB = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pct(t.a, i), b = pct(t.b, i);
+      sumA += t.a.h[i]; sumB += t.b.h[i];
+      if (i !== worst) { othA += a; othB += b; }
+      const tone: 'good' | 'bad' | 'same' = b < a - Math.max(0.3, a * 0.25) ? 'good' : b > a + Math.max(0.3, a * 0.25) ? 'bad' : 'same';
+      lines.push({ tone, text: `Chip ${i + 1}: ${a.toFixed(2)}% at ${t.fromMhz} MHz \u2192 ${b.toFixed(2)}% at ${t.toMhz} MHz.` });
+    }
+    const wa = pct(t.a, worst), wb = pct(t.b, worst);
+    const lost = t.a.n && t.b.n && sumA > 0 ? (1 - (sumB / t.b.n) / (sumA / t.a.n)) * 100 : 0;
+    lines.push({ tone: 'same', text: `Hashrate cost of the step: about ${Math.max(0, lost).toFixed(1)}%.` });
+    let summary: string;
+    if (wa < 1) { summary = `No chip had notable errors at ${t.fromMhz} MHz during the test (worst ${wa.toFixed(2)}%), so there is nothing to explain.`; }
+    else if (wb <= wa * 0.6 && (othA - othB) / Math.max(1, n - 1) < wa - wb) {
+      summary = `Chip ${worst + 1} is frequency-sensitive: its errors fell from ${wa.toFixed(2)}% to ${wb.toFixed(2)}% at ${t.toMhz} MHz while the others barely moved. That chip is marginal at this frequency and voltage. Keep the lower frequency, or try a slightly higher voltage at the old one.`;
+    } else if (wb >= wa * 0.8) {
+      summary = `Chip ${worst + 1} stayed at about ${wb.toFixed(2)}% after the step, so frequency is not the cause. Heatsink contact, the chip itself or its power connection are more likely. Go back to ${t.fromMhz} MHz.`;
+    } else { summary = `Inconclusive: chip ${worst + 1} improved a little (${wa.toFixed(2)}% to ${wb.toFixed(2)}%). Repeat the test, or run a longer measurement.`; }
+    return { lines, summary };
+  }
+  public async startChipTest(): Promise<void> {
+    const d: any = this.dash;
+    if (this.chipTestBusy || this.chipTest || this.lab.running || this.soak.active) { return; }
+    const f = Number(d?.performance?.frequency) || 0, n = Number(d?.performance?.asicCount) || 0;
+    if (!f || !n || this.live?.shutdown) { this.toastr.warning('The miner must be mining.', 'Not started'); return; }
+    if ((Number(d?.system?.uptime) || 0) < 1200) { this.toastr.warning('Let the miner run for at least 20 minutes after a restart first.', 'Not started'); return; }
+    this.chipTestBusy = true;
+    try {
+      const st: any = await firstValueFrom(this.system.getSettingsV2());
+      const opts: number[] = (st.frequencyOptions || []).map(Number).filter((x: number) => x < f).sort((a: number, b: number) => b - a);
+      if (!opts.length) { this.toastr.warning('There is no lower frequency to step down to.', 'Not started'); return; }
+      if (!confirm(`Chip test: the page will measure for 10 minutes, then lower the frequency from ${f} to ${opts[0]} MHz (voltage unchanged), settle 5 minutes and measure 10 minutes more. You can go back to ${f} MHz afterwards. Keep this page open. Start?`)) { return; }
+      this.chipTest = { phase: 'A', fromMhz: f, toMhz: opts[0], volt: Number(st.coreVoltage) || 0, t0: Date.now(), a: this.ctEmpty(n), b: this.ctEmpty(n) };
+      this.ctSave();
+    } catch { this.toastr.danger('Could not read the settings.', 'Not started'); }
+    finally { this.chipTestBusy = false; }
+  }
+  public async cancelChipTest(restore: boolean): Promise<void> {
+    const t = this.chipTest; if (!t || this.chipTestBusy) { return; }
+    this.chipTestBusy = true;
+    try {
+      if (restore && t.phase !== 'A') {
+        if (!(await this.lab.ensureAuth())) { return; }
+        await this.lab.applySetting(t.fromMhz, t.volt);
+        this.toastr.success(`Back to ${t.fromMhz} MHz.`, 'Restored');
+      }
+      this.chipTest = null; this.ctSave();
+    } catch { this.toastr.danger(`Could not change the frequency back. Set ${t.fromMhz} MHz in Settings.`, 'Failed'); }
+    finally { this.chipTestBusy = false; setTimeout(() => this.loadSettings(), 3000); }
+  }
+  /** called every 5 s with the live data; keeps the test moving */
+  private async ctTick(): Promise<void> {
+    const t = this.chipTest, d: any = this.dash;
+    if (!t || t.phase === 'done' || !d?.performance?.chips) { return; }
+    const chips: { hashRate: number; errorHashRate: number }[] = d.performance.chips;
+    if (this.live?.shutdown || (Number(d.thermal?.asicTemp) || 0) > 70) { this.chipTest = null; this.ctSave(); this.toastr.warning('Chip test stopped because the miner is stopped or hot.', 'Stopped'); return; }
+    const el = (Date.now() - t.t0) / 1000;
+    if (t.phase === 'A' || t.phase === 'B') {
+      const acc = t.phase === 'A' ? t.a : t.b;
+      if (chips.length === acc.h.length && (Number(d.performance.frequency) || 0) === (t.phase === 'A' ? t.fromMhz : t.toMhz)) {
+        chips.forEach((c, i) => { acc.h[i] += Number(c.hashRate) || 0; acc.e[i] += Number(c.errorHashRate) || 0; });
+        acc.n++;
+      }
+    }
+    if (t.phase === 'A' && el >= this.CT_A && !this.chipTestBusy) {
+      this.chipTestBusy = true;
+      try {
+        if (!(await this.lab.ensureAuth())) { this.chipTest = null; this.ctSave(); return; }
+        await this.lab.applySetting(t.toMhz, t.volt);
+        t.phase = 'settle'; t.t0 = Date.now();
+      } catch { this.toastr.danger('Could not lower the frequency. The test was cancelled.', 'Failed'); this.chipTest = null; }
+      finally { this.chipTestBusy = false; this.ctSave(); }
+    } else if (t.phase === 'settle' && el >= this.CT_SETTLE) { t.phase = 'B'; t.t0 = Date.now(); this.ctSave(); }
+    else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); }
+    else if (t.phase === 'A' || t.phase === 'B') { if (Math.round(el) % 60 < 5) { this.ctSave(); } }
+  }
   public snapJth(x: Snap): number { return jth(x); }
   public async loadSnaps(): Promise<void> {
     try { const r: any = await firstValueFrom(this.system.getSnapshots('')); this.snaps = Array.isArray(r) ? r : []; this.snapsLoaded = true; }
@@ -448,6 +549,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     this.loadEvents();
     this.loadDaily();
     this.loadSnaps();
+    this.ctLoad();
     this.loadLive();
     this.loadGuards();
     this.loadSetup();
@@ -481,6 +583,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     try {
       this.dash = await firstValueFrom(this.system.getDashboardV2WithSpan());
       this.offline = false;
+      this.ctTick();
       const dd: any = this.dash;
       const hr = Number(dd?.performance?.hashRate) || 0, pw = Number(dd?.power?.watts) || 0, tp = Number(dd?.thermal?.asicTemp) || 0;
       if (hr > 0 || pw > 0) {
