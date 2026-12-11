@@ -466,6 +466,22 @@
     </div>
     <div class="lab-btnrow"><button class="lab-btn" [disabled]="snapBusy || !dash" (click)="saveSnap()">Save snapshot now</button></div>
 
+    <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="manualOpen = !manualOpen">{{ manualOpen ? 'Hide earlier reading' : 'Add an earlier reading by hand' }}</button></div>
+    <div *ngIf="manualOpen">
+      <p class="lab-help">For a miner you serviced before it had a snapshot. Copy the figures from an old diagnostics file or your notes. Chip errors are the "ASIC hardware errors" line, one percentage per chip, in order.</p>
+      <div class="lab-form">
+        <label>Name <input type="text" maxlength="24" [(ngModel)]="man.label" /></label>
+        <label>Chip errors % (one per chip) <input type="text" [(ngModel)]="man.errs" placeholder="3.3, 0.7, 0.6, 0.3" /></label>
+        <label>Hottest ASIC &deg;C <input type="number" step="0.1" [(ngModel)]="man.asic" /></label>
+        <label>Hashrate TH/s <input type="number" step="0.01" [(ngModel)]="man.ths" /></label>
+        <label>Power W <input type="number" step="0.1" [(ngModel)]="man.watts" /></label>
+        <label>Regulator &deg;C (optional) <input type="number" step="0.1" [(ngModel)]="man.vr" /></label>
+        <label>Fan rpm (optional) <input type="number" [(ngModel)]="man.fan" /></label>
+        <label>Chip temperatures &deg;C (optional, one per chip) <input type="text" [(ngModel)]="man.temps" placeholder="50.1, 49.0, 49.5, 48.8" /></label>
+      </div>
+      <div class="lab-note bad" *ngIf="manualError" role="alert">{{ manualError }}</div>
+      <div class="lab-btnrow"><button class="lab-btn" [disabled]="snapBusy" (click)="saveManual()">Save as a snapshot</button></div>
+    </div>
     <div class="lab-note" *ngIf="snapsLoaded && !snaps.length">No snapshots yet.</div>
     <div class="lab-note" *ngIf="!snapsLoaded">Snapshots need the newer firmware on the miner.</div>
     <div class="lab-maint" *ngFor="let s of snaps; let i = index">

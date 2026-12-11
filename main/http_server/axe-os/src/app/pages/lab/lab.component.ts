@@ -224,6 +224,34 @@ export class LabComponent implements OnInit, OnDestroy {
   public cmpIndex = 0;
   public burnHours = 24;
   public readonly coolTarget = 35;
+  // ── add an earlier reading by hand (for a miner that was serviced before it had a snapshot) ──
+  public manualOpen = false;
+  public man = { label: 'Before service', asic: '', vr: '', fan: '', watts: '', ths: '', errs: '', temps: '' };
+  public manualError = '';
+  private nums(t: string): number[] { return t.split(/[,\s;]+/).filter(x => x !== '').map(Number); }
+  public async saveManual(): Promise<void> {
+    if (this.snapBusy) { return; }
+    const n = Number(this.dash?.performance?.asicCount) || 0;
+    const errs = this.nums(this.man.errs), temps = this.nums(this.man.temps);
+    const asic = Number(this.man.asic), ths = Number(this.man.ths), watts = Number(this.man.watts);
+    if (!n) { this.manualError = 'No live data yet. Try again in a few seconds.'; return; }
+    if (errs.length !== n || errs.some(x => !Number.isFinite(x) || x < 0 || x > 100)) { this.manualError = `Enter the error percentage for each of the ${n} chips, separated by commas, for example 3.3, 0.7, 0.6, 0.3.`; return; }
+    if (!(asic > 0 && asic < 120)) { this.manualError = 'Enter the hottest ASIC temperature in \u00B0C.'; return; }
+    if (!(ths > 0) || !(watts > 0)) { this.manualError = 'Enter the hashrate in TH/s and the power in watts.'; return; }
+    if (temps.length && (temps.length !== n || temps.some(x => !Number.isFinite(x) || x <= 0 || x >= 120))) { this.manualError = `Chip temperatures need ${n} values, or leave the box empty.`; return; }
+    this.manualError = '';
+    const d: any = this.dash;
+    const snap: Snap = {
+      at: Date.now(), label: (this.man.label.trim() || 'Earlier reading').slice(0, 24), up: 0,
+      hr: Math.round(ths * 1000), w: watts, f: Math.round(Number(d?.performance?.frequency) || 0), v: Math.round((Number(d?.power?.coreVoltageActual) || 0) * 1000) / 1000,
+      t: asic, vt: Number(this.man.vr) || 0, fr: Math.round(Number(this.man.fan) || 0), fp: 0, rj: 0,
+      ch: errs.map((e, i) => ({ h: Math.round(ths * 1000 / n), e, t: temps.length ? temps[i] : asic })),
+    };
+    this.snapBusy = true;
+    try {
+      if (await this.storeSnaps([snap, ...this.snaps].slice(0, 3))) { this.cmpIndex = 0; this.manualOpen = false; this.toastr.success('Earlier reading saved as a snapshot.', 'Saved'); }
+    } finally { this.snapBusy = false; }
+  }
   public snapJth(x: Snap): number { return jth(x); }
   public async loadSnaps(): Promise<void> {
     try { const r: any = await firstValueFrom(this.system.getSnapshots('')); this.snaps = Array.isArray(r) ? r : []; this.snapsLoaded = true; }
