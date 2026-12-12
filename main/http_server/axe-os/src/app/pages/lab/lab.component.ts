@@ -265,12 +265,16 @@ export class LabComponent implements OnInit, OnDestroy {
     const len = t.phase === 'A' ? this.CT_A : t.phase === 'settle' ? this.CT_SETTLE : t.phase === 'B' ? this.CT_B : 0;
     return Math.max(0, Math.round(len - (this.now - t.t0) / 1000));
   }
+  /** What the test changes, as text: frequency steps for the normal test, voltage for the voltage test. */
+  public isNum(x: any): boolean { return typeof x === 'number'; }
+  public ctFrom(t: any): string { return t.kind === 'volt' ? `${t.volt} mV` : `${t.fromMhz} MHz`; }
+  public ctTo(t: any): string { return t.kind === 'volt' ? `${t.toV} mV` : `${t.toMhz} MHz`; }
   public get ctText(): string {
     const t = this.chipTest; if (!t) { return ''; }
     const m = Math.ceil(this.ctSecLeft / 60);
-    return t.phase === 'A' ? `Measuring at ${t.fromMhz} MHz. About ${m} min left. Keep this page open.`
-      : t.phase === 'settle' ? `Stepped down to ${t.toMhz} MHz. Letting it settle, about ${m} min left.`
-      : t.phase === 'B' ? `Measuring at ${t.toMhz} MHz. About ${m} min left.` : '';
+    return t.phase === 'A' ? `Measuring at ${this.ctFrom(t)}. About ${m} min left. Keep this page open.`
+      : t.phase === 'settle' ? `${t.kind === 'volt' ? 'Raised' : 'Stepped down'} to ${this.ctTo(t)}. Letting it settle, about ${m} min left.`
+      : t.phase === 'B' ? `Measuring at ${this.ctTo(t)}. About ${m} min left.` : '';
   }
   public get ctResult(): { lines: { text: string; tone: 'good' | 'bad' | 'same' }[]; summary: string } | null {
     const t = this.chipTest; if (!t || t.phase !== 'done') { return null; }
@@ -283,12 +287,21 @@ export class LabComponent implements OnInit, OnDestroy {
       sumA += t.a.h[i]; sumB += t.b.h[i];
       if (i !== worst) { othA += a; othB += b; }
       const tone: 'good' | 'bad' | 'same' = b < a - Math.max(0.3, a * 0.25) ? 'good' : b > a + Math.max(0.3, a * 0.25) ? 'bad' : 'same';
-      lines.push({ tone, text: `Chip ${i + 1}: ${a.toFixed(2)}% at ${t.fromMhz} MHz \u2192 ${b.toFixed(2)}% at ${t.toMhz} MHz.` });
+      lines.push({ tone, text: `Chip ${i + 1}: ${a.toFixed(2)}% at ${this.ctFrom(t)} \u2192 ${b.toFixed(2)}% at ${this.ctTo(t)}.` });
     }
     const wa = pct(t.a, worst), wb = pct(t.b, worst);
     const lost = t.a.n && t.b.n && sumA > 0 ? (1 - (sumB / t.b.n) / (sumA / t.a.n)) * 100 : 0;
-    lines.push({ tone: 'same', text: `Hashrate cost of the step: about ${Math.max(0, lost).toFixed(1)}%.` });
+    lines.push({ tone: 'same', text: t.kind === 'volt' ? `Hashrate change from the step: ${(-lost).toFixed(1)}%.` : `Hashrate cost of the step: about ${Math.max(0, lost).toFixed(1)}%.` });
     let summary: string;
+    if (t.kind === 'volt') {
+      if (wa < 1) { summary = `No chip had notable errors at ${this.ctFrom(t)} (worst ${wa.toFixed(2)}%), so there is nothing to fix with voltage.`; }
+      else if (wb <= wa * 0.6 && (othA - othB) / Math.max(1, n - 1) < wa - wb) {
+        summary = `Chip ${worst + 1} responds to voltage: its errors fell from ${wa.toFixed(2)}% to ${wb.toFixed(2)}% at ${this.ctTo(t)} while the others barely moved. It was short of voltage. Staying at the higher voltage costs a little more power; check the power and J/TH tiles before you decide.`;
+      } else if (wb >= wa * 0.8) {
+        summary = `Chip ${worst + 1} stayed at about ${wb.toFixed(2)}% at ${this.ctTo(t)}, so voltage is not the cause. Go back to ${this.ctFrom(t)}.`;
+      } else { summary = `Inconclusive: chip ${worst + 1} improved a little (${wa.toFixed(2)}% to ${wb.toFixed(2)}%). Repeat the test, or run a longer measurement.`; }
+      return { lines, summary };
+    }
     if (wa < 1) { summary = `No chip had notable errors at ${t.fromMhz} MHz during the test (worst ${wa.toFixed(2)}%), so there is nothing to explain.`; }
     else if (wb <= wa * 0.6 && (othA - othB) / Math.max(1, n - 1) < wa - wb) {
       summary = `Chip ${worst + 1} is frequency-sensitive: its errors fell from ${wa.toFixed(2)}% to ${wb.toFixed(2)}% at ${t.toMhz} MHz while the others barely moved. That chip is marginal at this frequency and voltage. Keep the lower frequency, or try a slightly higher voltage at the old one.`;
@@ -314,21 +327,42 @@ export class LabComponent implements OnInit, OnDestroy {
     } catch { this.toastr.danger('Could not read the settings.', 'Not started'); }
     finally { this.chipTestBusy = false; }
   }
-  public lastChipTest: { at: number; from: number; to: number; lines: { text: string; tone: string }[]; summary: string } | null = null;
+  /** Voltage test: raises the voltage by one offered step (at most +20 mV, never above 1200 mV) and compares every chip. */
+  public async startVoltTest(): Promise<void> {
+    const d: any = this.dash;
+    if (this.chipTestBusy || this.chipTest || this.lab.running || this.soak.active) { return; }
+    const f = Number(d?.performance?.frequency) || 0, n = Number(d?.performance?.asicCount) || 0;
+    if (!f || !n || this.live?.shutdown) { this.toastr.warning('The miner must be mining.', 'Not started'); return; }
+    if ((Number(d?.system?.uptime) || 0) < 1200) { this.toastr.warning('Let the miner run for at least 20 minutes after a restart first.', 'Not started'); return; }
+    if ((Number(d?.thermal?.asicTemp) || 0) > 60 || (Number(d?.thermal?.vrTemp) || 0) > 70) { this.toastr.warning('The miner is too hot to raise the voltage. Let it cool first.', 'Not started'); return; }
+    this.chipTestBusy = true;
+    try {
+      const st: any = await firstValueFrom(this.system.getSettingsV2());
+      const v = Number(st.coreVoltage) || 0;
+      const cap = Math.min(v + 20, 1200, Number(st.absMaxCoreVoltage) || 1200);
+      const opts: number[] = (st.voltageOptions || []).map(Number).filter((x: number) => x > v && x <= cap).sort((a: number, b: number) => a - b);
+      if (!v || !opts.length) { this.toastr.warning('There is no higher voltage within +20 mV to try.', 'Not started'); return; }
+      if (!confirm(`Voltage test: the page will measure for 10 minutes at ${v} mV, raise the core voltage to ${opts[0]} mV (frequency unchanged, at most +20 mV), settle 5 minutes and measure 10 minutes more. The miner will use a little more power and run slightly warmer. It stops by itself if the ASIC passes 70 \u00b0C. You can go back to ${v} mV afterwards. Keep this page open. Start?`)) { return; }
+      this.chipTest = { kind: 'volt', phase: 'A', fromMhz: f, toMhz: f, volt: v, toV: opts[0], t0: Date.now(), a: this.ctEmpty(n), b: this.ctEmpty(n) };
+      this.ctSave();
+    } catch { this.toastr.danger('Could not read the settings.', 'Not started'); }
+    finally { this.chipTestBusy = false; }
+  }
+  public lastChipTest: { at: number; from: string | number; to: string | number; lines: { text: string; tone: string }[]; summary: string } | null = null;
   private ctLoadLast(): void { try { this.lastChipTest = JSON.parse(localStorage.getItem('cfChipTestLast') || 'null'); } catch { this.lastChipTest = null; } }
   public async cancelChipTest(restore: boolean): Promise<void> {
     const t = this.chipTest; if (!t || this.chipTestBusy) { return; }
     const res = this.ctResult;
-    if (res) { this.lastChipTest = { at: Date.now(), from: t.fromMhz, to: t.toMhz, lines: res.lines, summary: res.summary }; try { localStorage.setItem('cfChipTestLast', JSON.stringify(this.lastChipTest)); } catch { /* ignore */ } }
+    if (res) { this.lastChipTest = { at: Date.now(), from: this.ctFrom(t), to: this.ctTo(t), lines: res.lines, summary: res.summary }; try { localStorage.setItem('cfChipTestLast', JSON.stringify(this.lastChipTest)); } catch { /* ignore */ } }
     this.chipTestBusy = true;
     try {
       if (restore && t.phase !== 'A') {
         if (!(await this.lab.ensureAuth())) { return; }
         await this.lab.applySetting(t.fromMhz, t.volt);
-        this.toastr.success(`Back to ${t.fromMhz} MHz.`, 'Restored');
+        this.toastr.success(`Back to ${this.ctFrom(t)}.`, 'Restored');
       }
       this.chipTest = null; this.ctSave();
-    } catch { this.toastr.danger(`Could not change the frequency back. Set ${t.fromMhz} MHz in Settings.`, 'Failed'); }
+    } catch { this.toastr.danger(`Could not change the setting back. Set ${this.ctFrom(t)} in Settings.`, 'Failed'); }
     finally { this.chipTestBusy = false; setTimeout(() => this.loadSettings(), 3000); }
   }
   /** called every 5 s with the live data; keeps the test moving */
@@ -349,12 +383,12 @@ export class LabComponent implements OnInit, OnDestroy {
       this.chipTestBusy = true;
       try {
         if (!(await this.lab.ensureAuth())) { this.chipTest = null; this.ctSave(); return; }
-        await this.lab.applySetting(t.toMhz, t.volt);
+        await this.lab.applySetting(t.toMhz, t.kind === 'volt' ? t.toV : t.volt);
         t.phase = 'settle'; t.t0 = Date.now();
       } catch { this.toastr.danger('Could not lower the frequency. The test was cancelled.', 'Failed'); this.chipTest = null; }
       finally { this.chipTestBusy = false; this.ctSave(); }
     } else if (t.phase === 'settle' && el >= this.CT_SETTLE) { t.phase = 'B'; t.t0 = Date.now(); this.ctSave(); }
-    else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); const r = this.ctResult; if (r) { void this.lab.tellDiscord(`Chip test finished (${t.fromMhz} vs ${t.toMhz} MHz). ${r.summary}`); } }
+    else if (t.phase === 'B' && el >= this.CT_B) { t.phase = 'done'; this.ctSave(); const r = this.ctResult; if (r) { void this.lab.tellDiscord(`${t.kind === 'volt' ? 'Voltage test' : 'Chip test'} finished (${this.ctFrom(t)} vs ${this.ctTo(t)}). ${r.summary}`); } }
     else if (t.phase === 'A' || t.phase === 'B') { if (Math.round(el) % 60 < 5) { this.ctSave(); } }
   }
   /** One printable page: snapshots, before/after comparison, verdict, chip test and burn-in. Opens in any browser, print to PDF from there. */
