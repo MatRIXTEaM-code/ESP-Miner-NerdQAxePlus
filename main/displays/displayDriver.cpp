@@ -1089,7 +1089,11 @@ void DisplayDriver::updateGlobalState(int pool)
     lv_label_set_text(m_ui->ui_lbTemp, strData);       // Update label
     lv_label_set_text(m_ui->ui_lblTempPrice, strData); // Update label
 
-    snprintf(strData, sizeof(strData), "%d", POWER_MANAGEMENT_MODULE.getFanRPM(0));
+    // Single-fan boards report the real fan on channel 1 (channel 0 reads 0 rpm),
+    // so show the faster of the two channels instead of channel 0 only.
+    uint16_t rpm0 = POWER_MANAGEMENT_MODULE.getFanRPM(0);
+    uint16_t rpm1 = POWER_MANAGEMENT_MODULE.getFanRPM(1);
+    snprintf(strData, sizeof(strData), "%d", (int) (rpm1 > rpm0 ? rpm1 : rpm0));
     lv_label_set_text(m_ui->ui_lbRPM, strData); // Update label
 
     snprintf(strData, sizeof(strData), "%.3fW", POWER_MANAGEMENT_MODULE.getPower());
