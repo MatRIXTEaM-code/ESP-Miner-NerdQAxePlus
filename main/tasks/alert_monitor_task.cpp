@@ -56,6 +56,8 @@ void alert_monitor_task(void *pvParameters)
     int vinBad = 0;
     int64_t lastVin = 0;
     bool coinWarned = false;
+    double coinMin[2] = {0, 0}, coinMax[2] = {0, 0};   // block difficulty seen per pool; a pool whose value jumps around mines several coins
+    bool coinMulti[2] = {false, false};
     int weakStreak[MON_CHIP_MAX] = {0};
     int64_t lastWeak[MON_CHIP_MAX] = {0};
 
@@ -161,7 +163,18 @@ void alert_monitor_task(void *pvParameters)
         {
             coinbase_result_t c0 = STRATUM_MANAGER->getCoinbaseResult(0), c1 = STRATUM_MANAGER->getCoinbaseResult(1);
             double d0 = c0.block_height > 0 ? c0.network_difficulty : 0.0, d1 = c1.block_height > 0 ? c1.network_difficulty : 0.0;
-            bool mismatch = d0 > 0.0 && d1 > 0.0 && (d0 / d1 < 0.5 || d0 / d1 > 2.0);
+            const double dd[2] = {d0, d1};
+            for (int k = 0; k < 2; k++) {
+                if (dd[k] <= 0.0) { continue; }
+                if (coinMin[k] == 0.0 || dd[k] < coinMin[k]) { coinMin[k] = dd[k]; }
+                if (dd[k] > coinMax[k]) { coinMax[k] = dd[k]; }
+                if (!coinMulti[k] && coinMax[k] / coinMin[k] > 2.0) {
+                    coinMulti[k] = true;
+                    snprintf(text, sizeof(text), "Pool %d sends work for several coins (block difficulty %.3g to %.3g). That is a multi-coin pool, so the Lab's Bitcoin return figures do not apply to it.", k + 1, coinMin[k], coinMax[k]);
+                    events_add("pool", text);   // a note in the event list only, no Discord message
+                }
+            }
+            bool mismatch = d0 > 0.0 && d1 > 0.0 && (d0 / d1 < 0.5 || d0 / d1 > 2.0) && !coinMulti[0] && !coinMulti[1];
             if (mismatch && !coinWarned) {
                 snprintf(text, sizeof(text), "Your two pools are on different networks (block difficulty %.3g and %.3g). If the miner switches pool, it will mine a different coin.", d0, d1);
                 ESP_LOGW(TAG, "%s", text);

@@ -627,6 +627,7 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
       const p = Number(localStorage.getItem('cfPrice')); if (p > 0) { this.price = p; }
       this.currency = localStorage.getItem('cfCur') || '£';
       try { const t = JSON.parse(localStorage.getItem('cfTariff') || 'null'); if (t && t.offPrice >= 0 && t.start && t.end) { this.tariff = { on: !!t.on, offPrice: Number(t.offPrice) || 0, start: String(t.start), end: String(t.end) }; } } catch { /* ignore */ }
+      const pe = Number(localStorage.getItem('cfPoolEst')); if (pe > 0 && pe < 1) { this.poolEst = pe; }
       const hp = Number(localStorage.getItem('cfHeatPrice')); if (hp > 0) { this.heatPrice = hp; }
       const pr = Number(localStorage.getItem('cfPsuRated')); if (pr > 0) { this.psuRated = pr; }
       const pw = Number(localStorage.getItem('cfPsuWall')); if (pw > 0) { this.psuWall = pw; }
@@ -1001,6 +1002,11 @@ ${tr ? `<div class="k"><b>${tr.hrPct >= 0 ? '+' : ''}${tr.hrPct.toFixed(1)}%</b>
     const b = this.market.btcDiff$.value;
     return b > 0 && this.netDiff > 0 && (this.netDiff / b < 0.5 || this.netDiff / b > 2);
   }
+  /** The pool's own estimate in BTC per TH/s per day (from its dashboard). Used when the pool is not solo Bitcoin, e.g. a multi-coin pool. */
+  public poolEst = 0;
+  public setPoolEst(v: any): void { const n = Number(v); this.poolEst = n > 0 && n < 1 ? n : 0; try { if (this.poolEst > 0) { localStorage.setItem('cfPoolEst', String(this.poolEst)); } else { localStorage.removeItem('cfPoolEst'); } } catch { /* ignore */ } }
+  public get poolEstDay(): number { return this.ths * this.poolEst * this.btcPrice; }
+  public get poolEstVsCostPct(): number { return this.costDay > 0 ? (this.poolEstDay / this.costDay) * 100 : 0; }
   /** Expected (average) return per day = chance per day x block reward. */
   public get expectedReturnDay(): number { return this.lambdaPerSec * 86400 * this.rewardBtc * this.btcPrice; }
   public get returnVsCostPct(): number { return this.costDay > 0 ? (this.expectedReturnDay / this.costDay) * 100 : 0; }
