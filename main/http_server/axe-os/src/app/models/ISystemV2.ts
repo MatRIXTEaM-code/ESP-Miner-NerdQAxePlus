@@ -28,6 +28,9 @@ export interface ISystemV2Diag {
     httpSocketsPeak: number;
     httpFileErrors: number;
     boots: number;
+    nvsFree?: number;
+    nvsTotal?: number;
+    dailyLogSaved?: number;
     resetHistory: { reason: string; uptimeSeconds: number; cause?: string }[];
 }
 

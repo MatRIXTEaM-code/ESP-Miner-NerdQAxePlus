@@ -10,6 +10,8 @@
 #include "freertos/task.h"
 
 #include "diagnostics.h"
+#include "daily_log.h"
+#include "nvs_flash.h"
 #include "http_server/http_utils.h"   // extern httpd_handle_t http_server
 
 static const char *TAG = "diag";
@@ -130,6 +132,13 @@ void diag_to_json(JsonObject obj)
     obj["httpSocketsPeak"]     = s_peak_sockets.load();
     obj["httpFileErrors"]      = s_http_file_errors.load();
     obj["boots"]               = s_rtc.boots;
+    {
+        nvs_stats_t st = {};
+        if (nvs_get_stats(NULL, &st) == ESP_OK) { obj["nvsFree"] = (uint32_t) st.free_entries; obj["nvsTotal"] = (uint32_t) st.total_entries; }
+        int persist = 0; uint32_t f = 0, t = 0;
+        daily_log_storage(&persist, &f, &t);
+        obj["dailyLogSaved"] = persist;
+    }
 
     JsonArray hist = obj["resetHistory"].to<JsonArray>();
     for (int i = s_rtc.history.count - 1; i >= 0; i--) {   // newest first

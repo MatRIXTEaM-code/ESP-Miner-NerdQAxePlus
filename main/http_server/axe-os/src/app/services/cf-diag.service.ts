@@ -65,6 +65,8 @@ export class CfDiagService {
         L.push(`Boots: ${d.boots}`);
         L.push(`Internal heap: min free ${d.minFreeHeapInt} B, largest block ${d.largestBlockInt} B; current free ${sys.memory?.freeHeapInt} B`);
         L.push(`PSRAM: min free ${d.minFreeHeapPsram} B, largest block ${d.largestBlockPsram} B`);
+        if (d.nvsTotal) { L.push(`Settings storage: ${d.nvsFree} of ${d.nvsTotal} entries free   Daily log saving to flash: ${d.dailyLogSaved === 1 ? 'yes' : d.dailyLogSaved === -1 ? 'NO (storage nearly full or write failed)' : 'not yet tried'}`); }
+        if (d.nvsTotal && (d.nvsFree ?? 999) < 250) { flags.push('Settings storage is nearly full: the daily log and events are kept in memory only and are lost at a restart.'); }
         L.push(`Web server: sockets ${d.httpSockets} (peak ${d.httpSocketsPeak}), file errors ${d.httpFileErrors}`);
         if (d.resetHistory?.length) {
           L.push('Reset history (newest first):');

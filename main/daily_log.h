@@ -15,3 +15,6 @@ bool daily_log_maintenance(char *out, size_t cap);
 // Summary of the last up-to-7 recorded days (days with at least 30 minutes of data). Returns the number of days used (0 = none).
 // kwh = energy, ghs = average hashrate, jth = average efficiency, tmax = hottest ASIC, ce = average worst-chip error % (-1 = unknown).
 int daily_log_week(double *kwh, double *ghs, double *jth, double *tmax, uint64_t *shares, double *ce);
+// State of the flash storage the log uses: persist 1 = last save worked, -1 = skipped or failed (storage nearly full), 0 = not yet tried.
+// nvsFree / nvsTotal = free and total entries of the settings storage at the last save attempt (0 until then).
+void daily_log_storage(int *persist, uint32_t *nvsFree, uint32_t *nvsTotal);

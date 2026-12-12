@@ -10,6 +10,7 @@
 #include "freertos/task.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "esp_timer.h"
 
 static const char *TAG = "daily_log";
 
@@ -38,6 +39,19 @@ static bool s_ready = false;
 static StaticSemaphore_t s_mtxBuf;
 static SemaphoreHandle_t s_mtx = NULL;
 static TaskHandle_t s_flushTask = NULL;
+static volatile bool s_ringDirty = false;       // a finished day waits to be written
+static volatile int s_persist = 0;               // 0 unknown, 1 last write worked, -1 skipped (storage nearly full) or failed
+static uint32_t s_nvsFree = 0, s_nvsTotal = 0;
+static int64_t s_lastPartialUs = 0;
+#define DL_PARTIAL_EVERY_US (3LL * 3600 * 1000000)
+
+// today's running totals, written to flash every few hours so a restart loses hours, not the whole day
+struct dl_partial_t {
+    uint32_t key, n, nCe; uint64_t shares;
+    double sumW, sumGh, wh, thh, tMax, sumCe;
+};
+static dl_partial_t s_saved = {};
+static bool s_haveSaved = false;
 
 // today's accumulators
 static uint32_t s_curKey = 0;
@@ -83,23 +97,36 @@ static void flush_task(void *)
     while (true) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         nvs_stats_t st = {};
-        if (nvs_get_stats(NULL, &st) != ESP_OK || st.free_entries < 250) {
-            ESP_LOGW(TAG, "settings storage nearly full, daily log kept in RAM only");
+        if (nvs_get_stats(NULL, &st) != ESP_OK) { s_persist = -1; continue; }
+        s_nvsFree = (uint32_t) st.free_entries; s_nvsTotal = (uint32_t) st.total_entries;
+        if (st.free_entries < 250) {
+            ESP_LOGW(TAG, "settings storage nearly full (%u free), daily log kept in RAM only", (unsigned) st.free_entries);
+            s_persist = -1;
             continue;
         }
         dl_t *copy = (dl_t *) heap_caps_malloc(sizeof(s_ring), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
         if (!copy) { continue; }
+        dl_partial_t part;
         lock();
         memcpy(copy, s_ring, sizeof(s_ring));
         uint8_t n = (uint8_t) s_count;
+        bool dirty = s_ringDirty;
+        s_ringDirty = false;
+        part.key = s_curKey; part.n = s_n; part.nCe = s_nCe; part.shares = s_shares;
+        part.sumW = s_sumW; part.sumGh = s_sumGh; part.wh = s_wh; part.thh = s_thh; part.tMax = s_tMax; part.sumCe = s_sumCe;
         unlock();
+        bool ok = true;
         nvs_handle_t h;
         if (nvs_open("dlog", NVS_READWRITE, &h) == ESP_OK) {
-            nvs_set_blob(h, "d", copy, sizeof(s_ring));
-            nvs_set_u8(h, "n", n);
-            nvs_commit(h);
+            if (dirty) {
+                ok = nvs_set_blob(h, "d", copy, sizeof(s_ring)) == ESP_OK && nvs_set_u8(h, "n", n) == ESP_OK;
+            }
+            if (ok && part.key != 0) { ok = nvs_set_blob(h, "t", &part, sizeof(part)) == ESP_OK; }
+            if (ok) { ok = nvs_commit(h) == ESP_OK; }
             nvs_close(h);
-        }
+        } else { ok = false; }
+        if (!ok) { s_ringDirty = s_ringDirty || dirty; }
+        s_persist = ok ? 1 : -1;
         free(copy);
     }
 }
@@ -134,6 +161,8 @@ void daily_log_init()
                 free(old);
             }
         }
+        size_t plen = sizeof(s_saved);
+        if (nvs_get_blob(h, "t", &s_saved, &plen) == ESP_OK && plen == sizeof(s_saved) && s_saved.key != 0) { s_haveSaved = true; }
         nvs_close(h);
     }
     s_ready = true;
@@ -150,15 +179,29 @@ void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSecon
     uint32_t key = (uint32_t) tmv.tm_year * 1000 + (uint32_t) tmv.tm_yday;
 
     lock();
-    if (s_curKey == 0) { reset_today(key); }
+    if (s_curKey == 0) {
+        reset_today(key);
+        if (s_haveSaved) {
+            // the miner restarted: take back the totals saved before it (the same day continues, an older day is closed)
+            s_haveSaved = false;
+            s_curKey = s_saved.key; s_n = s_saved.n; s_nCe = s_saved.nCe; s_shares = s_saved.shares;
+            s_sumW = s_saved.sumW; s_sumGh = s_saved.sumGh; s_wh = s_saved.wh; s_thh = s_saved.thh; s_tMax = s_saved.tMax; s_sumCe = s_saved.sumCe;
+        }
+    }
     if (key != s_curKey) {
         dl_t e;
         if (make_entry(&e)) {
             if (s_count == DL_MAX) { memmove(&s_ring[0], &s_ring[1], sizeof(dl_t) * (DL_MAX - 1)); s_count--; }
             s_ring[s_count++] = e;
+            s_ringDirty = true;
             if (s_flushTask) { xTaskNotifyGive(s_flushTask); }
         }
         reset_today(key);
+    }
+    {
+        int64_t nowUs = esp_timer_get_time();
+        if (s_lastPartialUs == 0) { s_lastPartialUs = nowUs; }
+        else if (nowUs - s_lastPartialUs > DL_PARTIAL_EVERY_US && s_flushTask) { s_lastPartialUs = nowUs; xTaskNotifyGive(s_flushTask); }
     }
     if (watts > 0 && watts < 1000 && ghs > 0) {
         s_n++;
@@ -203,6 +246,11 @@ size_t daily_log_to_json(char *buf, size_t cap)
     buf[len++] = ']';
     buf[len] = 0;
     return len;
+}
+
+void daily_log_storage(int *persist, uint32_t *nvsFree, uint32_t *nvsTotal)
+{
+    *persist = s_persist; *nvsFree = s_nvsFree; *nvsTotal = s_nvsTotal;
 }
 
 int daily_log_week(double *kwh, double *ghs, double *jth, double *tmax, uint64_t *shares, double *ce)
