@@ -4,7 +4,6 @@
 #include "events.h"
 #include "daily_log.h"
 #include "change_journal.h"
-#include "discord.h"
 #include "esp_wifi.h"
 #include "connect.h"
 #include "history.h"
@@ -12,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "discord.h"
 #include "global_state.h"
 #include "lifetime_task.h"
 #include "nvs_config.h"
