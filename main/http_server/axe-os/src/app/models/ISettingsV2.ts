@@ -103,6 +103,8 @@ export interface ISettingsV2 {
     poolWatchdog?: boolean;
     poolWatchdogMin?: number;
     thermalStep?: boolean;
+    revertGuard?: boolean;
+    revertGuardLimit?: number;
 
     // Eco window + screen timeout
     ecoWinEnabled?: number;

@@ -12,6 +12,8 @@
 #define NVS_CONFIG_PWD_EN "pwd_en"
 #define NVS_CONFIG_PWD_MIN "pwd_min"
 #define NVS_CONFIG_THS_EN "ths_en"
+#define NVS_CONFIG_GRD_EN "grd_en"
+#define NVS_CONFIG_GRD_LIM "grd_lim"
 #define NVS_CONFIG_HOSTNAME "hostname"
 #define NVS_CONFIG_STRATUM_URL "stratumurl"
 #define NVS_CONFIG_STRATUM_PORT "stratumport"
@@ -304,6 +306,10 @@ namespace Config {
     inline void setPoolWatchdogMin(uint16_t v) { cfgSetU16(NVS_CONFIG_PWD_MIN, v); }
     inline bool isThermalStep() { return cfgGetU16(NVS_CONFIG_THS_EN, 0) != 0; }
     inline void setThermalStep(bool v) { cfgSetU16(NVS_CONFIG_THS_EN, v ? 1 : 0); }
+    inline bool isRevertGuard() { return cfgGetU16(NVS_CONFIG_GRD_EN, 0) != 0; }
+    inline void setRevertGuard(bool v) { cfgSetU16(NVS_CONFIG_GRD_EN, v ? 1 : 0); }
+    inline uint16_t getRevertGuardLimit10() { return cfgGetU16(NVS_CONFIG_GRD_LIM, 50); }   // worst-chip error limit, % x 10
+    inline void setRevertGuardLimit10(uint16_t v) { cfgSetU16(NVS_CONFIG_GRD_LIM, v); }
     inline void setWifiPass(const char* value) { cfgSetStr(NVS_CONFIG_WIFI_PASS, value); }
     inline void setHostname(const char* value) { cfgSetStr(NVS_CONFIG_HOSTNAME, value); }
     inline void setStratumURL(const char* value) { cfgSetStr(NVS_CONFIG_STRATUM_URL, value); }

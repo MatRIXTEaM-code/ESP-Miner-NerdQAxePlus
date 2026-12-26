@@ -475,7 +475,62 @@ export class LabComponent implements OnInit, OnDestroy {
     finally { this.snapBusy = false; setTimeout(() => this.loadLive(), 4000); }
   }
   // ── long-term daily log kept on the miner (up to 90 days) ──
-  public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; ce?: number; today?: boolean }[] = [];
+  public daily: { d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; ce?: number; wr?: number; rc?: number; cc?: number[]; today?: boolean }[] = [];
+  /** Change journal kept on the miner. */
+  public journal: { ts: number; of: number; ov: number; nf: number; nv: number; src: number; before: { j: number; h: number; c: number } | null; after: { j: number; h: number; c: number } | null }[] = [];
+  public journalFailed = false;
+  public jrWhen(ts: number): string { return ts > 0 ? new Date(ts * 1000).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'time unknown'; }
+  public jrNum(n: { j: number; h: number; c: number } | null): string {
+    if (!n) { return 'not yet'; }
+    const p: string[] = [];
+    if (n.j > 0) { p.push(n.j.toFixed(2) + ' J/TH'); }
+    if (n.h > 0) { p.push((n.h / 1000).toFixed(2) + ' TH/s'); }
+    if (n.c >= 0) { p.push('worst chip ' + n.c.toFixed(1) + '%'); }
+    return p.length ? p.join(', ') : 'no data';
+  }
+  public jrVerdict(e: { before: { j: number; h: number; c: number } | null; after: { j: number; h: number; c: number } | null }): string {
+    if (!e.before || !e.after || e.before.j <= 0 || e.after.j <= 0) { return ''; }
+    const d = (e.after.j / e.before.j - 1) * 100;
+    return `${d > 0 ? '+' : ''}${d.toFixed(1)}% J/TH`;
+  }
+  /** Per-chip error history: one line per chip, all on one scale. */
+  public get chipLines(): { chip: number; points: string; last: number }[] {
+    const days = this.daily;
+    const nch = Math.max(0, ...days.map(x => (x.cc ? x.cc.length : 0)));
+    if (days.length < 2 || nch < 1) { return []; }
+    let hi = 0;
+    for (const x of days) { for (const v of x.cc || []) { if (v > hi) { hi = v; } } }
+    if (hi < 1) { hi = 1; }
+    const out: { chip: number; points: string; last: number }[] = [];
+    for (let c = 0; c < nch; c++) {
+      const pts: string[] = [];
+      let last = -1;
+      days.forEach((x, i) => {
+        const v = x.cc && x.cc[c] !== undefined ? x.cc[c] : -1;
+        if (v >= 0) { pts.push(`${(i / (days.length - 1)) * 300},${58 - (v / hi) * 54}`); last = v; }
+      });
+      if (pts.length >= 2) { out.push({ chip: c + 1, points: pts.join(' '), last }); }
+    }
+    return out;
+  }
+  public get chipScale(): number {
+    let hi = 0;
+    for (const x of this.daily) { for (const v of x.cc || []) { if (v > hi) { hi = v; } } }
+    return Math.max(1, hi);
+  }
+  public get wifiDays(): number { return this.daily.filter(x => (x.wr ?? 0) < 0).length; }
+  /** Weakest Wi-Fi signal of each day (closer to 0 is better), as chart points. */
+  public wifiSpark(): string {
+    const v = this.daily.map(x => (x.wr ?? 0) < 0 ? (x.wr as number) : NaN);
+    const ok = v.filter(y => !isNaN(y));
+    if (ok.length < 2) { return ''; }
+    const lo = Math.min(...ok), hi = Math.max(...ok), span = hi - lo || 1;
+    const pts: string[] = [];
+    v.forEach((y, i) => { if (!isNaN(y)) { pts.push(`${(i / (v.length - 1)) * 300},${58 - ((y - lo) / span) * 54}`); } });
+    return pts.join(' ');
+  }
+  public get wifiWorst(): number { return Math.min(0, ...this.daily.filter(x => (x.wr ?? 0) < 0).map(x => x.wr as number)); }
+  public get wifiDrops(): number { return this.daily.reduce((s, x) => s + (x.rc ?? 0), 0); }
   /** The charts under Long-term history. The worst-chip chart only appears once the miner has recorded chip errors (newer firmware). */
   public get sparks(): { k: string; n: string }[] {
     const s = [{ k: 'jth', n: 'Efficiency (J/TH, lower is better)' }, { k: 'hr', n: 'Hashrate (GH/s)' }, { k: 't', n: 'Hottest ASIC (\u00B0C)' }];
@@ -519,6 +574,10 @@ export class LabComponent implements OnInit, OnDestroy {
       next: d => { this.daily = d.filter(x => x && x.n >= 5); this.dailyFailed = false; this.marks = this.computeMarks(); },
       error: () => { this.dailyFailed = true; }
     });
+    this.system.getJournal().subscribe({
+      next: j => { this.journal = Array.isArray(j) ? j : []; this.journalFailed = false; },
+      error: () => { this.journalFailed = true; }
+    });
   }
   public dayDate(key: number): string {
     const y = 1900 + Math.floor(key / 1000), doy = key % 1000;
@@ -542,12 +601,14 @@ export class LabComponent implements OnInit, OnDestroy {
   }
   /** Download the daily log as a spreadsheet file. Cost uses the normal price per kWh set on this page (flat rate). */
   public downloadDailyCsv(): void {
-    const rows = ['date,avg_hashrate_GHs,efficiency_J_per_TH,avg_power_W,hottest_asic_C,energy_Wh,shares,minutes_sampled,cost_at_normal_price,worst_chip_error_pct'];
+    const rows = ['date,avg_hashrate_GHs,efficiency_J_per_TH,avg_power_W,hottest_asic_C,energy_Wh,shares,minutes_sampled,cost_at_normal_price,worst_chip_error_pct,weakest_wifi_dBm,wifi_drops'];
+    const nChips = Math.max(0, ...this.daily.map(x => (x.cc ? x.cc.length : 0)));
+    for (let c = 1; c <= nChips; c++) { rows[0] += `,chip${c}_error_pct`; }
     for (const x of this.daily) {
       const y = 1900 + Math.floor(x.d / 1000), doy = x.d % 1000;
       const dt = new Date(y, 0, 1 + doy);
       const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      rows.push([iso, x.hr, x.jth, x.w, x.t, x.wh, x.sh, x.n, (x.wh / 1000 * this.price).toFixed(3), (x.ce ?? -1) >= 0 ? x.ce : ''].join(','));
+      rows.push([iso, x.hr, x.jth, x.w, x.t, x.wh, x.sh, x.n, (x.wh / 1000 * this.price).toFixed(3), (x.ce ?? -1) >= 0 ? x.ce : '', (x.wr ?? 0) < 0 ? x.wr : '', x.rc ?? '', ...Array.from({ length: nChips }, (_, c) => x.cc && (x.cc[c] ?? -1) >= 0 ? x.cc[c] : '')].join(','));
     }
     try {
       const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));

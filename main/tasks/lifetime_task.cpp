@@ -3,6 +3,10 @@
 #include "esp_system.h"
 #include "events.h"
 #include "daily_log.h"
+#include "change_journal.h"
+#include "discord.h"
+#include "esp_wifi.h"
+#include "connect.h"
 #include "history.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -96,6 +100,40 @@ void lifetime_task(void *pvParameters)
                         double ok = HASHRATE_MONITOR.getChipHashrate(ci), bad = HASHRATE_MONITOR.getChipErrorRate(ci);
                         if (ok + bad > 0.0) { double pc = bad / (ok + bad) * 100.0; if (pc > worstCe) { worstCe = pc; } }
                     }
+                }
+            }
+            {
+                // per-chip error share and Wi-Fi quality for the daily log
+                double chipCe[8];
+                int nc = 0;
+                if (!sd) {
+                    Board *bd2 = SYSTEM_MODULE.getBoard();
+                    int nch2 = bd2 ? bd2->getAsicCount() : 0;
+                    if (nch2 > 8) { nch2 = 8; }
+                    for (int ci = 0; ci < nch2; ci++) {
+                        double ok = HASHRATE_MONITOR.getChipHashrate(ci), bad = HASHRATE_MONITOR.getChipErrorRate(ci);
+                        chipCe[ci] = (ok + bad > 0.0) ? bad / (ok + bad) * 100.0 : -1.0;
+                        nc = ci + 1;
+                    }
+                }
+                wifi_ap_record_t ap;
+                int rssi = (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) ? ap.rssi : 0;
+                daily_log_tick_ext(chipCe, nc, rssi, connect_get_disconnect_count());
+                // change journal: fill in the numbers one hour after a change; revert guard
+                double jg, jw, jc;
+                journal_read_now(&jg, &jw, &jc);
+                journal_tick(jg, jw, jc);
+                uint16_t toF = 0, toV = 0;
+                if (!sd && journal_guard_tick(jc, Config::getRevertGuardLimit10() / 10.0, Config::getAsicFrequency(0), Config::getAsicVoltage(0), &toF, &toV)) {
+                    uint16_t fromF = Config::getAsicFrequency(0), fromV = Config::getAsicVoltage(0);
+                    Config::setAsicVoltage(toV);
+                    Config::setAsicFrequency(toF);
+                    journal_note(fromF, fromV, toF, toV, JR_SRC_GUARD, jg, jw, jc);
+                    char gm[200];
+                    snprintf(gm, sizeof(gm), "Revert guard: chip errors stayed above %.1f%% for 30 minutes, so the setting went back from %u MHz / %u mV to %u MHz / %u mV.",
+                             Config::getRevertGuardLimit10() / 10.0, (unsigned) fromF, (unsigned) fromV, (unsigned) toF, (unsigned) toV);
+                    events_add("alert", gm);
+                    if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(gm); }
                 }
             }
             daily_log_tick(sd ? 0.0 : (double) POWER_MANAGEMENT_MODULE.getPower(), (hist && !sd) ? hist->getCurrentHashrate1m() : 0.0,

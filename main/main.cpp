@@ -39,6 +39,7 @@
 #include "lifetime_task.h"
 #include "events.h"
 #include "daily_log.h"
+#include "change_journal.h"
 #include "tasks/mqtt_task.h"
 #include "safe_mode.h"
 #include "esp_attr.h"
@@ -330,6 +331,7 @@ extern "C" void app_main(void)
     if (!g_safe_mode) {
         events_init();
         daily_log_init();
+        journal_init();
     }
 
     // shows and saves last reset reason

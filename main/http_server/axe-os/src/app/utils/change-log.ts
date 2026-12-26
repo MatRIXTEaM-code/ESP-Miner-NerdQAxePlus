@@ -17,7 +17,7 @@ export const TRACKED: Record<string, string> = {
   fan1Mode: 'Fan 2 mode', fan1ManualSpeed: 'Fan 2 manual speed (%)', fan1PidTargetTemp: 'Fan 2 target temperature (°C)',
   vrFrequency: 'VR frequency', jobInterval: 'Job interval (ms)', stratumDifficulty: 'Pool difficulty',
   timezone: 'Timezone', ssid: 'Wi-Fi network', ssid2: 'Backup Wi-Fi network',
-  poolWatchdog: 'Pool watchdog', thermalStep: 'Thermal step-down', otpEnabled: 'One-time-code login',
+  poolWatchdog: 'Pool watchdog', thermalStep: 'Thermal step-down', revertGuard: 'Revert guard', otpEnabled: 'One-time-code login',
   schedEnabled: 'Mining schedule', schedStart: 'Schedule start', schedEnd: 'Schedule end',
   flipScreen: 'Flip screen', invertScreen: 'Invert screen', autoScreenOff: 'Auto screen off',
 };

@@ -85,6 +85,7 @@ SRCS
     "./tasks/lifetime_task.cpp"
     "./events.cpp"
     "./daily_log.cpp"
+    "./change_journal.cpp"
     "./tasks/mqtt_task.cpp" "./tasks/autotune_task.cpp" "./tasks/improv_task.cpp"
     "./http_server/handler_mqtt.cpp"
     "./http_server/v2/handler_v2_events.cpp"

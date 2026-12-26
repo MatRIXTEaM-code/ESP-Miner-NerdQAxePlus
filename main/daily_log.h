@@ -18,3 +18,6 @@ int daily_log_week(double *kwh, double *ghs, double *jth, double *tmax, uint64_t
 // State of the flash storage the log uses: persist 1 = last save worked, -1 = skipped or failed (storage nearly full), 0 = not yet tried.
 // nvsFree / nvsTotal = free and total entries of the settings storage at the last save attempt (0 until then).
 void daily_log_storage(int *persist, uint32_t *nvsFree, uint32_t *nvsTotal);
+
+// once a minute: per-chip hardware-error share (% of each chip's work, -1 = unknown), Wi-Fi signal (dBm) and the Wi-Fi drop counter
+void daily_log_tick_ext(const double *chipErrPct, int nch, int rssi, uint32_t disconnects);

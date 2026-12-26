@@ -52,6 +52,8 @@ void generate_ssid(char *ssid);
 
 bool connect_get_ip_addr(char *buf, size_t buf_len);
 const char *connect_get_mac_addr(void);
+/* How many times the Wi-Fi link dropped since start. */
+uint32_t connect_get_disconnect_count(void);
 
 /* Netif getters */
 esp_netif_t *wifi_get_sta_netif(void);

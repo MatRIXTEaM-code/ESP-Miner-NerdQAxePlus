@@ -15,6 +15,7 @@
 #include "global_state.h"
 #include "history.h"
 #include "nvs_config.h"
+#include "connect.h"
 
 static const char *TAG = "alert_mon";
 
@@ -38,6 +39,10 @@ static const char *TAG = "alert_mon";
 #define MON_TEMP_GAP_C     5.0f
 #define MON_VIN_NEED       6       // consecutive 30 s checks out of range (3 min)
 #define MON_VIN_COOLDOWN_S 21600
+#define MON_WIFI_WEAK_DBM  -75     // weaker than this ...
+#define MON_WIFI_NEED      20      // ... for 20 consecutive 30 s checks (10 min)
+#define MON_WIFI_DROPS     4       // or this many Wi-Fi drops within 30 minutes
+#define MON_WIFI_COOLDOWN_S 21600
 
 void alert_monitor_task(void *pvParameters)
 {
@@ -55,6 +60,11 @@ void alert_monitor_task(void *pvParameters)
     float vinMax = 0.0f;
     int vinBad = 0;
     int64_t lastVin = 0;
+    int wifiWeak = 0;
+    int64_t lastWifi = 0;
+    uint32_t discHist[60] = {0};
+    int discIdx = 0;
+    bool discFull = false;
     bool coinWarned = false;
     double coinMin[2] = {0, 0}, coinMax[2] = {0, 0};   // block difficulty seen per pool; a pool whose value jumps around mines several coins
     bool coinMulti[2] = {false, false};
@@ -156,6 +166,28 @@ void alert_monitor_task(void *pvParameters)
                     if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
                     lastVin = now;
                 }
+            }
+        }
+
+        // ---- Wi-Fi quality: weak signal for 10 minutes, or the link dropping again and again ----
+        {
+            wifi_ap_record_t ap;
+            int rssi = (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) ? ap.rssi : 0;
+            wifiWeak = (rssi < 0 && rssi < MON_WIFI_WEAK_DBM) ? wifiWeak + 1 : 0;
+            uint32_t discNow = connect_get_disconnect_count();
+            uint32_t drops = 0;
+            if (discFull) { drops = discNow - discHist[discIdx]; }
+            discHist[discIdx] = discNow;
+            discIdx = (discIdx + 1) % 60;
+            if (discIdx == 0) { discFull = true; }
+            bool weak = wifiWeak >= MON_WIFI_NEED, flap = discFull && drops >= MON_WIFI_DROPS;
+            if ((weak || flap) && now > 600 && (lastWifi == 0 || now - lastWifi > MON_WIFI_COOLDOWN_S)) {
+                if (flap) { snprintf(text, sizeof(text), "The Wi-Fi link dropped %u times in the last 30 minutes (signal %d dBm). Move the miner or the access point closer, or check for interference.", (unsigned) drops, rssi); }
+                else { snprintf(text, sizeof(text), "The Wi-Fi signal has been weak for 10 minutes (%d dBm, better than -70 is good). Move the miner or the access point closer.", rssi); }
+                ESP_LOGW(TAG, "%s", text);
+                events_add("alert", text);
+                if (Config::isHealthAlertEnabled()) { discordAlerter.sendHealthAlert(text); }
+                lastWifi = now;
             }
         }
 

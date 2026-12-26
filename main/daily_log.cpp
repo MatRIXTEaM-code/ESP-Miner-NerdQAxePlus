@@ -61,6 +61,25 @@ static uint32_t s_n = 0;
 static uint64_t s_shares = 0, s_lastShares = 0;
 static bool s_haveLast = false;
 
+// per-chip error share and Wi-Fi quality per day, in its own blob so the main log layout stays as it was
+#define DX_CHIPS 8
+struct dx_t {
+    uint32_t key;
+    int8_t   rssiMin;          // weakest Wi-Fi signal of the day, dBm (0 = not recorded)
+    uint8_t  recon;            // Wi-Fi drops that day (255 = 255 or more)
+    uint8_t  nch;              // chips recorded
+    uint8_t  ce[DX_CHIPS];     // average hardware-error share per chip, % x 10, capped at 25.5 %
+};
+static dx_t s_dx[DL_MAX];
+static uint32_t s_dxCount = 0;
+static volatile bool s_dxDirty = false;
+static double s_xSum[DX_CHIPS] = {0};
+static uint32_t s_xN[DX_CHIPS] = {0};
+static int s_xRssi = 0;                 // weakest signal today (0 = none yet)
+static uint32_t s_xRecon = 0, s_lastDisc = 0;
+static bool s_haveDisc = false;
+static uint8_t s_xNch = 0;
+
 static void lock() { xSemaphoreTake(s_mtx, portMAX_DELAY); }
 static void unlock() { xSemaphoreGive(s_mtx); }
 
@@ -71,6 +90,24 @@ static void reset_today(uint32_t key)
     s_nCe = 0;
     s_n = 0;
     s_shares = 0;
+    for (int i = 0; i < DX_CHIPS; i++) { s_xSum[i] = 0; s_xN[i] = 0; }
+    s_xRssi = 0; s_xRecon = 0; s_xNch = 0;
+}
+
+static bool make_dx(dx_t *e)
+{
+    if (s_xNch == 0 && s_xRssi == 0) { return false; }
+    memset(e, 0, sizeof(*e));
+    e->key = s_curKey;
+    e->rssiMin = (int8_t) s_xRssi;
+    e->recon = s_xRecon > 255 ? 255 : (uint8_t) s_xRecon;
+    e->nch = s_xNch;
+    for (int i = 0; i < DX_CHIPS && i < s_xNch; i++) {
+        double v = s_xN[i] >= 5 ? s_xSum[i] / s_xN[i] * 10.0 : 255.0;   // 255 = not recorded
+        e->ce[i] = v > 254.0 ? 254 : (uint8_t) (v + 0.5);
+        if (s_xN[i] < 5) { e->ce[i] = 255; }
+    }
+    return true;
 }
 
 static bool make_entry(dl_t *e)
@@ -107,7 +144,15 @@ static void flush_task(void *)
         dl_t *copy = (dl_t *) heap_caps_malloc(sizeof(s_ring), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
         if (!copy) { continue; }
         dl_partial_t part;
+        dx_t *dcopy = (dx_t *) heap_caps_malloc(sizeof(s_dx), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (!dcopy) { free(copy); continue; }
+        uint8_t dxn = 0;
+        bool dxdirty = false;
         lock();
+        memcpy(dcopy, s_dx, sizeof(s_dx));
+        dxn = (uint8_t) s_dxCount;
+        dxdirty = s_dxDirty;
+        s_dxDirty = false;
         memcpy(copy, s_ring, sizeof(s_ring));
         uint8_t n = (uint8_t) s_count;
         bool dirty = s_ringDirty;
@@ -121,13 +166,17 @@ static void flush_task(void *)
             if (dirty) {
                 ok = nvs_set_blob(h, "d", copy, sizeof(s_ring)) == ESP_OK && nvs_set_u8(h, "n", n) == ESP_OK;
             }
+            if (ok && dxdirty) {
+                ok = nvs_set_blob(h, "x", dcopy, sizeof(s_dx)) == ESP_OK && nvs_set_u8(h, "xn", dxn) == ESP_OK;
+            }
             if (ok && part.key != 0) { ok = nvs_set_blob(h, "t", &part, sizeof(part)) == ESP_OK; }
             if (ok) { ok = nvs_commit(h) == ESP_OK; }
             nvs_close(h);
         } else { ok = false; }
-        if (!ok) { s_ringDirty = s_ringDirty || dirty; }
+        if (!ok) { s_ringDirty = s_ringDirty || dirty; s_dxDirty = s_dxDirty || dxdirty; }
         s_persist = ok ? 1 : -1;
         free(copy);
+        free(dcopy);
     }
 }
 
@@ -160,6 +209,13 @@ void daily_log_init()
                 }
                 free(old);
             }
+        }
+        {
+            uint8_t xn = 0;
+            size_t xl = sizeof(s_dx);
+            if (nvs_get_u8(h, "xn", &xn) == ESP_OK && xn <= DL_MAX && nvs_get_blob(h, "x", s_dx, &xl) == ESP_OK && xl == sizeof(s_dx)) {
+                s_dxCount = xn;
+            } else { memset(s_dx, 0, sizeof(s_dx)); s_dxCount = 0; }
         }
         size_t plen = sizeof(s_saved);
         if (nvs_get_blob(h, "t", &s_saved, &plen) == ESP_OK && plen == sizeof(s_saved) && s_saved.key != 0) { s_haveSaved = true; }
@@ -196,6 +252,15 @@ void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSecon
             s_ringDirty = true;
             if (s_flushTask) { xTaskNotifyGive(s_flushTask); }
         }
+        {
+            dx_t x;
+            if (make_dx(&x)) {
+                if (s_dxCount == DL_MAX) { memmove(&s_dx[0], &s_dx[1], sizeof(dx_t) * (DL_MAX - 1)); s_dxCount--; }
+                s_dx[s_dxCount++] = x;
+                s_dxDirty = true;
+                if (s_flushTask) { xTaskNotifyGive(s_flushTask); }
+            }
+        }
         reset_today(key);
     }
     {
@@ -218,6 +283,50 @@ void daily_log_tick(double watts, double ghs, double asicTempMax, double dtSecon
     unlock();
 }
 
+void daily_log_tick_ext(const double *chipErrPct, int nch, int rssi, uint32_t disconnects)
+{
+    if (!s_ready) { return; }
+    time_t now = time(NULL);
+    if (now < 1700000000) { return; }
+    lock();
+    if (s_curKey != 0) {
+        if (nch > DX_CHIPS) { nch = DX_CHIPS; }
+        if (chipErrPct && nch > 0) {
+            if (nch > s_xNch) { s_xNch = (uint8_t) nch; }
+            for (int i = 0; i < nch; i++) {
+                if (chipErrPct[i] >= 0.0) { s_xSum[i] += chipErrPct[i]; s_xN[i]++; }
+            }
+        }
+        if (rssi < 0 && rssi > -127 && (s_xRssi == 0 || rssi < s_xRssi)) { s_xRssi = rssi; }
+        if (!s_haveDisc) { s_lastDisc = disconnects; s_haveDisc = true; }
+        if (disconnects > s_lastDisc) { s_xRecon += disconnects - s_lastDisc; }
+        s_lastDisc = disconnects;
+    }
+    unlock();
+}
+
+static const dx_t *find_dx(uint32_t key)
+{
+    for (uint32_t i = 0; i < s_dxCount; i++) { if (s_dx[i].key == key) { return &s_dx[i]; } }
+    return NULL;
+}
+
+static int put_x(char *buf, size_t cap, size_t len, const dx_t *x)
+{
+    int w = snprintf(buf + len, cap - len, ",\"wr\":%d,\"rc\":%u,\"cc\":[", (int) x->rssiMin, (unsigned) x->recon);
+    if (w < 0 || (size_t) w >= cap - len) { return -1; }
+    int tot = w;
+    for (int i = 0; i < x->nch && i < DX_CHIPS; i++) {
+        if (x->ce[i] == 255) { w = snprintf(buf + len + tot, cap - len - tot, "%s-1", i ? "," : ""); }
+        else { w = snprintf(buf + len + tot, cap - len - tot, "%s%.1f", i ? "," : "", x->ce[i] / 10.0); }
+        if (w < 0 || (size_t) w >= cap - len - tot) { return -1; }
+        tot += w;
+    }
+    w = snprintf(buf + len + tot, cap - len - tot, "]");
+    if (w < 0 || (size_t) w >= cap - len - tot) { return -1; }
+    return tot + w;
+}
+
 static int put(char *buf, size_t cap, size_t len, const dl_t &e, bool today)
 {
     return snprintf(buf + len, cap - len, "%s{\"d\":%lu,\"hr\":%u,\"jth\":%.2f,\"w\":%.1f,\"t\":%.1f,\"wh\":%u,\"sh\":%lu,\"n\":%u,\"ce\":%.1f%s}",
@@ -236,11 +345,26 @@ size_t daily_log_to_json(char *buf, size_t cap)
         int w = put(buf, cap - 2, len, s_ring[i], false);
         if (w < 0 || (size_t) w >= cap - len - 3) { break; }
         len += w;
+        const dx_t *x = find_dx(s_ring[i].key);
+        if (x) {
+            // the entry ends with "}": step back over it, add the extra fields, close it again
+            size_t keep = len - 1;
+            int w2 = put_x(buf, cap - 2, keep, x);
+            if (w2 > 0 && (size_t) w2 < cap - keep - 4) { len = keep + w2; buf[len++] = '}'; }
+        }
     }
     dl_t cur;
     if (make_entry(&cur)) {
         int w = put(buf, cap - 2, len, cur, true);
-        if (w > 0 && (size_t) w < cap - len - 3) { len += w; }
+        if (w > 0 && (size_t) w < cap - len - 3) {
+            len += w;
+            dx_t cx;
+            if (make_dx(&cx)) {
+                size_t keep = len - 1;
+                int w2 = put_x(buf, cap - 2, keep, &cx);
+                if (w2 > 0 && (size_t) w2 < cap - keep - 4) { len = keep + w2; buf[len++] = '}'; }
+            }
+        }
     }
     unlock();
     buf[len++] = ']';

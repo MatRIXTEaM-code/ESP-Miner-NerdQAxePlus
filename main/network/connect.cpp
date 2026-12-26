@@ -256,6 +256,9 @@ void wifi_set_hook_disconnected(WifiHookFn fn)
     s_hook_disconnected = fn;
 }
 
+static volatile uint32_t s_disconnect_count = 0;
+uint32_t connect_get_disconnect_count(void) { return s_disconnect_count; }
+
 static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     (void) arg;
@@ -279,6 +282,7 @@ static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_
     }
 
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_disconnect_count++;
         /* Clear connected state */
         s_ip_valid = false;
         strncpy(s_ip_addr, "0.0.0.0", sizeof(s_ip_addr));

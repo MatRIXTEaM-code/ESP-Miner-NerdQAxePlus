@@ -403,6 +403,37 @@
       </div>
       <small class="lab-note" *ngIf="marks.length">Dashed lines mark settings you saved from this browser (hover for details).</small>
     </ng-container>
+    <ng-container *ngIf="chipLines.length">
+      <div class="lab-spark">
+        <small>Hardware errors per chip, daily average (scale 0 to {{ chipScale | number:'1.1-1' }}%). A chip that climbs away from the others is the one to watch.</small>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Per-chip hardware errors"><polyline *ngFor="let c of chipLines; let i = index" [attr.points]="c.points" fill="none" [attr.stroke]="['#4ea1ff','#ff6b6b','#2ecc71','#f59e0b','#b37cff','#20c5c5','#ff8fd1','#a0a0a0'][i % 8]" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Chip {{ c.chip }}</title></polyline></svg>
+        <small><ng-container *ngFor="let c of chipLines; let i = index"><span [style.color]="['#4ea1ff','#ff6b6b','#2ecc71','#f59e0b','#b37cff','#20c5c5','#ff8fd1','#a0a0a0'][i % 8]">&#9632;</span> chip {{ c.chip }} {{ c.last | number:'1.1-1' }}% &nbsp;</ng-container></small>
+      </div>
+    </ng-container>
+    <ng-container *ngIf="wifiDays >= 2">
+      <div class="lab-spark">
+        <small>Weakest Wi-Fi signal each day (higher is better). Worst on record {{ wifiWorst }} dBm; {{ wifiDrops }} Wi-Fi drops in total.</small>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Weakest Wi-Fi signal per day"><polyline [attr.points]="wifiSpark()" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg>
+      </div>
+    </ng-container>
+    <h4 style="margin:14px 0 4px">Setting changes</h4>
+    <ng-container *ngIf="journal.length; else jrNone">
+      <div style="overflow-x:auto">
+        <table class="lab-table" style="width:100%; font-size:12px">
+          <thead><tr><th>When</th><th>Change</th><th>Before</th><th>One hour later</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let e of journal">
+              <td>{{ jrWhen(e.ts) }}</td>
+              <td>{{ e.of }} MHz / {{ e.ov }} mV &rarr; {{ e.nf }} MHz / {{ e.nv }} mV<ng-container *ngIf="e.src === 1"> <b>(put back by the revert guard)</b></ng-container></td>
+              <td>{{ jrNum(e.before) }}</td>
+              <td>{{ jrNum(e.after) }}</td>
+              <td>{{ jrVerdict(e) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+    <ng-template #jrNone><div class="lab-note">{{ journalFailed ? 'The change journal needs the matching firmware.' : 'No changes recorded yet. Each frequency or voltage change made from the web page is listed here with the numbers before it and one hour after.' }}</div></ng-template>
     <ng-template #dailyNone><div class="lab-note">{{ dailyFailed ? 'The long-term log needs the matching firmware.' : 'The log starts filling after the first full day of running with a synced clock. Check back tomorrow.' }}</div></ng-template>
     <div class="lab-btnrow"><button class="lab-btn lab-btn--ghost" (click)="loadDaily()">{{ 'LAB.REFRESH' | translate }}</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="downloadDailyCsv()">{{ 'LAB.DOWNLOAD_CSV' | translate }}</button><button class="lab-btn lab-btn--ghost" [disabled]="!daily.length" (click)="printReport()">{{ 'LAB.PRINT_REPORT' | translate }}</button></div>
   </section>

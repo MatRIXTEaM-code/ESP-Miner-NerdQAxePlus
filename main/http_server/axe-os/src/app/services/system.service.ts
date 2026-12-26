@@ -212,8 +212,13 @@ export class SystemService {
     return this.httpClient.get<IDashboardV2>('/api/v2/dashboard', { params });
   }
 
-  public getDaily(): Observable<{ d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; today?: boolean }[]> {
+  public getDaily(): Observable<{ d: number; hr: number; jth: number; w: number; t: number; wh: number; sh: number; n: number; ce?: number; wr?: number; rc?: number; cc?: number[]; today?: boolean }[]> {
     return this.httpClient.get<any[]>('/api/v2/daily');
+  }
+
+  /** Frequency / voltage changes with the numbers before and one hour after (newest first). Needs the matching firmware. */
+  public getJournal(): Observable<{ ts: number; of: number; ov: number; nf: number; nv: number; src: number; before: { j: number; h: number; c: number } | null; after: { j: number; h: number; c: number } | null }[]> {
+    return this.httpClient.get<any[]>('/api/v2/daily?j=1');
   }
 
   public getEvents(): Observable<{ epoch: number; uptime: number; type: string; text: string }[]> {

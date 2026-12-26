@@ -93,6 +93,16 @@
                     <nb-checkbox formControlName="thermalStep">Lower the frequency a step when chips get close to the overheat limit</nb-checkbox>
                 </div>
                 <div class="form-row">
+                    <nb-checkbox formControlName="revertGuard">Revert guard: put the previous frequency and voltage back once if a change made here leaves a chip with too many errors</nb-checkbox>
+                    <small style="display:block; opacity:0.75; margin-top:4px;">Off by default. After you change frequency or voltage on this page, the miner watches the worst chip for 30 minutes (starting 5 minutes after the change). If its hardware errors stay above the limit the whole time, it returns to the setting that was running before, once, and sends a health alert. It never goes anywhere else, and it ignores the Lab's test steps.</small>
+                </div>
+                <div class="form-row" *ngIf="form.get('revertGuard')?.value">
+                    <label for="revertGuardLimit" class="form-label">Chip error limit (%):</label>
+                    <div class="form-control-wrapper">
+                        <input nbInput id="revertGuardLimit" type="number" min="1" max="20" step="0.5" formControlName="revertGuardLimit" />
+                    </div>
+                </div>
+                <div class="form-row">
                     <nb-checkbox formControlName="ethKeepWifi">Keep Wi-Fi connected as a backup while Ethernet is plugged in</nb-checkbox>
                     <small style="display:block; opacity:0.75; margin-top:4px;">Only for boards with an Ethernet module (W5500); other boards ignore it. By default the miner switches Wi-Fi off while the cable works and back on if it drops. Turn this on to keep both connected so a cable fault never takes the miner offline. Takes effect the next time Ethernet connects. Not tested on every board.</small>
                 </div>

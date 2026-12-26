@@ -1,4 +1,5 @@
 #include "events.h"
+#include "change_journal.h"
 #include "esp_timer.h"
 #include "handler_v2_settings.h"
 
@@ -167,6 +168,8 @@ esp_err_t GET_V2_settings(httpd_req_t *req)
         doc["poolWatchdog"]    = Config::isPoolWatchdog();
         doc["poolWatchdogMin"] = Config::getPoolWatchdogMin();
         doc["thermalStep"]     = Config::isThermalStep();
+        doc["revertGuard"]     = Config::isRevertGuard();
+        doc["revertGuardLimit"] = Config::getRevertGuardLimit10() / 10.0;
         free(hostname);
         free(ssid);
     }
@@ -276,6 +279,13 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
     if (doc["thermalStep"].is<bool>()) {
         Config::setThermalStep(doc["thermalStep"].as<bool>());
     }
+    if (doc["revertGuard"].is<bool>()) {
+        Config::setRevertGuard(doc["revertGuard"].as<bool>());
+    }
+    if (doc["revertGuardLimit"].is<float>() || doc["revertGuardLimit"].is<int>()) {
+        float lim = doc["revertGuardLimit"].as<float>();
+        if (lim >= 1.0f && lim <= 20.0f) { Config::setRevertGuardLimit10((uint16_t) (lim * 10.0f + 0.5f)); }
+    }
     if (doc["wifiPass"].is<const char*>()) {
         Config::setWifiPass(doc["wifiPass"].as<const char*>());
     }
@@ -310,6 +320,15 @@ esp_err_t PATCH_V2_settings(httpd_req_t *req)
                 snprintf(dm, sizeof(dm), ":gear: Setting changed: %u MHz / %u mV to %u MHz / %u mV (made from the web page).",
                          (unsigned) prevFreq, (unsigned) prevVolt, (unsigned) nf, (unsigned) nv);
                 discordAlerter.sendInfoMessage(dm);
+            }
+            {
+                double jg, jw, jc;
+                journal_read_now(&jg, &jw, &jc);
+                journal_note(prevFreq, prevVolt, nf, nv, JR_SRC_WEB, jg, jw, jc);
+                // the opt-in guard watches changes made from the web page, but not the Lab's test steps
+                if (!quiet && Config::isRevertGuard() && !(jc >= 0.0 && jc > Config::getRevertGuardLimit10() / 10.0)) {
+                    journal_guard_arm(prevFreq, prevVolt, nf, nv, jc);
+                }
             }
             if (s_fromF == 0 || nowUs - s_lastUs > 15LL * 60 * 1000000) { s_fromF = prevFreq; s_fromV = prevVolt; }
             s_lastUs = nowUs;

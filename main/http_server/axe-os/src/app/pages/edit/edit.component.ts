@@ -354,6 +354,8 @@ export class EditComponent implements OnInit, OnDestroy {
           poolWatchdog: [!!info.poolWatchdog],
           poolWatchdogMin: [info.poolWatchdogMin ?? 10, [Validators.min(5), Validators.max(120)]],
           thermalStep: [!!info.thermalStep],
+          revertGuard: [!!info.revertGuard],
+          revertGuardLimit: [info.revertGuardLimit ?? 5],
           customMempoolEnabled: [!!info.mempoolCustom],
           mempoolUrl: [info.mempoolUrl || 'https://mempool.space'],
           timeFormat: [this.localStorageService.getItem('timeFormat') || '24h'],
@@ -658,6 +660,8 @@ export class EditComponent implements OnInit, OnDestroy {
       poolWatchdog: !!f.poolWatchdog,
       poolWatchdogMin: Math.min(120, Math.max(5, Number(f.poolWatchdogMin) || 10)),
       thermalStep: !!f.thermalStep,
+      revertGuard: !!f.revertGuard,
+      revertGuardLimit: Math.min(20, Math.max(1, Number(f.revertGuardLimit) || 5)),
       // CAN
       canMaster: !!f.canMaster,
     };
